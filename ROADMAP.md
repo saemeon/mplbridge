@@ -71,9 +71,9 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 
 #### Tables in chartir
 done when: an mpltablelayers table with a two-level header, title rows and shading reads into a `Table` node and writes to HTML, CSV and Pandoc JSON with expected outputs, and an mpltablelayers round trip gives the same node
-Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next to `Chart` in a `Figure`, with reader → node → table clients [owner 2026-12-18]. Starts after the API cut lands on main.
+Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next to `Chart` in a `Figure`, with reader → node → table clients [owner 2026-12-18]. Fits chartir 0.2 (API cut, 3f1579b); adds chartir 0.3.
 - [ ] owner answers the questions below
-- [ ] node in `ir.py` (Pandoc-shaped, values next to texts, styles resolved per cell), `Figure.tables`, JSON and golden fixtures
+- [ ] node in `ir.py` (Pandoc-shaped, values next to texts, styles resolved per cell), its classes in `ir.CLASSES`, `Figure.tables`, golden JSON fixtures
 - [ ] reader: route `__crawl__` results by type, Axes roles (table only, chart and table), filters on tables; a test library with a table `Container`
 - [ ] `TableTarget`, `write_figure` dispatch, helpers `grid`, `ranges`, `uniform`
 - [ ] writers: HTML, CSV, Pandoc JSON; then Plotly `go.Table` and Excel

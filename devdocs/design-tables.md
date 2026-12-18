@@ -6,7 +6,7 @@ Owner's direction (2026-12-18): a table is not a mark inside a chart. It is a no
 
 Sources, read on 2026-12-18: this repo's `src/chartbridge/` (`ir.py`, `read.py`, `write.py`), mpltablelayers (`devdocs/design-table-object.md`, `_spec.py`, `_table.py`), the table export of the first in-house user (read only, described in generic terms in section 1), `~/Git/excel_export_utils`. Pandoc's `Table` type and matplotlib's `Table` artist from memory [U]: check them against the Pandoc API docs and matplotlib's `table.py` before the node is built.
 
-The design follows the API cut on main: one colour encoding "#rrggbbaa", `write` returns problems, nodes keyed by ID, a JSON serialiser with golden fixtures, `write_figure`.
+The design fits the API cut on main (3f1579b, chartir 0.2): every colour is "#rrggbbaa", style values use Vega-Lite's names (`align`, `baseline`, `fontsize` as on `Text`), the protocol passes typed nodes, `write` returns the problems, and the JSON form is `ir.to_dict` / `ir.from_dict` with the class under "node". Section 2.1 says how the table node fits the JSON form.
 
 ## 1. What the first user's table export needs
 
@@ -75,7 +75,7 @@ class Table:
 
 @dataclass(frozen=True)
 class ColSpec:
-    align: str = "default"  # "left", "center", "right", "default" (Pandoc)
+    align: str | None = None  # "left", "center", "right"; None: AlignDefault
     width: float | None = None  # fraction of the table width
     key: Any = None  # the column's data key: a date, a number or a text
     kind: UnitKind | None = None  # "number", "date", "category", as for an axis
@@ -118,12 +118,21 @@ class Cell:
 class CellStyle:
     background: str | None = None  # "#rrggbbaa"
     color: str | None = None  # of the text
+    baseline: str | None = None  # vertical: "top", "middle", "bottom", as on Text
     bold: bool = False
     italic: bool = False
     fontsize: float | None = None  # in points
     fontfamily: str | None = None
     indent: float = 0.0  # in em
-    edges: Edges | None = None  # lines on the four sides: width in points and colour
+    edges: Edges | None = None  # lines on the four sides
+
+
+@dataclass(frozen=True)
+class Edges:  # each side: (width in points, "#rrggbbaa"), or None for no line
+    top: tuple[float, str] | None = None
+    bottom: tuple[float, str] | None = None
+    left: tuple[float, str] | None = None
+    right: tuple[float, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -147,10 +156,19 @@ Choices inside the recommendation:
 - **Styles resolved per cell.** No style rules in the node. Helpers `ranges(table, field)` (rectangles of equal background, as both the in-house client and mpltablelayers already compute) and `uniform(table, field, by="row" | "column" | "level")` give the aggregates that services which style by row or by level need (N6, N11, N12).
 - **Groups as bodies.** A title row is the intermediate head of the body it starts (Pandoc's own pattern); an empty row is a `spacer` row, because some formats (the chart service, Excel) draw it and Pandoc drops nothing either.
 - **Rich text as inlines.** `Inline` is a flat run, not Pandoc's nested inlines: the in-house client and mpltablelayers' Styler reader both produce runs. Pandoc's writer nests them. The same type can later hold chart texts (`Text` marks, titles).
-- **Figure texts stay on the figure.** A title, subtitle, sources and a figure footnote are figure texts (N16), shared by charts and tables; they come with the API cut or a later step, not with the table node. `caption` is there for formats that place a caption (Pandoc, HTML) and is empty by default.
+- **Figure texts stay on the figure.** A title, subtitle, sources and a figure footnote are figure texts (N16), shared by charts and tables; they come in a later step (today `Figure.meta`), not with the table node. `caption` is there for formats that place a caption (Pandoc, HTML) and is empty by default.
 - **Shapes and cell charts not in the first node.** Ellipses, brackets, arrows and links go to `unread`. Axes over cells (sparklines) are read as charts of their own for now; a `Cell.chart` comes later if a client needs it (ROADMAP question).
 - **Layout.** `bbox` in figure fractions places the table in its figure (N18, and a table below a chart). `Figure` gets `tables: tuple[Table, ...]` next to `charts`; the drawing order of charts and tables follows from `bbox`.
-- **Version.** Adding `tables` changes the format: chartir 0.2 (or the next number after the API cut), with golden JSON fixtures for a plain, a multi-level and a styled table.
+- **Version.** Adding `Figure.tables` (default empty) is a minor change: chartir 0.3. `from_dict` checks the major version only, so a 0.2 figure still reads.
+
+### 2.1 Fit to the JSON form
+
+- **Classes.** `Table`, `ColSpec`, `Body`, `Row`, `Cell`, `CellStyle`, `Edges`, `Inline` and `Note` join `ir.CLASSES`. None clashes with a chart class (`Text` stays the mark; the rich-text run is `Inline`), and no field is named "node".
+- **Values.** `Cell.value`, `ColSpec.key` and `Row.key` are typed `Any` and hold JSON values only: `float`, `int`, `str`, `bool`, `None`, `datetime.datetime` (written as `{"date": ...}`), or a tuple of these (a MultiIndex key, written as a list and read back as a tuple). The reader converts: numpy scalars to Python numbers, `pandas.Timestamp` to `datetime`, a `pandas.Period` to the `datetime` of its start with `time_unit` on its column, NaN and `pd.NA` to None. `json.dumps` refuses numpy scalars, so this happens in the reader, not in `to_dict`.
+- **Missing values.** `Cell.value` is None, never NaN: `from_dict` turns null into NaN only in lists of numbers, and a cell is not one.
+- **Defaults.** `Cell.style` defaults to `CellStyle()` (frozen, so one shared instance is safe); `to_dict` writes every field, so the JSON of a large table repeats default styles. If size matters, a later step can leave out default fields in `to_dict`; not now.
+- **IDs.** `Table.id` is a string or None, as the axis IDs are; problems of a table name it.
+- **Golden fixtures.** In `tests/golden/`, written by hand: a plain table, a table with a two-level header and title rows, a styled table with rich text and footnotes.
 
 ## 3. How a table reaches the reader (question 2)
 
@@ -188,9 +206,10 @@ Charts are written mark by mark into a matplotlib-shaped protocol (`Target`). A 
   - Impact: the in-house service client keeps the same shape for charts and tables.
 
 ### Recommendation: B now, C when the in-house table client moves
-- `write_figure(figure, target)` writes each chart as today and each table with `target.table(node)`. A target without `table` gives the problem "cannot show tables", as a missing mark method does; `strict=True` raises. Problems of a table carry its ID.
+- `write_figure(figure, target) -> list[str]` (new; main has `write` per chart only) writes each chart with `write` and each table with `target.table(node)`, and returns all problems, as `write` does. A target without `table` gives the problem "cannot show tables", as a missing mark method does; `strict=True` raises. Problems of a table carry its ID.
 - A figure target that takes both (an HTML page, a Pandoc document, the chart service) implements `Target` and `TableTarget`; a table-only writer implements `TableTarget` alone.
 - Writers that return a value (`to_html(table) -> str`, `to_pandoc(table) -> dict`) are functions over the node, with a thin `TableTarget` around them for `write_figure`. Naming: Python's `to_`.
+- `TableClient.from_table(table)` writes and keeps the problems as `client.problems`, as `ChartClient.from_chart` does.
 - `TableClient` and the shared REST base wait for the in-house client (ROADMAP question).
 
 ## 5. Export formats (question 4)
@@ -244,7 +263,7 @@ Scope set by the owner in mpltablelayers (its ROADMAP item "Table outputs design
 ## 7. Order of work
 
 1. Owner answers the ROADMAP questions.
-2. After the API cut lands: the node in `ir.py`, `Figure.tables`, JSON and golden fixtures.
+2. The node in `ir.py`, its classes in `ir.CLASSES`, `Figure.tables` (chartir 0.3), golden JSON fixtures.
 3. Reader: routing of `__crawl__` results, Axes roles, filters on tables; a test library with a `Container` (as `tests/boxlib.py` does for boxes).
 4. `TableTarget`, `write_figure` dispatch, helpers `grid`, `ranges`, `uniform`.
 5. Writers: HTML, CSV, Pandoc JSON; then Plotly and Excel.
