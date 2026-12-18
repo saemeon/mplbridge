@@ -87,7 +87,7 @@ Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next
 - Being built on branch `claude/tables-design-2b3eb5` on the design's recommended answers, owner review at merge (owner 2026-12-18: build now, bring it together later); the questions below stay open until then
 - [ ] owner answers the questions below
 - [x] node in `ir.py` (Pandoc-shaped, values next to texts, styles resolved per cell), its classes in `ir.CLASSES`, `Figure.tables`, golden JSON fixtures
-- [ ] reader: route `__crawl__` results by type, Axes roles (table only, chart and table), filters on tables; a test library with a table `Container`
+- [x] reader: route `__crawl__` results by type, Axes roles (table only, chart and table), filters on tables (`table_filters`); a test library with a table `Container`
 - [ ] `TableTarget`, `write_figure` dispatch, helpers `grid`, `ranges`, `uniform`
 - [ ] writers: HTML, CSV, Pandoc JSON; then Plotly `go.Table` and Excel
 - [ ] fallback reader for a plain matplotlib or blume `Table` (texts, no values); matplotlib round trip

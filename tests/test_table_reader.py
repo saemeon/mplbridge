@@ -1,0 +1,74 @@
+"""Tables reach chartir through a library's `__crawl__`."""
+
+from conftest import small_figure
+from tablelib import add_caption, crawled_table, table
+
+from chartbridge.read import read_axes, read_figure
+
+
+def test_a_container_gives_a_table_and_its_axes_no_chart():
+    fig, ax = small_figure()
+    table(ax, ["a", "b"], ["2024", "2025"], [[1.0, 2.0], [3.0, 4.5]], shaded=(1, 1))
+    figure = read_figure(fig)
+    assert figure.charts == ()  # the Axes holds a table only
+    assert figure.unread == ()
+    (read,) = figure.tables
+    assert read.row_head_columns == 1
+    (body,) = read.bodies
+    assert [row.key for row in body.rows] == ["a", "b"]
+    last = body.rows[1].cells[2]
+    assert (last.text, last.value) == ("4.5", 4.5)
+    assert last.style.background == "#ffff00ff"
+
+
+def test_layers_of_a_container_are_not_read_as_marks():
+    fig, ax = small_figure()
+    ax.plot([0, 1], [0, 1])
+    table(ax, ["a"], ["x"], [[1.0]])
+    figure = read_figure(fig)
+    (chart,) = figure.charts  # the Axes has a line too: a chart and a table
+    assert [type(m).__name__ for m in chart.marks] == ["Line"]  # no Rect for the shade
+    assert "table" not in " ".join(chart.unread)
+    assert len(figure.tables) == 1
+
+
+def test_a_table_artist_with_crawl_keeps_its_gid_as_key():
+    fig, ax = small_figure()
+    ax.plot([0, 1], [0, 1])
+    drawn = crawled_table(ax, [["1", "2"], ["3", "4"]])
+    drawn.set_gid("prices")
+    figure = read_figure(fig)
+    (read,) = figure.tables
+    assert read.key == "prices"
+    assert [c.text for c in read.bodies[0].rows[1].cells] == ["3", "4"]
+    assert figure.charts[0].unread == ()
+
+
+def test_table_filters_get_the_tables_and_chart_filters_do_not():
+    fig, ax = small_figure()
+    table(ax, ["a"], ["x"], [[1.0]])
+    ax.tablelib_caption = "Prices"
+    seen = []
+
+    def chart_filter(axes, chart):
+        seen.append(type(chart).__name__)
+        return chart
+
+    figure = read_figure(fig, filters=[chart_filter], table_filters=[add_caption])
+    assert seen == ["Chart"]
+    assert figure.tables[0].caption[0].text == "Prices"
+
+
+def test_read_axes_notes_a_table_it_does_not_return():
+    _fig, ax = small_figure()
+    table(ax, ["a"], ["x"], [[1.0]])
+    chart = read_axes(ax)
+    assert chart.unread == ("table (no key): read by read_figure",)
+
+
+def test_a_plain_matplotlib_table_stays_unread():
+    fig, ax = small_figure()
+    ax.table(cellText=[["1"]], loc="center")
+    figure = read_figure(fig)
+    assert figure.tables == ()
+    assert "table" in " ".join(figure.charts[0].unread)

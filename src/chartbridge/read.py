@@ -33,19 +33,26 @@ from matplotlib.patches import StepPatch, Wedge
 
 from chartbridge import ir
 
-__all__ = ["Filter", "Inverse", "read_axes", "read_figure", "relate"]
+__all__ = ["Filter", "Inverse", "TableFilter", "read_axes", "read_figure", "relate"]
 
 
 #: A filter: takes an Axes and the chart read from it, returns the chart to keep.
 Filter = Callable[[Axes, ir.Chart], ir.Chart]
+#: A table filter: takes an Axes and a table read from it, returns the table to keep.
+TableFilter = Callable[[Axes, ir.Table], ir.Table]
 
 
-def read_figure(fig: MplFigure, filters: Sequence[Filter] = ()) -> ir.Figure:
+def read_figure(
+    fig: MplFigure,
+    filters: Sequence[Filter] = (),
+    table_filters: Sequence[TableFilter] = (),
+) -> ir.Figure:
     """Return the chartir of a matplotlib figure.
 
     A twin Axes is read with the Axes it belongs to: `twinx` as its y2 axis,
     `twiny` as its x2 axis. Colour bars are left out: a `Heatmap` holds its
-    colour scale.
+    colour scale. A table that a library's `__crawl__` returns goes to
+    `Figure.tables`; an Axes that holds such tables and no marks gives no chart.
 
     Parameters
     ----------
@@ -54,19 +61,36 @@ def read_figure(fig: MplFigure, filters: Sequence[Filter] = ()) -> ir.Figure:
     filters : sequence of callable
         Functions ``filter(ax, chart) -> chart``, applied in order to each chart,
         as `read_axes` does.
+    table_filters : sequence of callable
+        Functions ``filter(ax, table) -> table``, applied in order to each table.
     """
     twins = {id(twin) for ax in fig.axes for twin, _ in _twins(ax)}
-    charts = tuple(
-        read_axes(ax, filters)
-        for ax in fig.axes
-        if id(ax) not in twins and ax.get_label() != "<colorbar>"
-    )
+    charts: list[ir.Chart] = []
+    tables: list[ir.Table] = []
+    unread: list[str] = []
+    for ax in fig.axes:
+        if id(ax) in twins or ax.get_label() == "<colorbar>":
+            continue
+        found: list[ir.Table] = []
+        chart = _read_axes(ax, filters, found)
+        for table in found:
+            for keep in table_filters:
+                table = keep(ax, table)
+            tables.append(table)
+        if found and not chart.marks and not chart.legends:
+            unread += [f"{_name(ax)}: {what}" for what in chart.unread]
+        else:
+            charts.append(chart)
     width, height = fig.get_size_inches()
     if fig.legends:
         _drawn(fig)
     legends = tuple(_legend(lg, fig.bbox) for lg in fig.legends if lg.get_visible())
     figure = ir.Figure(
-        charts=charts, size=(float(width), float(height)), legends=legends
+        charts=tuple(charts),
+        size=(float(width), float(height)),
+        legends=legends,
+        tables=tuple(tables),
+        unread=tuple(unread),
     )
     return figure
 
@@ -77,9 +101,11 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
     A library extends the reader in two ways. A `Container` (`ax.add_container`)
     or an artist with a method ``__crawl__(x, y)`` is read by that method: it
     gets the `ir.Axis` of x and y and returns a chartir mark (a `Group` for
-    several), or None to leave it out; the artists of such a container are not
-    read again. A filter gets the Axes and the chart read from it and returns a
-    changed chart, e.g. with what the library noted on the Axes.
+    several), an `ir.Table`, or None to leave it out; the artists of such a
+    container are not read again. A filter gets the Axes and the chart read from
+    it and returns a changed chart, e.g. with what the library noted on the Axes.
+    Tables belong to the figure: `read_figure` reads them, and here each is
+    noted in `unread`.
 
     Parameters
     ----------
@@ -88,12 +114,22 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
     filters : sequence of callable
         Functions ``filter(ax, chart) -> chart``, applied in order.
     """
+    found: list[ir.Table] = []
+    chart = _read_axes(ax, filters, found)
+    if found:
+        notes = [f"table ({t.key or 'no key'}): read by read_figure" for t in found]
+        chart = dataclasses.replace(chart, unread=(*chart.unread, *notes))
+    return chart
+
+
+def _read_axes(ax: Axes, filters: Sequence[Filter], tables: list[ir.Table]) -> ir.Chart:
+    """Return the chart of an Axes and its twins; add the tables found to `tables`."""
     axis_unread: list[str] = []
     x = _axis(ax.xaxis, "x", "bottom", ax.get_xlim(), ax.get_xlabel(), axis_unread)
     y = _axis(ax.yaxis, "y", "left", ax.get_ylim(), ax.get_ylabel(), axis_unread)
     _autoscale(x, ax.get_autoscalex_on())
     _autoscale(y, ax.get_autoscaley_on())
-    marks, unread = _read_marks(ax, x, y)
+    marks, unread = _read_marks(ax, x, y, tables)
     unread += axis_unread
     if ax.name != "rectilinear":
         unread.append(f"{ax.name} projection: read as x and y")
@@ -105,7 +141,7 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
                 twin.yaxis, "y2", "right", twin.get_ylim(), twin.get_ylabel(), unread
             )
             _autoscale(y2, twin.get_autoscaley_on())
-            twin_marks, twin_unread = _read_marks(twin, x, y2)
+            twin_marks, twin_unread = _read_marks(twin, x, y2, tables)
             marks += [_on(mark, "x", "y2") for mark in twin_marks]
             readings.append(y2)
         else:
@@ -113,7 +149,7 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
                 twin.xaxis, "x2", "top", twin.get_xlim(), twin.get_xlabel(), unread
             )
             _autoscale(x2, twin.get_autoscalex_on())
-            twin_marks, twin_unread = _read_marks(twin, x2, y)
+            twin_marks, twin_unread = _read_marks(twin, x2, y, tables)
             marks += [_on(mark, "x2", "y") for mark in twin_marks]
             readings.append(x2)
         unread += twin_unread
@@ -431,12 +467,12 @@ def _on(mark: ir.Mark, xaxis: str, yaxis: str) -> ir.Mark:
 
 
 def _read_marks(
-    ax: Axes, x: _AxisReading, y: _AxisReading
+    ax: Axes, x: _AxisReading, y: _AxisReading, tables: list[ir.Table]
 ) -> tuple[list[ir.Mark], list[str]]:
     """Return the related marks of one Axes in drawing order, and what is unread.
 
     matplotlib draws by zorder, and in the order the artists were added where the
-    zorder is the same.
+    zorder is the same. Tables that `__crawl__` returns are added to `tables`.
     """
     position = {id(artist): i for i, artist in enumerate(ax.get_children())}
     found: list[tuple[Any, ir.Mark]] = []
@@ -449,6 +485,8 @@ def _read_marks(
             mark = f"{_name(artist)}: {type(error).__name__}: {error}"
         if isinstance(mark, str):
             unread.append(mark)
+        elif isinstance(mark, ir.Table):
+            tables.append(_keyed_table(mark, artist))
         elif isinstance(mark, list):  # one artist drew several marks
             found.extend((artist, _keyed(part, artist)) for part in mark)
         elif mark is not None:
@@ -492,7 +530,7 @@ def _read_marks(
         else:
             unread.append(type(container).__name__)
     artists = [*ax.collections, *ax.lines, *ax.patches, *ax.texts, *ax.images]
-    for artist in [*artists, *ax.artists]:
+    for artist in [*artists, *ax.artists, *ax.tables]:
         if id(artist) in done:
             continue
         if not _shown(artist) or _empty(artist):
@@ -555,12 +593,22 @@ def _read_marks(
         for a in ax.artists
         if id(a) not in done and not isinstance(a, MplLegend)  # read as legends
     ]
-    unread += [f"table ({_name(table)})" for table in ax.tables]
+    unread += [
+        f"table ({_name(table)})" for table in ax.tables if id(table) not in done
+    ]
     unread += [f"inset or secondary axes ({_name(child)})" for child in ax.child_axes]
     found.sort(key=lambda pair: (_zorder(pair[1]), position.get(id(pair[0]), 0)))
     found = _dodge_group(found, ranks, unread)
     marks = relate([mark for _, mark in found])
     return marks, unread
+
+
+def _keyed_table(table: ir.Table, artist: Any) -> ir.Table:
+    """Return a table with the artist's `gid` as its key, if it has none."""
+    gid = artist.get_gid() if hasattr(artist, "get_gid") else None
+    if gid is None or table.key is not None:
+        return table
+    return dataclasses.replace(table, key=str(gid))
 
 
 def _keyed(mark: ir.Mark, artist: Any) -> ir.Mark:
@@ -637,13 +685,17 @@ def _bars_and_errors(
     return bar
 
 
-def _crawled(artist: Any, x: _AxisReading, y: _AxisReading) -> ir.Mark | str | None:
+def _crawled(
+    artist: Any, x: _AxisReading, y: _AxisReading
+) -> ir.Mark | ir.Table | str | None:
     """Return what an artist's or container's own `__crawl__` method reads.
 
     Its series positions on a date axis vote for the axis's time unit, as the
-    marks the reader reads itself do.
+    marks the reader reads itself do. A table is returned as it is.
     """
     mark = artist.__crawl__(x.ir, y.ir)
+    if isinstance(mark, ir.Table):
+        return mark
     if mark is not None and not isinstance(mark, MARKS):
         return (
             f"{type(artist).__name__}.__crawl__ gave {type(mark).__name__}, not a mark"
