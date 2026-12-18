@@ -115,22 +115,62 @@ class PlotlyChart(ChartClient):
         self._add(trace, style.get("label"))
         return self
 
-    def stack(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
+    def errorbar(self, x: Any, y: Any, **style: Any) -> Self:
+        """Add error bars as a trace with hidden markers at the centres."""
+        trace = {"type": "scatter", "mode": "markers", "x": _values(x), "y": list(y)}
+        trace["marker"] = {"opacity": 0}
+        trace.update(_error_dicts(style))
+        self._add(trace, style.get("label"))
+        return self
+
+    def with_errors(self, parts: list[tuple[str, Any]]) -> Self:
+        """Add the mark, then put the error bars on its trace."""
+        (host, call), (_, errors) = parts
+        getattr(self, host)(**call)
+        self._traces[-1].update(_error_dicts(errors))
+        return self
+
+    def stack(self, parts: list[tuple[str, Any]]) -> Self:
         """Add bars that Plotly stacks (`barmode="relative"`), or stacked areas."""
-        methods = {method for method, _ in parts}
+        methods = {_host(part) for part in parts}
         if methods == {"bar"}:
-            for _, call in parts:
-                self.bar(**call)
+            for part in parts:
+                self._draw(part)
             self._layout["barmode"] = "relative"
-        elif methods == {"area"}:
+        elif methods == {"area"} and all(method == "area" for method, _ in parts):
             group = f"stack{len(self._traces)}"
             for _, call in parts:
                 trace = self._area_trace(call["x"], list(call["height"]), call)
                 trace["stackgroup"] = group
                 self._add(trace, call.get("label"))
         else:
-            raise Unsupported("PlotlyChart cannot stack bars with areas")
+            raise Unsupported("PlotlyChart cannot stack these series")
         return self
+
+    def dodge(self, parts: list[tuple[str, Any]]) -> Self:
+        """Add bar traces that Plotly sets side by side (`barmode="group"`).
+
+        Each trace gets the middle of its group as x, so Plotly places the bars.
+        """
+        hosts = [part if part[0] == "bar" else part[1][0] for part in parts]
+        try:
+            xs = zip(*(call["x"] for _, call in hosts), strict=True)
+            middle = [sum(x) / len(x) for x in xs]
+        except TypeError as error:  # names or dates have no middle
+            msg = "PlotlyChart cannot dodge bars without numeric x"
+            raise Unsupported(msg) from error
+        for part in parts:
+            self._draw(part, x=middle)
+        self._layout["barmode"] = "group"
+        return self
+
+    def _draw(self, part: tuple[str, Any], **override: Any) -> None:
+        method, call = part
+        if method == "with_errors":
+            (host, host_call), errors = call
+            self.with_errors([(host, {**host_call, **override}), errors])
+        else:
+            getattr(self, method)(**{**call, **override})
 
     def _area_trace(
         self, x: Any, y: list[float], style: dict[str, Any]
@@ -147,23 +187,6 @@ class PlotlyChart(ChartClient):
             "fillcolor": _rgba(style.get("color", "#000000"), style.get("alpha")),
         }
         return trace
-
-    def dodge(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
-        """Add bar traces that Plotly sets side by side (`barmode="group"`).
-
-        Each trace gets the middle of its group as x, so Plotly places the bars.
-        """
-        calls = [call for _, call in parts]
-        try:
-            xs = zip(*(c["x"] for c in calls), strict=True)
-            middle = [sum(x) / len(x) for x in xs]
-        except TypeError as error:  # names or dates have no middle
-            msg = "PlotlyChart cannot dodge bars without numeric x"
-            raise Unsupported(msg) from error
-        for call in calls:
-            self.bar(**{**call, "x": middle})
-        self._layout["barmode"] = "group"
-        return self
 
     def set_title(self, title: str) -> Self:
         """Set `layout.title.text`."""
@@ -217,6 +240,34 @@ class PlotlyChart(ChartClient):
 
     def _data(self) -> None:
         return None
+
+
+def _host(part: tuple[str, Any]) -> str:
+    method, call = part
+    return call[0][0] if method == "with_errors" else method
+
+
+def _error_dicts(errors: dict[str, Any]) -> dict[str, Any]:
+    """Return Plotly's `error_x` and `error_y` for an `ir.ErrorBar`'s arguments."""
+    dicts: dict[str, Any] = {}
+    color = errors.get("color", "#000000ff")
+    style = {
+        "color": _rgba(color[:7], int(color[7:9] or "ff", 16) / 255),
+        "thickness": round(errors.get("linewidth", 1.5) * PX_PER_PT, 3),
+        "width": round(errors.get("capsize", 0.0) * PX_PER_PT, 3),
+    }
+    for axis in ("x", "y"):
+        low, high = errors.get(f"{axis}low"), errors.get(f"{axis}high")
+        if low and high:
+            centre = errors[axis]
+            dicts[f"error_{axis}"] = {
+                "type": "data",
+                "symmetric": False,
+                "array": [h - c for c, h in zip(centre, high, strict=True)],
+                "arrayminus": [c - lo for c, lo in zip(centre, low, strict=True)],
+                **style,
+            }
+    return dicts
 
 
 def _rgba(color: str, alpha: float | None) -> str:

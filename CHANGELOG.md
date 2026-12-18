@@ -14,6 +14,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Horizontal bars, bars side by side as `Group("dodge")`, and stacks with negative parts in any series order; `Target.dodge`.
 - `Area` mark from `fill_between` (also `step="post"`), `stackplot` as `Group("stack")`, and pandas' area edge lines dropped; `Target.area`. `Target.stack` and `Target.dodge` take (method, arguments) pairs.
 - `Point` mark from `scatter`: one mark per call, sizes and colours per point when they differ, colours by value resolved, marker read from its shape; `Target.point`.
+- `ErrorBar` mark from `errorbar` and from bars with `xerr`/`yerr`, grouped with its mark as `Group("with_errors")`, also inside stacks and dodges; `Target.errorbar` and `Target.with_errors`. Group calls can nest.
 - `MatplotlibTarget` (round trip) and `PlotlyChart` clients (`plotbridge.clients`).
 
 ### Changed

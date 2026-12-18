@@ -98,9 +98,9 @@ def test_unread_artists_are_listed():
     ax = fig.add_subplot()
     ax.plot([0, 1], [0, 1])
     ax.axhline(0.5)
-    ax.errorbar([0, 1], [1, 2], yerr=0.1)
+    ax.errorbar([0, 1], [1, 2], yerr=0.1, lolims=True)
     chart = read_axes(ax)
-    assert len(chart.unread) == 2  # the axhline and the errorbar container
+    assert len(chart.unread) == 2  # the axhline and the error bars with limits
     assert len(chart.marks) == 1
 
 

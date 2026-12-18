@@ -1,0 +1,98 @@
+"""Error bars: alone, on a line, on bars."""
+
+import pytest
+from conftest import small_figure
+
+from plotbridge import ir
+from plotbridge.read import read_axes
+
+
+def on_a_line():
+    fig, ax = small_figure()
+    ax.errorbar(
+        [1, 2, 3],
+        [2.0, 3.0, 2.5],
+        yerr=[[0.5, 0.2, 0.3], [0.4, 0.4, 0.4]],
+        fmt="-o",
+        capsize=4,
+        label="estimate",
+    )
+    ax.legend()
+    return fig
+
+
+def alone():
+    fig, ax = small_figure()
+    ax.errorbar([1, 2], [1.0, 2.0], xerr=0.3, yerr=0.5, fmt="none", ecolor="gray")
+    return fig
+
+
+def on_dodged_bars():
+    fig, ax = small_figure()
+    ax.bar([-0.2, 0.8], [1.0, 2.0], width=0.4, yerr=[0.2, 0.3], capsize=3, label="a")
+    ax.bar([0.2, 1.2], [1.5, 1.0], width=0.4, yerr=0.1, capsize=3, label="b")
+    ax.legend()
+    return fig
+
+
+def test_read_errors_on_a_line():
+    (group,) = read_axes(on_a_line().axes[0]).marks
+    assert group.kind == "with_errors"
+    line, errors = group.marks
+    assert line.label == "estimate"
+    assert line.marker == "o"
+    assert errors.x == (1.0, 2.0, 3.0)
+    assert errors.y == (2.0, 3.0, 2.5)
+    assert errors.ylow == pytest.approx((1.5, 2.8, 2.2))
+    assert errors.yhigh == pytest.approx((2.4, 3.4, 2.9))
+    assert errors.xlow == ()
+    assert errors.capsize == 4.0
+
+
+def test_errors_on_a_line_round_trip(round_trip):
+    assert round_trip(on_a_line()) == []
+
+
+def test_errors_on_a_line_plotly(to_plotly):
+    (trace,) = to_plotly(on_a_line())["data"]
+    assert trace["mode"] == "lines+markers"
+    error = trace["error_y"]
+    assert error["array"] == pytest.approx([0.4, 0.4, 0.4])
+    assert error["arrayminus"] == pytest.approx([0.5, 0.2, 0.3])
+    assert "error_x" not in trace
+
+
+def test_read_errors_alone():
+    (errors,) = read_axes(alone().axes[0]).marks
+    assert isinstance(errors, ir.ErrorBar)
+    assert errors.x == (1.0, 2.0)
+    assert errors.xlow == pytest.approx((0.7, 1.7))
+    assert errors.ylow == (0.5, 1.5)
+    assert errors.color == "#808080ff"
+
+
+def test_errors_alone_round_trip(round_trip):
+    assert round_trip(alone()) == []
+
+
+def test_read_errors_on_dodged_bars():
+    (dodge,) = read_axes(on_dodged_bars().axes[0]).marks
+    assert dodge.kind == "dodge"
+    first, _second = dodge.marks
+    assert first.kind == "with_errors"
+    bar, errors = first.marks
+    assert errors.y == bar.height  # the tops of bars that start at 0
+    assert errors.yhigh == pytest.approx((1.2, 2.3))
+
+
+def test_errors_on_dodged_bars_round_trip(round_trip):
+    assert round_trip(on_dodged_bars()) == []
+
+
+def test_errors_on_dodged_bars_plotly(to_plotly):
+    config = to_plotly(on_dodged_bars())
+    assert config["layout"]["barmode"] == "group"
+    first, second = config["data"]
+    assert first["x"] == [0.0, 1.0]
+    assert first["error_y"]["array"] == pytest.approx([0.2, 0.3])
+    assert second["error_y"]["arrayminus"] == pytest.approx([0.1, 0.1])

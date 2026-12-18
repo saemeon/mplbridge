@@ -11,6 +11,7 @@ __all__ = [
     "Axis",
     "Bar",
     "Chart",
+    "ErrorBar",
     "Figure",
     "Group",
     "Line",
@@ -213,6 +214,50 @@ class Point:
 
 
 @dataclass(frozen=True)
+class ErrorBar:
+    """Error bars: a range around each point, with caps at both ends.
+
+    In a `Group` of kind "with_errors" the bars belong to the mark before them
+    (a line, points or bars), whose values are the centres.
+
+    Parameters
+    ----------
+    x, y : tuple
+        Centres in data units. Where the chart drew no centre (`fmt="none"`),
+        the low end of the range.
+    xlow, xhigh : tuple of float
+        Ends of the horizontal error bars; empty if there are none.
+    ylow, yhigh : tuple of float
+        Ends of the vertical error bars; empty if there are none.
+    color : str
+        Colour as hex with alpha, "#rrggbbaa".
+    linewidth : float
+        Line width of the bars in points.
+    capsize : float
+        Length of each cap from the bar to its end, in points; 0 for no caps.
+    capthick : float
+        Line width of the caps in points.
+    label : str, optional
+        Legend text. None if the error bars are not in the legend on their own.
+    zorder : float
+        Drawing order; higher is drawn on top.
+    """
+
+    x: tuple[Any, ...]
+    y: tuple[Any, ...]
+    xlow: tuple[Any, ...] = ()
+    xhigh: tuple[Any, ...] = ()
+    ylow: tuple[Any, ...] = ()
+    yhigh: tuple[Any, ...] = ()
+    color: str = "#000000ff"
+    linewidth: float = 1.5
+    capsize: float = 0.0
+    capthick: float = 1.0
+    label: str | None = None
+    zorder: float = 2.0
+
+
+@dataclass(frozen=True)
 class Group:
     """Marks that belong together, e.g. a stack of bars.
 
@@ -220,7 +265,8 @@ class Group:
     ----------
     kind : str
         What the group is: "stack" (bars or areas on each other), "dodge" (bars
-        side by side), or a library's own name such as "mylib.waterfall".
+        side by side), "with_errors" (a mark and its `ErrorBar`), or a
+        library's own name such as "mylib.waterfall".
     marks : tuple of Mark
         The parts, each a complete mark that a client can draw alone.
     """
@@ -229,7 +275,7 @@ class Group:
     marks: tuple[Mark, ...]
 
 
-Mark = Union[Line, Bar, Area, Point, Group]  # noqa: UP007 - a runtime alias on Python 3.10
+Mark = Union[Line, Bar, Area, Point, ErrorBar, Group]  # noqa: UP007 - a runtime alias on Python 3.10
 
 
 @dataclass(frozen=True)

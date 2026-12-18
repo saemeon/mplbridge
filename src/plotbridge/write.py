@@ -63,20 +63,25 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
 
 
 #: Groups a target may draw as a whole, and the arguments their parts drop.
-GROUPS = {"stack": ("bottom",), "dodge": ()}
+GROUPS = {"stack": ("bottom",), "dodge": (), "with_errors": ()}
 #: Mark class -> target method and the fields passed as positional data.
 CALLS: dict[type, tuple[str, tuple[str, ...]]] = {
     ir.Line: ("line", ("x", "y")),
     ir.Bar: ("bar", ("x", "height")),
     ir.Area: ("area", ("x", "height")),
     ir.Point: ("point", ("x", "y")),
+    ir.ErrorBar: ("errorbar", ("x", "y")),
 }
+
+#: A part of a group call: (method, keyword arguments) for a mark, or (group kind,
+#: list of parts) for a nested group.
+Part = tuple[str, Any]
 
 
 def _write_mark(mark: ir.Mark, target: Target, attempt: Any) -> None:
     if isinstance(mark, ir.Group):
-        if mark.kind in GROUPS and all(type(m) in CALLS for m in mark.marks):
-            parts = [_call(m, GROUPS[mark.kind]) for m in mark.marks]
+        if mark.kind in GROUPS and _callable(mark):
+            parts = _parts(mark, GROUPS[mark.kind])
             try:
                 getattr(target, mark.kind)(parts)
                 return
@@ -92,15 +97,28 @@ def _write_mark(mark: ir.Mark, target: Target, attempt: Any) -> None:
     attempt(method, *(getattr(mark, f) for f in data), **_style(mark, data))
 
 
+def _callable(group: ir.Group) -> bool:
+    return all(
+        type(m) in CALLS
+        or (isinstance(m, ir.Group) and m.kind in GROUPS and _callable(m))
+        for m in group.marks
+    )
+
+
+def _parts(group: ir.Group, drop: tuple[str, ...]) -> list[Part]:
+    parts: list[Part] = []
+    for mark in group.marks:
+        if isinstance(mark, ir.Group):
+            parts.append((mark.kind, _parts(mark, drop)))
+        else:
+            method, _ = CALLS[type(mark)]
+            call = {k: v for k, v in dataclasses.asdict(mark).items() if k not in drop}
+            parts.append((method, call))
+    return parts
+
+
 def _style(mark: Any, data: tuple[str, ...]) -> dict[str, Any]:
     return {k: v for k, v in dataclasses.asdict(mark).items() if k not in data}
-
-
-def _call(mark: ir.Mark, drop: tuple[str, ...]) -> tuple[str, dict[str, Any]]:
-    method, _data = CALLS[type(mark)]
-    fields = dataclasses.asdict(mark)
-    call = {k: v for k, v in fields.items() if k not in drop}
-    return method, call
 
 
 def _limits(axis: ir.Axis) -> tuple[Any, Any]:

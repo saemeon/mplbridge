@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from plotbridge.client import Target
+from plotbridge.client import Target, Unsupported
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -76,6 +76,30 @@ class MatplotlibTarget(Target):
         self.ax.scatter(list(x), list(y), **kwargs)
         return self
 
+    def errorbar(self, x: Any, y: Any, **style: Any) -> Self:
+        """Draw error bars with `Axes.errorbar(fmt="none")`; see `Target.errorbar`."""
+        self.ax.errorbar(list(x), list(y), fmt="none", **_errorbar_kwargs(y, x, style))
+        return self
+
+    def with_errors(self, parts: list[tuple[str, Any]]) -> Self:
+        """Draw a line and its error bars in one `Axes.errorbar` call.
+
+        Other marks with errors raise `Unsupported`, so `write` draws the parts.
+        """
+        (host, line), (_, errors) = parts
+        if host != "line":
+            raise Unsupported("MatplotlibTarget draws bars and their errors apart")
+        kwargs = _errorbar_kwargs(errors["y"], errors["x"], errors)
+        kwargs.update(
+            color=line["color"],
+            linestyle=line["linestyle"],
+            linewidth=line["linewidth"],
+            marker=line["marker"] or "",
+            label=line["label"],
+        )
+        self.ax.errorbar(list(line["x"]), list(line["y"]), **_without_none(kwargs))
+        return self
+
     def set_title(self, title: str) -> Self:
         """Set the title; see `Target.set_title`."""
         self.ax.set_title(title)
@@ -105,6 +129,27 @@ class MatplotlibTarget(Target):
         """Show a legend; see `Target.legend`."""
         self.ax.legend()
         return self
+
+
+def _errorbar_kwargs(y: Any, x: Any, style: dict[str, Any]) -> dict[str, Any]:
+    kwargs: dict[str, Any] = {
+        "ecolor": style["color"],
+        "elinewidth": style["linewidth"],
+        "capsize": style["capsize"],
+        "capthick": style["capthick"],
+        "zorder": style["zorder"],
+    }
+    if style.get("label") is not None:
+        kwargs["label"] = style["label"]
+    if style.get("ylow"):
+        low = [c - lo for c, lo in zip(y, style["ylow"], strict=True)]
+        high = [hi - c for c, hi in zip(y, style["yhigh"], strict=True)]
+        kwargs["yerr"] = [low, high]
+    if style.get("xlow"):
+        low = [c - lo for c, lo in zip(x, style["xlow"], strict=True)]
+        high = [hi - c for c, hi in zip(x, style["xhigh"], strict=True)]
+        kwargs["xerr"] = [low, high]
+    return kwargs
 
 
 def _without_none(style: dict[str, Any]) -> dict[str, Any]:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import datetime
 import itertools
 from typing import Any
@@ -12,7 +13,7 @@ from matplotlib.axis import Axis as MplAxis
 from matplotlib.category import StrCategoryConverter
 from matplotlib.collections import FillBetweenPolyCollection, PathCollection
 from matplotlib.colors import to_hex, to_rgba
-from matplotlib.container import BarContainer
+from matplotlib.container import BarContainer, ErrorbarContainer
 from matplotlib.figure import Figure as MplFigure
 from matplotlib.markers import MarkerStyle
 
@@ -48,14 +49,28 @@ def read_axes(ax: Axes) -> ir.Chart:
     marks: list[ir.Mark] = []
     unread: list[str] = []
     in_containers = set()
+    of_bars = {
+        id(c.errorbar)
+        for c in ax.containers
+        if isinstance(c, BarContainer) and c.errorbar is not None
+    }
     for container in ax.containers:
         in_containers.update(id(artist) for artist in _flat(container))
         if isinstance(container, BarContainer):
             bar = _bar(container, x, y)
             if isinstance(bar, str):
                 unread.append(bar)
+            elif container.errorbar is not None:
+                marks.append(_bar_with_errors(bar, container.errorbar, x, y, unread))
             else:
                 marks.append(bar)
+        elif isinstance(container, ErrorbarContainer):
+            if id(container) not in of_bars:
+                mark = _errorbar_mark(container, x, y)
+                if isinstance(mark, str):
+                    unread.append(mark)
+                else:
+                    marks.append(mark)
         else:
             unread.append(type(container).__name__)
     for collection in ax.collections:
@@ -93,6 +108,87 @@ def read_axes(ax: Axes) -> ir.Chart:
     return chart
 
 
+def _errorbar_mark(container: Any, x: ir.Axis, y: ir.Axis) -> ir.Mark | str:
+    """Return the error bars of `ax.errorbar`, with their data line if drawn."""
+    data_line = container.lines[0]
+    label = _label(container.get_label())
+    if data_line is None:
+        return _errors(container, x, y, None, label)
+    line = dataclasses.replace(_line(data_line, x), label=label)
+    errors = _errors(container, x, y, (line.x, line.y), None)
+    if isinstance(errors, str):
+        return errors
+    return ir.Group(kind="with_errors", marks=(line, errors))
+
+
+def _bar_with_errors(
+    bar: ir.Bar, container: Any, x: ir.Axis, y: ir.Axis, unread: list[str]
+) -> ir.Mark:
+    tops = tuple(b + h for b, h in zip(bar.bottom, bar.height, strict=True))
+    centres = (tops, bar.x) if bar.orient == "horizontal" else (bar.x, tops)
+    errors = _errors(container, x, y, centres, None)
+    if isinstance(errors, str):
+        unread.append(errors)
+        return bar
+    return ir.Group(kind="with_errors", marks=(bar, errors))
+
+
+def _errors(
+    container: Any,
+    x: ir.Axis,
+    y: ir.Axis,
+    centres: tuple[tuple[Any, ...], tuple[Any, ...]] | None,
+    label: str | None,
+) -> ir.ErrorBar | str:
+    _, caps, columns = container.lines
+    if any(cap.get_marker() not in ("|", "_") for cap in caps):
+        return f"error bars with limits (lolims, uplims, ...) ({container.get_label()})"
+    ends: dict[str, Any] = {}
+    at: dict[str, Any] = {}
+    for column in columns:
+        segments = np.array(column.get_segments(), dtype=float)
+        if np.allclose(segments[:, 0, 0], segments[:, 1, 0]):  # vertical: y errors
+            at["x"] = segments[:, 0, 0]
+            ends["ylow"], ends["yhigh"] = segments[:, 0, 1], segments[:, 1, 1]
+        else:
+            at["y"] = segments[:, 0, 1]
+            ends["xlow"], ends["xhigh"] = segments[:, 0, 0], segments[:, 1, 0]
+    if centres is None:
+        xs = at.get("x", ends.get("xlow"))
+        ys = at.get("y", ends.get("ylow"))
+        if xs is None or ys is None:
+            return f"error bars without bars ({container.get_label()})"
+        positions = _positions(list(xs), x), _positions(list(ys), y)
+        if positions[0] is None or positions[1] is None:
+            return f"error bars between category positions ({container.get_label()})"
+        centres = (positions[0], positions[1])
+    first = columns[0]
+    mark = ir.ErrorBar(
+        x=centres[0],
+        y=centres[1],
+        xlow=_coords(ends.get("xlow"), x),
+        xhigh=_coords(ends.get("xhigh"), x),
+        ylow=_coords(ends.get("ylow"), y),
+        yhigh=_coords(ends.get("yhigh"), y),
+        color=to_hex(np.asarray(first.get_color(), float)[0], keep_alpha=True),
+        linewidth=float(np.asarray(first.get_linewidth(), float)[0]),
+        capsize=float(caps[0].get_markersize()) / 2 if caps else 0.0,
+        capthick=float(caps[0].get_markeredgewidth()) if caps else 1.0,
+        label=label,
+        zorder=float(first.get_zorder()),
+    )
+    return mark
+
+
+def _coords(numbers: Any, axis: ir.Axis) -> tuple[Any, ...]:
+    """Return coordinates in data units: dates on a date axis, else floats."""
+    if numbers is None:
+        return ()
+    if axis.unit == "date":
+        return tuple(_dates([float(n) for n in numbers]))
+    return tuple(float(n) for n in numbers)
+
+
 def _flat(items: Any) -> list[Any]:
     """Return the artists of a container, also those in nested tuples."""
     flat = []
@@ -122,7 +218,8 @@ def relate(marks: list[ir.Mark]) -> list[ir.Mark]:
         Marks in drawing order.
     """
     marks = _stack_areas(_without_area_edges(marks))
-    bars = [m for m in marks if isinstance(m, ir.Bar)]
+    hosts = [m for m in marks if _bar_of(m) is not None]
+    bars = [b for m in hosts if (b := _bar_of(m)) is not None]
     if len(bars) < 2 or len({b.orient for b in bars}) > 1:
         return marks
     if _is_stack(bars):
@@ -131,11 +228,21 @@ def relate(marks: list[ir.Mark]) -> list[ir.Mark]:
         kind = "dodge"
     else:
         return marks
-    group = ir.Group(kind=kind, marks=tuple(bars))
-    first = next(i for i, m in enumerate(marks) if isinstance(m, ir.Bar))
-    related: list[ir.Mark] = [m for m in marks if not isinstance(m, ir.Bar)]
+    group = ir.Group(kind=kind, marks=tuple(hosts))
+    first = next(i for i, m in enumerate(marks) if _bar_of(m) is not None)
+    related: list[ir.Mark] = [m for m in marks if _bar_of(m) is None]
     related.insert(first, group)
     return related
+
+
+def _bar_of(mark: ir.Mark) -> ir.Bar | None:
+    """Return the bars of a mark: the mark itself, or the bars that carry errors."""
+    if isinstance(mark, ir.Bar):
+        return mark
+    if isinstance(mark, ir.Group) and mark.kind == "with_errors":
+        host = mark.marks[0]
+        return host if isinstance(host, ir.Bar) else None
+    return None
 
 
 def _without_area_edges(marks: list[ir.Mark]) -> list[ir.Mark]:

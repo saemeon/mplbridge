@@ -89,6 +89,29 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot show points")
 
+    def errorbar(self, x: Any, y: Any, **style: Any) -> Self:
+        """Add error bars around the centres (x, y).
+
+        Parameters
+        ----------
+        x, y : sequence
+            Centres in data units.
+        **style
+            xlow, xhigh, ylow, yhigh, color, linewidth, capsize, capthick, label,
+            zorder, as in `ir.ErrorBar`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show error bars")
+
+    def with_errors(self, parts: list[tuple[str, Any]]) -> Self:
+        """Add a mark together with its error bars.
+
+        Parameters
+        ----------
+        parts : list of (str, dict)
+            The mark's method and arguments, then ("errorbar", arguments).
+        """
+        raise Unsupported(f"{type(self).__name__} cannot attach error bars")
+
     def stack(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
         """Add series stacked on each other.
 
@@ -96,7 +119,8 @@ class Target:
         ----------
         parts : list of (str, dict)
             Per series, the method ("bar" or "area") and its keyword arguments
-            without `bottom`, from the lowest series up.
+            without `bottom`, from the lowest series up; a nested group is
+            (kind, parts), e.g. ("with_errors", [...]).
         """
         raise Unsupported(f"{type(self).__name__} cannot stack series")
 
