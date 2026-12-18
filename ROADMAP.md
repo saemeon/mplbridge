@@ -67,6 +67,7 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] silent drops: `Table`, inset and child axes, secondary axes, figure legends (`Figure.unread`), polar and 3D projections land in `unread`
 - [x] boxplot lines read as `Box`, not as plain lines
 - [ ] legend on the twin axes, figure legends (figure legends are now named in `Figure.unread`)
+- [ ] legend handles without data (zero-size rectangles, empty lines, as seaborn adds) keep their labels and colours as legend entries; today they are left out as empty artists
 
 #### dygraphs as the first user
 done when: a matplotlib time-series figure becomes a dygraphs chart through chartbridge (reader → chartir → a dygraphs client), with tests

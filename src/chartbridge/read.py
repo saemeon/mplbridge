@@ -337,6 +337,7 @@ def _shown(artist: Any) -> bool:
 def _empty(artist: Any) -> bool:
     """Return whether an artist draws nothing: a legend handle only, a blank text."""
     from matplotlib.lines import Line2D
+    from matplotlib.patches import Rectangle
     from matplotlib.text import Text
 
     if isinstance(artist, Line2D):
@@ -345,6 +346,8 @@ def _empty(artist: Any) -> bool:
         return not artist.get_text().strip()
     if isinstance(artist, PathCollection):
         return len(artist.get_offsets()) == 0
+    if isinstance(artist, Rectangle):  # e.g. seaborn's legend handles
+        return artist.get_width() == 0 and artist.get_height() == 0
     return False
 
 
