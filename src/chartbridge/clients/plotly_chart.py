@@ -646,6 +646,8 @@ def _value(value: Any) -> Any:
 def _error_dicts(errors: ir.ErrorBar) -> dict[str, Any]:
     """Return Plotly's `error_x` and `error_y` of an `ir.ErrorBar`."""
     dicts: dict[str, Any] = {}
+    if any((*errors.lolims, *errors.uplims, *errors.xlolims, *errors.xuplims)):
+        raise Unsupported("PlotlyChart cannot show limit arrows of error bars")
     style = {
         "color": _hex_rgba(errors.color),
         "thickness": _px(errors.linewidth),

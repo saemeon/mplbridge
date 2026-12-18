@@ -374,11 +374,17 @@ class ErrorBar:
     ----------
     x, y : tuple
         Centres in data units. Where the chart drew no centre (`fmt="none"`),
-        the low end of the range.
+        the low end of the range, or its high end for an upper limit.
     xlow, xhigh : tuple of float
         Ends of the horizontal error bars; empty if there are none.
     ylow, yhigh : tuple of float
         Ends of the vertical error bars; empty if there are none.
+    lolims, uplims : tuple of bool
+        Per point, as matplotlib's `errorbar`: True if the value is a lower limit
+        (an arrow at the high end, `lolims`) or an upper limit (an arrow at the
+        low end, `uplims`) of the vertical bar; empty if no point is a limit.
+    xlolims, xuplims : tuple of bool
+        The same for the horizontal bars: an arrow at the right or left end.
     color : str
         Colour as hex with alpha, "#rrggbbaa".
     linewidth : float
@@ -404,6 +410,10 @@ class ErrorBar:
     xhigh: tuple[Any, ...] = ()
     ylow: tuple[Any, ...] = ()
     yhigh: tuple[Any, ...] = ()
+    lolims: tuple[bool, ...] = ()
+    uplims: tuple[bool, ...] = ()
+    xlolims: tuple[bool, ...] = ()
+    xuplims: tuple[bool, ...] = ()
     color: str = "#000000ff"
     linewidth: float = 1.5
     capsize: float = 0.0

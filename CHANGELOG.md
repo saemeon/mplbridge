@@ -17,6 +17,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - `write` returns the problems and no longer adds them to `target.problems`; `ChartClient.from_chart(chart)` keeps them.
 
 ### Added
+- Error bar limits: `ErrorBar.lolims`, `uplims`, `xlolims` and `xuplims` per point, read from the arrows `errorbar` draws (they were read as plain caps, with a note). `MatplotlibTarget` draws them; `PlotlyChart` refuses them.
 - An annotation in axes fractions is read as a `Text` in axes coordinates; a sloped `axline` is clipped to the view in x and in y (it ran past the top or bottom), and one that misses the view gives no mark.
 - Arrows alone: an annotation without text, a straight `FancyArrowPatch` (e.g. network edges) and a `Quiver` in data units are read as a `Text` with empty text and an arrow, at the ends as drawn (after `shrinkA` and `shrinkB`). `Text.arrowwidth` keeps the arrow's line width; annotation arrows may have `linewidth`, `shrinkA` and `shrinkB`.
 - `Axis.format_factor` and `Axis.format_auto`: tick labels that show the value times a factor (`PercentFormatter` with any `xmax`, also without a symbol) and decimals that follow the view. `FormatStrFormatter` with text around the number is read. `set_xformat` and `set_yformat` take `factor` and `auto`; `PlotlyChart` refuses a factor.

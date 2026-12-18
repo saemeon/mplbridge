@@ -754,6 +754,9 @@ def _errorbar_kwargs(mark: ir.ErrorBar) -> dict[str, Any]:
         low = [c - lo for c, lo in zip(mark.x, mark.xlow, strict=True)]
         high = [hi - c for c, hi in zip(mark.x, mark.xhigh, strict=True)]
         kwargs["xerr"] = [low, high]
+    for field in ("lolims", "uplims", "xlolims", "xuplims"):
+        if any(getattr(mark, field)):
+            kwargs[field] = list(getattr(mark, field))
     return kwargs
 
 

@@ -132,12 +132,44 @@ def test_errorevery_on_dodged_bars():
     assert errors.ylow == (1.5, 3.5)
 
 
-def test_limits_are_read_as_plain_caps():
+def test_limits_are_read_as_flags():
     _fig, ax = small_figure()
-    ax.errorbar([0, 1], [1, 2], yerr=0.5, capsize=3, lolims=True)
+    ax.errorbar(
+        [1, 2, 3],
+        [1, 2, 3],
+        yerr=0.5,
+        xerr=0.2,
+        lolims=[True, False, False],
+        uplims=[False, True, False],
+        xlolims=[False, False, True],
+        capsize=3,
+    )
     chart = read_axes(ax)
     (group,) = chart.marks
-    assert group.marks[1].ylow == (1.0, 2.0)  # drawn upwards only
-    assert chart.unread == (
-        "limit arrows of error bars (lolims, ...) read as caps (_container0)",
-    )
+    errors = group.marks[1]
+    # matplotlib draws a limit from the value towards its arrow only
+    assert errors.ylow == (1.0, 1.5, 2.5)
+    assert errors.yhigh == (1.5, 2.0, 3.5)
+    assert errors.lolims == (True, False, False)
+    assert errors.uplims == (False, True, False)
+    assert errors.xlolims == (False, False, True)
+    assert errors.xuplims == ()
+    assert errors.capsize == 3
+    assert chart.unread == ()
+
+
+def test_limits_round_trip(round_trip):
+    fig, ax = small_figure()
+    ax.errorbar([1, 2, 3], [1, 2, 3], yerr=0.5, lolims=[True, False, True], capsize=3)
+    ax.errorbar([1, 2, 3], [2, 3, 4], xerr=0.3, xuplims=True, fmt="none")
+    assert round_trip(fig) == []
+
+
+def test_plotly_refuses_limits():
+    from chartbridge.clients.plotly_chart import PlotlyChart
+    from chartbridge.write import write
+
+    _fig, ax = small_figure()
+    ax.errorbar([1, 2], [1, 2], yerr=0.5, lolims=True)
+    problems = write(read_axes(ax), PlotlyChart())
+    assert any("cannot show limit arrows" in p for p in problems)

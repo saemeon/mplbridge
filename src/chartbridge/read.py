@@ -743,11 +743,8 @@ def _errors(
     errors: the ErrorBar keeps those.
     """
     _, caps, columns = container.lines
-    plain = [cap for cap in caps if cap.get_marker() in ("|", "_")]
-    if len(plain) < len(caps):
-        name = container.get_label()
-        unread.append(f"limit arrows of error bars (lolims, ...) read as caps ({name})")
-        caps = plain
+    arrows = [cap for cap in caps if cap.get_marker() in LIMIT_ARROWS]
+    caps = [cap for cap in caps if cap.get_marker() in ("|", "_")]
     ends: dict[str, Any] = {}
     at: dict[str, Any] = {}
     for column in columns:
@@ -758,9 +755,10 @@ def _errors(
         else:
             at["y"] = segments[:, 0, 1]
             ends["xlow"], ends["xhigh"] = segments[:, 0, 0], segments[:, 1, 0]
-    if centres is None:
-        xs = at.get("x", ends.get("xlow"))
-        ys = at.get("y", ends.get("ylow"))
+    limits = _limits(arrows, at, ends)
+    if centres is None:  # the value is the end away from a limit's arrow
+        xs = at.get("x", _value_ends(ends, "x", limits.get("xuplims")))
+        ys = at.get("y", _value_ends(ends, "y", limits.get("uplims")))
         if xs is None or ys is None:
             return f"error bars without bars ({container.get_label()})"
         positions = _positions(list(xs), x), _positions(list(ys), y)
@@ -784,6 +782,10 @@ def _errors(
         xhigh=_coords(ends.get("xhigh"), x),
         ylow=_coords(ends.get("ylow"), y),
         yhigh=_coords(ends.get("yhigh"), y),
+        lolims=limits.get("lolims", ()),
+        uplims=limits.get("uplims", ()),
+        xlolims=limits.get("xlolims", ()),
+        xuplims=limits.get("xuplims", ()),
         color=_hex(np.asarray(first.get_color(), float)[0]),
         linewidth=float(np.asarray(first.get_linewidth(), float)[0]),
         capsize=float(caps[0].get_markersize()) / 2 if caps else 0.0,
@@ -792,6 +794,46 @@ def _errors(
         zorder=float(first.get_zorder()),
     )
     return mark
+
+
+#: Marker of a limit arrow of `errorbar` -> (`ir.ErrorBar` field, end it is at).
+LIMIT_ARROWS: dict[Any, tuple[str, str]] = {
+    10: ("lolims", "yhigh"),  # CARETUPBASE
+    11: ("uplims", "ylow"),  # CARETDOWNBASE
+    9: ("xlolims", "xhigh"),  # CARETRIGHTBASE
+    8: ("xuplims", "xlow"),  # CARETLEFTBASE
+}
+
+
+def _value_ends(
+    ends: dict[str, Any], axis: str, uplims: tuple[bool, ...] | None
+) -> Any:
+    """Return the values of error bars without centres: low ends, or high ends."""
+    low, high = ends.get(f"{axis}low"), ends.get(f"{axis}high")
+    if low is None or not uplims:
+        return low
+    return np.where(np.asarray(uplims), high, low)
+
+
+def _limits(
+    arrows: list[Any], at: dict[str, Any], ends: dict[str, Any]
+) -> dict[str, tuple[bool, ...]]:
+    """Return the limit flags of error bars from the arrows drawn at their ends."""
+    found: dict[str, tuple[bool, ...]] = {}
+    for arrow in arrows:
+        field, end = LIMIT_ARROWS[arrow.get_marker()]
+        across = "x" if end.startswith("y") else "y"  # where each bar stands
+        stands, tips = at.get(across), ends.get(end)
+        if stands is None or tips is None:
+            continue
+        flags = [False] * len(tips)
+        for px, py in np.asarray(arrow.get_xydata(), float):
+            point = (px, py) if across == "x" else (py, px)
+            hits = np.isclose(stands, point[0]) & np.isclose(tips, point[1])
+            for i in np.flatnonzero(hits):
+                flags[i] = True
+        found[field] = tuple(flags)
+    return found
 
 
 def _drawn_at(drawn: np.ndarray, at: dict[str, Any]) -> list[int] | None:

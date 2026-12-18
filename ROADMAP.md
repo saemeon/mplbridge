@@ -54,7 +54,7 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] `quiver` in data units as arrows (other units: an unread note)
 - [ ] LineCollections of paths with more than two points
 - [x] error bars: `errorevery` (fewer ends than centres breaks `ErrorBar`)
-- [ ] error bar limits (`lolims` and the like) as fields; today read as plain caps, with an unread note
+- [x] error bar limits (`lolims` and the like) as fields
 - [x] dodged bars on a date axis (no "dodge" today; their offsets must not vote for the time unit): a dodge keeps the shared positions
 - [x] a stack with one positive and one negative part per position
 - [x] empty artists (legend handles only) are not marks; hidden artists are skipped; blank texts give no unread note
