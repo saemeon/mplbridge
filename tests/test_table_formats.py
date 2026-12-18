@@ -142,3 +142,61 @@ def test_excel_number_formats(template, expected):
     from mplbridge.clients.excel_table import number_format
 
     assert number_format(template) == expected
+
+
+# LaTeX -------------------------------------------------------------------------------
+
+EMISSIONS_LATEX = (
+    r"""% \usepackage{booktabs} \usepackage[table]{xcolor}
+\begin{tabular}{lrr}
+\toprule
+ & \multicolumn{2}{c}{\textbf{2024}} \\
+\cmidrule[0.5pt](lr){2-3}
+ & Q1 & Q2 \\
+\midrule
+\multicolumn{3}{l}{\textit{Emissions}} \\
+CO\textsubscript{2} & 1.2 & \cellcolor[HTML]{FFEECC}\textbf{2.50}\textsuperscript{1} \\
+\hspace*{1em}Food & 0.5 & """
+    + "\u2013"
+    + r""" \\
+\addlinespace
+\bottomrule
+\end{tabular}
+{\footnotesize\textsuperscript{1}~Provisional.}\par
+"""
+)
+
+
+def test_latex_of_the_emissions_table():
+    from mplbridge.clients.latex_table import LatexWriter, to_latex
+
+    assert to_latex(emissions_table()) == EMISSIONS_LATEX
+    problems = LatexWriter.from_table(emissions_table()).problems
+    assert problems == ["table emissions: not read: CellEllipse"]
+
+
+def test_latex_rowspans_caption_escapes_and_problems():
+    from mplbridge.clients.latex_table import LatexWriter
+
+    red = ir.CellStyle(color="#ff0000ff", fontsize=8.0)
+    rows = (
+        ir.Row((ir.Cell("A", rowspan=2), ir.Cell("50%", style=red))),
+        ir.Row((ir.Cell("a_b\nc"),)),
+    )
+    table = ir.Table(
+        colspecs=(ir.ColSpec(), ir.ColSpec(align="right")),
+        bodies=(ir.Body(rows=rows),),
+        caption=(ir.Inline("Shares"),),
+    )
+    writer = LatexWriter.from_table(table)
+    assert writer.to_latex() == (
+        "% \\usepackage{booktabs,multirow} \\usepackage[table]{xcolor}\n"
+        "\\begin{table}\n\\centering\n\\caption{Shares}\n"
+        "\\begin{tabular}{lr}\n\\toprule\n"
+        "\\multirow{2}{*}{A} & \\textcolor[HTML]{FF0000}{50\\%} \\\\\n"
+        " & \\begin{tabular}[c]{@{}l@{}}a\\_b \\\\ c\\end{tabular} \\\\\n"
+        "\\bottomrule\n\\end{tabular}\n\\end{table}\n"
+    )
+    assert writer.problems == [
+        "cannot set fontsize=8.0 on [(0, 1, 1, 2)]: LaTeX cannot show fontsize"
+    ]

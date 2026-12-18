@@ -96,7 +96,8 @@ Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next
 - [ ] check the Pandoc JSON with `pandoc -f json` (pandoc is not installed where it was built)
 - [x] writer: Markdown pipe tables (`mplbridge.clients.markdown_table`)
 - [x] writer: Excel (`mplbridge[excel]`, `mplbridge.clients.excel_table`)
-- [ ] writer: LaTeX booktabs
+- [x] writer: LaTeX booktabs (`mplbridge.clients.latex_table`)
+- [ ] compile the LaTeX and Typst outputs (no TeX or Typst where they were built)
 - [ ] writer: Typst
 - [ ] writer: great_tables (`mplbridge[gt]`)
 - [ ] writer: Plotly `go.Table`
