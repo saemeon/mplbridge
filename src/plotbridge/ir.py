@@ -36,7 +36,7 @@ class Axis:
     Parameters
     ----------
     id : str
-        Name the marks use for the axis: "x", "y" (or "y2" later).
+        Name the marks use for the axis: "x", "y", or "y2" for the twin axis.
     unit : {"number", "date", "category"}
         What the values on the axis are.
     limits : tuple, optional
@@ -76,6 +76,8 @@ class Line:
         matplotlib's marker code, None for no marker.
     zorder : float
         Drawing order; higher is drawn on top.
+    yaxis : str
+        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
     """
 
     x: tuple[Any, ...]
@@ -86,6 +88,7 @@ class Line:
     linewidth: float = 1.5
     marker: str | None = None
     zorder: float = 2.0
+    yaxis: str = "y"
 
 
 @dataclass(frozen=True)
@@ -116,6 +119,8 @@ class Bar:
         Direction of the bars.
     zorder : float
         Drawing order; higher is drawn on top.
+    yaxis : str
+        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
     """
 
     x: tuple[Any, ...]
@@ -128,6 +133,7 @@ class Bar:
     linewidth: float = 0.0
     orient: Literal["vertical", "horizontal"] = "vertical"
     zorder: float = 1.0
+    yaxis: str = "y"
 
 
 @dataclass(frozen=True)
@@ -157,6 +163,8 @@ class Area:
         "post": each value holds until the next position. None: straight lines.
     zorder : float
         Drawing order; higher is drawn on top.
+    yaxis : str
+        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
     """
 
     x: tuple[Any, ...]
@@ -169,6 +177,7 @@ class Area:
     linewidth: float = 1.0
     step: Literal["post"] | None = None
     zorder: float = 1.0
+    yaxis: str = "y"
 
 
 @dataclass(frozen=True)
@@ -200,6 +209,8 @@ class Point:
         Legend text. None if the points are not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
+    yaxis : str
+        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
     """
 
     x: tuple[Any, ...]
@@ -214,6 +225,7 @@ class Point:
     linewidth: float = 1.0
     label: str | None = None
     zorder: float = 1.0
+    yaxis: str = "y"
 
 
 @dataclass(frozen=True)
@@ -244,6 +256,8 @@ class ErrorBar:
         Legend text. None if the error bars are not in the legend on their own.
     zorder : float
         Drawing order; higher is drawn on top.
+    yaxis : str
+        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
     """
 
     x: tuple[Any, ...]
@@ -258,6 +272,7 @@ class ErrorBar:
     capthick: float = 1.0
     label: str | None = None
     zorder: float = 2.0
+    yaxis: str = "y"
 
 
 #: What a coordinate refers to: data units, or a fraction of the plot area (0 to 1).
@@ -289,6 +304,8 @@ class Rule:
         Legend text. None if the rule is not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
+    yaxis : str
+        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
     """
 
     x: Any
@@ -303,6 +320,7 @@ class Rule:
     linewidth: float = 1.5
     label: str | None = None
     zorder: float = 2.0
+    yaxis: str = "y"
 
 
 @dataclass(frozen=True)
@@ -327,6 +345,8 @@ class Rect:
         Legend text. None if the rectangle is not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
+    yaxis : str
+        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
     """
 
     x: Any
@@ -341,6 +361,7 @@ class Rect:
     linewidth: float = 1.0
     label: str | None = None
     zorder: float = 1.0
+    yaxis: str = "y"
 
 
 @dataclass(frozen=True)
@@ -373,6 +394,8 @@ class Text:
         Colour of the arrow as hex with alpha.
     zorder : float
         Drawing order; higher is drawn on top.
+    yaxis : str
+        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
     """
 
     x: Any
@@ -390,6 +413,7 @@ class Text:
     arrowstyle: str | None = None
     arrowcolor: str | None = None
     zorder: float = 3.0
+    yaxis: str = "y"
 
 
 @dataclass(frozen=True)
@@ -421,21 +445,27 @@ class Chart:
     ----------
     x, y : Axis
         The x and y axes.
+    y2 : Axis, optional
+        The twin y axis on the right (`twinx`); None if there is none.
     marks : tuple of Mark
-        The marks in drawing order.
+        The marks in drawing order: first those on y, then those on y2.
     title : str
         Text of the axes title.
     legend : bool
         If True, the chart shows a legend.
+    legend_order : tuple of str
+        The labels in the legend, in its order.
     unread : tuple of str
         Artists the reader could not read, one description each.
     """
 
     x: Axis
     y: Axis
+    y2: Axis | None = None
     marks: tuple[Mark, ...] = ()
     title: str = ""
     legend: bool = False
+    legend_order: tuple[str, ...] = ()
     unread: tuple[str, ...] = ()
 
 

@@ -25,19 +25,22 @@ __all__ = ["read_axes", "read_figure", "relate"]
 def read_figure(fig: MplFigure) -> ir.Figure:
     """Return the plotir of a matplotlib figure.
 
+    A twin Axes (`twinx`) is read with the Axes it belongs to, as its y2 axis.
+
     Parameters
     ----------
     fig : matplotlib.figure.Figure
         The figure to read.
     """
-    charts = tuple(read_axes(ax) for ax in fig.axes)
+    twins = {id(twin) for ax in fig.axes if (twin := _twin(ax)) is not None}
+    charts = tuple(read_axes(ax) for ax in fig.axes if id(ax) not in twins)
     width, height = fig.get_size_inches()
     figure = ir.Figure(charts=charts, size=(float(width), float(height)))
     return figure
 
 
 def read_axes(ax: Axes) -> ir.Chart:
-    """Return the plotir of one matplotlib Axes.
+    """Return the plotir of one matplotlib Axes and its twin, if it has one.
 
     Parameters
     ----------
@@ -46,48 +49,89 @@ def read_axes(ax: Axes) -> ir.Chart:
     """
     x = _axis(ax.xaxis, "x", ax.get_xlim(), ax.get_xlabel())
     y = _axis(ax.yaxis, "y", ax.get_ylim(), ax.get_ylabel())
-    marks: list[ir.Mark] = []
+    marks, unread = _read_marks(ax, x, y)
+    twin = _twin(ax)
+    y2 = None
+    if twin is not None:
+        y2 = _axis(twin.yaxis, "y2", twin.get_ylim(), twin.get_ylabel())
+        twin_marks, twin_unread = _read_marks(twin, x, y2)
+        marks += [_on_y2(mark) for mark in twin_marks]
+        unread += twin_unread
+    legends = [a.get_legend() for a in (ax, twin) if a is not None]
+    legends = [legend for legend in legends if legend is not None]
+    chart = ir.Chart(
+        x=x,
+        y=y,
+        y2=y2,
+        marks=tuple(marks),
+        title=ax.get_title(),
+        legend=bool(legends),
+        legend_order=tuple(t.get_text() for lg in legends for t in lg.get_texts()),
+        unread=tuple(unread),
+    )
+    return chart
+
+
+def _twin(ax: Axes) -> Axes | None:
+    """Return the Axes that `ax.twinx()` made: later, in the same place, sharing x."""
+    axes = ax.figure.axes
+    later = axes[axes.index(ax) + 1 :] if ax in axes else []
+    for other in later:
+        same_place = other.get_position().bounds == ax.get_position().bounds
+        if same_place and ax.get_shared_x_axes().joined(ax, other):
+            return other
+    return None
+
+
+def _on_y2(mark: ir.Mark) -> ir.Mark:
+    if isinstance(mark, ir.Group):
+        return dataclasses.replace(mark, marks=tuple(_on_y2(m) for m in mark.marks))
+    return dataclasses.replace(mark, yaxis="y2")
+
+
+def _read_marks(ax: Axes, x: ir.Axis, y: ir.Axis) -> tuple[list[ir.Mark], list[str]]:
+    """Return the related marks of one Axes in drawing order, and what is unread.
+
+    matplotlib draws by zorder, and in the order the artists were added where the
+    zorder is the same.
+    """
+    position = {id(artist): i for i, artist in enumerate(ax.get_children())}
+    found: list[tuple[Any, ir.Mark]] = []
     unread: list[str] = []
-    in_containers = set()
+
+    def add(artist: Any, mark: ir.Mark | str | None) -> None:
+        if isinstance(mark, str):
+            unread.append(mark)
+        elif mark is not None:
+            found.append((artist, mark))
+
     of_bars = {
         id(c.errorbar)
         for c in ax.containers
         if isinstance(c, BarContainer) and c.errorbar is not None
     }
+    in_containers = set()
     for container in ax.containers:
-        in_containers.update(id(artist) for artist in _flat(container))
+        artists = _flat(container)
+        in_containers.update(id(artist) for artist in artists)
+        first = artists[0] if artists else None
         if isinstance(container, BarContainer):
             bar = _bar(container, x, y)
-            if isinstance(bar, str):
-                unread.append(bar)
-            elif container.errorbar is not None:
-                marks.append(_bar_with_errors(bar, container.errorbar, x, y, unread))
-            else:
-                marks.append(bar)
+            if not isinstance(bar, str) and container.errorbar is not None:
+                bar = _bar_with_errors(bar, container.errorbar, x, y, unread)
+            add(first, bar)
         elif isinstance(container, ErrorbarContainer):
             if id(container) not in of_bars:
-                mark = _errorbar_mark(container, x, y)
-                if isinstance(mark, str):
-                    unread.append(mark)
-                else:
-                    marks.append(mark)
+                add(first, _errorbar_mark(container, x, y))
         else:
             unread.append(type(container).__name__)
     for collection in ax.collections:
         if id(collection) in in_containers:
             continue
         if isinstance(collection, FillBetweenPolyCollection):
-            area = _area(collection, x)
-            if isinstance(area, str):
-                unread.append(area)
-            elif area is not None:
-                marks.append(area)
+            add(collection, _area(collection, x))
         elif isinstance(collection, PathCollection) and _in_data(ax, collection):
-            point = _point(collection, x, y)
-            if isinstance(point, str):
-                unread.append(point)
-            elif point is not None:
-                marks.append(point)
+            add(collection, _point(collection, x, y))
         else:
             unread.append(f"{type(collection).__name__} ({collection.get_label()})")
     for line in ax.lines:
@@ -95,34 +139,25 @@ def read_axes(ax: Axes) -> ir.Chart:
             continue
         transform = line.get_transform()
         if transform == ax.transData:
-            marks.append(_line(line, x))
+            add(line, _line(line, x))
         elif transform in (_across_x(ax), _across_y(ax)):
-            marks.append(_rule(line, ax, x, y))
+            add(line, _rule(line, ax, x, y))
         else:
             unread.append(f"Line2D not in data coordinates ({line.get_label()})")
     for patch in ax.patches:
-        if id(patch) in in_containers:
-            continue
-        rect = _rect(patch, ax, x, y)
-        if isinstance(rect, str):
-            unread.append(rect)
-        else:
-            marks.append(rect)
+        if id(patch) not in in_containers:
+            add(patch, _rect(patch, ax, x, y))
     for text in ax.texts:
-        mark = _text(text, ax, x, y)
-        if isinstance(mark, str):
-            unread.append(mark)
-        else:
-            marks.append(mark)
-    chart = ir.Chart(
-        x=x,
-        y=y,
-        marks=tuple(relate(marks)),
-        title=ax.get_title(),
-        legend=ax.get_legend() is not None,
-        unread=tuple(unread),
-    )
-    return chart
+        add(text, _text(text, ax, x, y))
+    found.sort(key=lambda pair: (_zorder(pair[1]), position.get(id(pair[0]), 0)))
+    marks = relate([mark for _, mark in found])
+    return marks, unread
+
+
+def _zorder(mark: ir.Mark) -> float:
+    if isinstance(mark, ir.Group):
+        return min(_zorder(m) for m in mark.marks)
+    return mark.zorder
 
 
 def _errorbar_mark(container: Any, x: ir.Axis, y: ir.Axis) -> ir.Mark | str:

@@ -80,7 +80,7 @@ def test_rectangle_patch_in_data(round_trip):
     fig, ax = small_figure()
     ax.plot([0, 4], [0, 4])
     ax.add_patch(Rectangle((1, 1), 2, 0.5, facecolor="none", edgecolor="red"))
-    (_, rect) = read_axes(ax).marks
+    (rect, _) = read_axes(ax).marks  # zorder 1, drawn below the line
     assert (rect.x, rect.x2, rect.y, rect.y2) == (1.0, 3.0, 1.0, 1.5)
     assert rect.color is None
     assert round_trip(fig) == []

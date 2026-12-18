@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING, Any
 from plotbridge.client import ChartClient, Unsupported
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from typing_extensions import Self
 
 __all__ = ["PlotlyChart"]
@@ -60,7 +62,7 @@ class PlotlyChart(ChartClient):
                 raise Unsupported(f"PlotlyChart cannot show marker {marker!r}")
             trace["mode"] = "lines+markers"
             trace["marker"] = {"symbol": SYMBOLS[marker], "color": style.get("color")}
-        self._add(trace, style.get("label"))
+        self._add(trace, style)
         return self
 
     def bar(self, x: Any, height: Any, **style: Any) -> Self:
@@ -77,7 +79,7 @@ class PlotlyChart(ChartClient):
         if style.get("orient", "vertical") == "horizontal":
             trace["orientation"] = "h"
             trace["x"], trace["y"] = trace["y"], trace["x"]
-        self._add(trace, style.get("label"))
+        self._add(trace, style)
         return self
 
     def area(self, x: Any, height: Any, **style: Any) -> Self:
@@ -88,11 +90,11 @@ class PlotlyChart(ChartClient):
         if any(b != 0 for b in bottom):
             edge = {"type": "scatter", "mode": "lines", "x": _values(x), "y": bottom}
             edge.update(line={"width": 0}, showlegend=False, hoverinfo="skip")
-            self._traces.append(edge)
+            self._add(edge, {**style, "label": None})
             trace["fill"] = "tonexty"
         else:
             trace["fill"] = "tozeroy"
-        self._add(trace, style.get("label"))
+        self._add(trace, style)
         return self
 
     def point(self, x: Any, y: Any, **style: Any) -> Self:
@@ -112,7 +114,7 @@ class PlotlyChart(ChartClient):
         }
         trace = {"type": "scatter", "mode": "markers", "x": _values(x), "y": _values(y)}
         trace["marker"] = marker
-        self._add(trace, style.get("label"))
+        self._add(trace, style)
         return self
 
     def errorbar(self, x: Any, y: Any, **style: Any) -> Self:
@@ -120,7 +122,7 @@ class PlotlyChart(ChartClient):
         trace = {"type": "scatter", "mode": "markers", "x": _values(x), "y": list(y)}
         trace["marker"] = {"opacity": 0}
         trace.update(_error_dicts(style))
-        self._add(trace, style.get("label"))
+        self._add(trace, style)
         return self
 
     def with_errors(self, parts: list[tuple[str, Any]]) -> Self:
@@ -162,7 +164,7 @@ class PlotlyChart(ChartClient):
         note: dict[str, Any] = {
             "text": text,
             "xref": _ref("x", style.get("xref", "data")),
-            "yref": _ref("y", style.get("yref", "data")),
+            "yref": _ref(self._yid(style), style.get("yref", "data")),
             "font": {
                 "color": _rgba(color[:7], int(color[7:9], 16) / 255),
                 "size": round(style.get("fontsize", 10.0) * PX_PER_PT, 3),
@@ -174,12 +176,15 @@ class PlotlyChart(ChartClient):
         }
         if style.get("arrowstyle"):
             note.update(x=_value(style["arrow_x"]), y=_value(style["arrow_y"]))
-            note.update(ax=_value(x), ay=_value(y), axref="x", ayref="y")
+            note.update(ax=_value(x), ay=_value(y), axref="x", ayref=self._yid(style))
             note.update(showarrow=True, arrowcolor=style.get("arrowcolor"))
         else:
             note.update(x=_value(x), y=_value(y))
         self._layout.setdefault("annotations", []).append(note)
         return self
+
+    def _yid(self, style: dict[str, Any]) -> str:
+        return "y" if style.get("yaxis", "y") == "y" else self._twin()
 
     def _shape(
         self, kind: str, x: Any, x2: Any, y: Any, y2: Any, style: dict[str, Any]
@@ -187,7 +192,7 @@ class PlotlyChart(ChartClient):
         shape: dict[str, Any] = {
             "type": kind,
             "xref": _ref("x", style.get("xref", "data")),
-            "yref": _ref("y", style.get("yref", "data")),
+            "yref": _ref(self._yid(style), style.get("yref", "data")),
             "x0": _value(x),
             "x1": _value(x2),
             "y0": _value(y),
@@ -211,7 +216,7 @@ class PlotlyChart(ChartClient):
             for _, call in parts:
                 trace = self._area_trace(call["x"], list(call["height"]), call)
                 trace["stackgroup"] = group
-                self._add(trace, call.get("label"))
+                self._add(trace, call)
         else:
             raise Unsupported("PlotlyChart cannot stack these series")
         return self
@@ -267,9 +272,10 @@ class PlotlyChart(ChartClient):
         self._layout.setdefault("xaxis", {}).setdefault("title", {})["text"] = label
         return self
 
-    def set_ylabel(self, label: str) -> Self:
-        """Set `layout.yaxis.title.text`."""
-        self._layout.setdefault("yaxis", {}).setdefault("title", {})["text"] = label
+    def set_ylabel(self, label: str, yaxis: str = "y") -> Self:
+        """Set `layout.yaxis.title.text`, or `layout.yaxis2` for the twin."""
+        key = "yaxis" + self._yid({"yaxis": yaxis})[1:]
+        self._layout.setdefault(key, {}).setdefault("title", {})["text"] = label
         return self
 
     def set_xlim(self, left: Any, right: Any) -> Self:
@@ -277,14 +283,23 @@ class PlotlyChart(ChartClient):
         self._layout.setdefault("xaxis", {})["range"] = _values([left, right])
         return self
 
-    def set_ylim(self, bottom: Any, top: Any) -> Self:
-        """Set `layout.yaxis.range`."""
-        self._layout.setdefault("yaxis", {})["range"] = [bottom, top]
+    def set_ylim(self, bottom: Any, top: Any, yaxis: str = "y") -> Self:
+        """Set `layout.yaxis.range`, or `layout.yaxis2` for the twin."""
+        key = "yaxis" + self._yid({"yaxis": yaxis})[1:]
+        self._layout.setdefault(key, {})["range"] = [bottom, top]
         return self
 
-    def legend(self) -> Self:
-        """Show the legend."""
+    def legend(self, labels: Sequence[str] = ()) -> Self:
+        """Show the legend; with labels, only those, ranked in their order."""
         self._layout["showlegend"] = True
+        shown = [t for t in self._traces if "name" in t and t.get("showlegend", True)]
+        if labels and list(labels) != [t["name"] for t in shown]:
+            rank = {name: i for i, name in reversed(list(enumerate(labels, 1)))}
+            for trace in shown:
+                if trace["name"] in rank:
+                    trace["legendrank"] = rank[trace["name"]]
+                else:
+                    trace["showlegend"] = False
         return self
 
     def to_figure(self) -> Any:
@@ -297,12 +312,20 @@ class PlotlyChart(ChartClient):
         """Show the figure with Plotly."""
         self.to_figure().show()
 
-    def _add(self, trace: dict[str, Any], label: str | None) -> None:
+    def _add(self, trace: dict[str, Any], style: dict[str, Any]) -> None:
+        label = style.get("label")
         if label is None:
             trace["showlegend"] = False
         else:
             trace["name"] = label
+        if style.get("yaxis", "y") != "y":
+            trace["yaxis"] = self._twin()
         self._traces.append(trace)
+
+    def _twin(self) -> str:
+        """Return the ID of the twin y axis, overlaid on the right."""
+        self._layout.setdefault("yaxis2", {}).update(overlaying="y", side="right")
+        return "y2"
 
     def _config(self) -> dict[str, Any]:
         return {"data": [dict(t) for t in self._traces], "layout": dict(self._layout)}

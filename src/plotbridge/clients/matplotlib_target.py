@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Any
 from plotbridge.client import Target, Unsupported
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from matplotlib.axes import Axes
     from typing_extensions import Self
 
@@ -32,37 +34,50 @@ class MatplotlibTarget(Target):
 
             ax = Figure(figsize=figsize).add_subplot()
         self.ax = ax
+        self.twin: Axes | None = None
+
+    def _on(self, style: dict[str, Any]) -> Axes:
+        """Return the Axes of the mark's y axis; a twin is made on first use."""
+        if style.pop("yaxis", "y") == "y":
+            return self.ax
+        if self.twin is None:
+            self.twin = self.ax.twinx()
+        return self.twin
 
     def line(self, x: Any, y: Any, **style: Any) -> Self:
         """Draw a line with `Axes.plot`; see `Target.line`."""
+        ax = self._on(style)
         kwargs = _without_none(style)
-        self.ax.plot(list(x), list(y), **kwargs)
+        ax.plot(list(x), list(y), **kwargs)
         return self
 
     def bar(self, x: Any, height: Any, **style: Any) -> Self:
         """Draw bars with `Axes.bar`; see `Target.bar`."""
+        ax = self._on(style)
         kwargs = _without_none(style)
         if kwargs.pop("orient", "vertical") == "horizontal":
             left = kwargs.pop("bottom", None)
             thickness = kwargs.pop("width", 0.8)
-            self.ax.barh(list(x), list(height), height=thickness, left=left, **kwargs)
+            ax.barh(list(x), list(height), height=thickness, left=left, **kwargs)
         else:
-            self.ax.bar(list(x), list(height), **kwargs)
+            ax.bar(list(x), list(height), **kwargs)
         return self
 
     def area(self, x: Any, height: Any, **style: Any) -> Self:
         """Fill an area with `Axes.fill_between`; see `Target.area`."""
+        ax = self._on(style)
         kwargs = _without_none(style)
         bottom = list(kwargs.pop("bottom"))
         top = [b + h for b, h in zip(bottom, height, strict=True)]
         kwargs["facecolor"] = kwargs.pop("color")
         if "edgecolor" not in kwargs:
             kwargs["edgecolor"] = "none"
-        self.ax.fill_between(list(x), bottom, top, **kwargs)
+        ax.fill_between(list(x), bottom, top, **kwargs)
         return self
 
     def point(self, x: Any, y: Any, **style: Any) -> Self:
         """Draw markers with `Axes.scatter`; see `Target.point`."""
+        ax = self._on(style)
         kwargs = _without_none(style)
         sizes, colors = kwargs.pop("sizes", ()), kwargs.pop("colors", ())
         kwargs["s"] = list(sizes) if sizes else kwargs.pop("size", None)
@@ -73,12 +88,13 @@ class MatplotlibTarget(Target):
             kwargs.pop("marker")
         kwargs["edgecolors"] = kwargs.pop("edgecolor", "none")
         kwargs["linewidths"] = kwargs.pop("linewidth", None)
-        self.ax.scatter(list(x), list(y), **kwargs)
+        ax.scatter(list(x), list(y), **kwargs)
         return self
 
     def errorbar(self, x: Any, y: Any, **style: Any) -> Self:
         """Draw error bars with `Axes.errorbar(fmt="none")`; see `Target.errorbar`."""
-        self.ax.errorbar(list(x), list(y), fmt="none", **_errorbar_kwargs(y, x, style))
+        ax = self._on(style)
+        ax.errorbar(list(x), list(y), fmt="none", **_errorbar_kwargs(y, x, style))
         return self
 
     def with_errors(self, parts: list[tuple[str, Any]]) -> Self:
@@ -89,6 +105,7 @@ class MatplotlibTarget(Target):
         (host, line), (_, errors) = parts
         if host != "line":
             raise Unsupported("MatplotlibTarget draws bars and their errors apart")
+        ax = self._on(dict(line))
         kwargs = _errorbar_kwargs(errors["y"], errors["x"], errors)
         kwargs.update(
             color=line["color"],
@@ -97,44 +114,47 @@ class MatplotlibTarget(Target):
             marker=line["marker"] or "",
             label=line["label"],
         )
-        self.ax.errorbar(list(line["x"]), list(line["y"]), **_without_none(kwargs))
+        ax.errorbar(list(line["x"]), list(line["y"]), **_without_none(kwargs))
         return self
 
     def rule(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
         """Draw `axhline` or `axvline`; see `Target.rule`."""
+        ax = self._on(style)
         kwargs = _without_none(style)
         xref, yref = kwargs.pop("xref"), kwargs.pop("yref")
         if xref == "axes" and yref == "data" and y == y2:
-            self.ax.axhline(y, xmin=x, xmax=x2, **kwargs)
+            ax.axhline(y, xmin=x, xmax=x2, **kwargs)
         elif xref == "data" and yref == "axes" and x == x2:
-            self.ax.axvline(x, ymin=y, ymax=y2, **kwargs)
+            ax.axvline(x, ymin=y, ymax=y2, **kwargs)
         else:
             raise Unsupported("MatplotlibTarget draws only axhline and axvline rules")
         return self
 
     def rect(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
         """Draw `axhspan`, `axvspan` or a `Rectangle`; see `Target.rect`."""
+        ax = self._on(style)
         kwargs = _without_none(style)
         xref, yref = kwargs.pop("xref"), kwargs.pop("yref")
         kwargs["facecolor"] = kwargs.pop("color", "none")
         kwargs.setdefault("edgecolor", "none")
         if xref == "axes" and yref == "data":
-            self.ax.axhspan(y, y2, xmin=x, xmax=x2, **kwargs)
+            ax.axhspan(y, y2, xmin=x, xmax=x2, **kwargs)
         elif xref == "data" and yref == "axes":
-            self.ax.axvspan(x, x2, ymin=y, ymax=y2, **kwargs)
+            ax.axvspan(x, x2, ymin=y, ymax=y2, **kwargs)
         elif xref == yref == "data":
             from matplotlib.patches import Rectangle
 
-            left, right = self.ax.convert_xunits(x), self.ax.convert_xunits(x2)
-            bottom, top = self.ax.convert_yunits(y), self.ax.convert_yunits(y2)
+            left, right = ax.convert_xunits(x), ax.convert_xunits(x2)
+            bottom, top = ax.convert_yunits(y), ax.convert_yunits(y2)
             corner = (left, bottom)
-            self.ax.add_patch(Rectangle(corner, right - left, top - bottom, **kwargs))
+            ax.add_patch(Rectangle(corner, right - left, top - bottom, **kwargs))
         else:
             raise Unsupported("MatplotlibTarget cannot draw a rectangle in axes units")
         return self
 
     def text(self, x: Any, y: Any, text: str, **style: Any) -> Self:
         """Draw `Axes.text`, or `Axes.annotate` for a text with an arrow."""
+        ax = self._on(style)
         kwargs = _without_none(style)
         xref, yref = kwargs.pop("xref"), kwargs.pop("yref")
         arrow = {k: kwargs.pop(k, None) for k in ("arrow_x", "arrow_y")}
@@ -143,11 +163,11 @@ class MatplotlibTarget(Target):
         if style_ is not None:
             props = {"arrowstyle": style_, "color": arrowcolor}
             xy = (arrow["arrow_x"], arrow["arrow_y"])
-            self.ax.annotate(text, xy=xy, xytext=(x, y), arrowprops=props, **kwargs)
+            ax.annotate(text, xy=xy, xytext=(x, y), arrowprops=props, **kwargs)
         elif xref == yref:
             if xref == "axes":
-                kwargs["transform"] = self.ax.transAxes
-            self.ax.text(x, y, text, **kwargs)
+                kwargs["transform"] = ax.transAxes
+            ax.text(x, y, text, **kwargs)
         else:
             raise Unsupported("MatplotlibTarget cannot place a text in mixed units")
         return self
@@ -162,9 +182,9 @@ class MatplotlibTarget(Target):
         self.ax.set_xlabel(label)
         return self
 
-    def set_ylabel(self, label: str) -> Self:
+    def set_ylabel(self, label: str, yaxis: str = "y") -> Self:
         """Set the y-axis label; see `Target.set_ylabel`."""
-        self.ax.set_ylabel(label)
+        self._on({"yaxis": yaxis}).set_ylabel(label)
         return self
 
     def set_xlim(self, left: Any, right: Any) -> Self:
@@ -172,14 +192,20 @@ class MatplotlibTarget(Target):
         self.ax.set_xlim(left, right)
         return self
 
-    def set_ylim(self, bottom: Any, top: Any) -> Self:
+    def set_ylim(self, bottom: Any, top: Any, yaxis: str = "y") -> Self:
         """Set the y limits; see `Target.set_ylim`."""
-        self.ax.set_ylim(bottom, top)
+        self._on({"yaxis": yaxis}).set_ylim(bottom, top)
         return self
 
-    def legend(self) -> Self:
-        """Show a legend; see `Target.legend`."""
-        self.ax.legend()
+    def legend(self, labels: Sequence[str] = ()) -> Self:
+        """Show a legend on the main Axes, with the marks of the twin too."""
+        handles: dict[str, Any] = {}
+        for ax in (self.ax, self.twin):
+            if ax is not None:
+                for handle, label in zip(*ax.get_legend_handles_labels(), strict=True):
+                    handles.setdefault(label, handle)
+        names = [name for name in labels if name in handles] or list(handles)
+        self.ax.legend([handles[name] for name in names], names)
         return self
 
 

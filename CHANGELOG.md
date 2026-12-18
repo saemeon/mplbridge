@@ -16,6 +16,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Point` mark from `scatter`: one mark per call, sizes and colours per point when they differ, colours by value resolved, marker read from its shape; `Target.point`.
 - `ErrorBar` mark from `errorbar` and from bars with `xerr`/`yerr`, grouped with its mark as `Group("with_errors")`, also inside stacks and dodges; `Target.errorbar` and `Target.with_errors`. Group calls can nest.
 - `Rule` (`axhline`, `axvline`), `Rect` (`axhspan`, `axvspan`, `Rectangle` patches) and `Text` (`text`, `annotate` with an arrow) marks, with data or axes coordinates; `Target.rule`, `Target.rect`, `Target.text`.
+- Twin axes: `Chart.y2` and a `yaxis` field on every mark; `set_ylim` and `set_ylabel` take `yaxis`. `Chart.legend_order` and `Target.legend(labels)`. Marks are read in drawing order (zorder, then the order they were added).
 - `MatplotlibTarget` (round trip) and `PlotlyChart` clients (`plotbridge.clients`).
 
 ### Changed

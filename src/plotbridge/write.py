@@ -53,7 +53,14 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
         attempt("set_xlabel", chart.x.label)
     if chart.y.label:
         attempt("set_ylabel", chart.y.label)
-    if chart.legend:
+    if chart.y2 is not None:
+        if chart.y2.limits is not None:
+            attempt("set_ylim", *_limits(chart.y2), yaxis="y2")
+        if chart.y2.label:
+            attempt("set_ylabel", chart.y2.label, yaxis="y2")
+    if chart.legend and chart.legend_order:
+        attempt("legend", chart.legend_order)
+    elif chart.legend:
         attempt("legend")
     problems += [f"not read: {what}" for what in chart.unread]
     found = getattr(target, "problems", None)

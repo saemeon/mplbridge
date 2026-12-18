@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, ClassVar
 
 if TYPE_CHECKING:
@@ -42,7 +42,7 @@ class Target:
         x, y : sequence
             Values in data units.
         **style
-            label, color, linestyle, linewidth, marker, zorder, as in `ir.Line`.
+            label, color, linestyle, linewidth, marker, zorder, yaxis, as in `ir.Line`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a line")
 
@@ -56,7 +56,7 @@ class Target:
         height : sequence of float
             The values.
         **style
-            bottom, width, label, color, edgecolor, linewidth, orient, zorder, as
+            bottom, width, label, color, edgecolor, linewidth, orient, zorder, yaxis, as
             in `ir.Bar`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show bars")
@@ -71,7 +71,7 @@ class Target:
         height : sequence of float
             Height above the bottom edge.
         **style
-            bottom, label, color, alpha, edgecolor, linewidth, step, zorder, as
+            bottom, label, color, alpha, edgecolor, linewidth, step, zorder, yaxis, as
             in `ir.Area`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show an area")
@@ -85,7 +85,7 @@ class Target:
             Values in data units.
         **style
             size, sizes, color, colors, alpha, marker, edgecolor, linewidth,
-            label, zorder, as in `ir.Point`.
+            label, zorder, yaxis, as in `ir.Point`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show points")
 
@@ -120,7 +120,7 @@ class Target:
         x, x2, y, y2 : float or datetime.datetime
             Ends, in the units `xref` and `yref` name.
         **style
-            xref, yref, color, alpha, linestyle, linewidth, label, zorder, as in
+            xref, yref, color, alpha, linestyle, linewidth, label, zorder, yaxis, as in
             `ir.Rule`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a rule")
@@ -133,7 +133,7 @@ class Target:
         x, x2, y, y2 : float or datetime.datetime
             Corners, in the units `xref` and `yref` name.
         **style
-            xref, yref, color, alpha, edgecolor, linewidth, label, zorder, as in
+            xref, yref, color, alpha, edgecolor, linewidth, label, zorder, yaxis, as in
             `ir.Rect`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a rectangle")
@@ -149,7 +149,7 @@ class Target:
             The text.
         **style
             xref, yref, color, fontsize, ha, va, rotation, arrow_x, arrow_y,
-            arrowstyle, arrowcolor, zorder, as in `ir.Text`.
+            arrowstyle, arrowcolor, zorder, yaxis, as in `ir.Text`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a text")
 
@@ -196,13 +196,15 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot show an x-axis label")
 
-    def set_ylabel(self, label: str) -> Self:
+    def set_ylabel(self, label: str, yaxis: str = "y") -> Self:
         """Set the y-axis label.
 
         Parameters
         ----------
         label : str
             The text.
+        yaxis : str
+            ID of the y axis: "y", or "y2" for the twin axis.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a y-axis label")
 
@@ -216,18 +218,27 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot set x limits")
 
-    def set_ylim(self, bottom: Any, top: Any) -> Self:
+    def set_ylim(self, bottom: Any, top: Any, yaxis: str = "y") -> Self:
         """Set the ends of the y axis.
 
         Parameters
         ----------
         bottom, top : float
             The ends in data units.
+        yaxis : str
+            ID of the y axis: "y", or "y2" for the twin axis.
         """
         raise Unsupported(f"{type(self).__name__} cannot set y limits")
 
-    def legend(self) -> Self:
-        """Show a legend of the labelled marks."""
+    def legend(self, labels: Sequence[str] = ()) -> Self:
+        """Show a legend of the labelled marks.
+
+        Parameters
+        ----------
+        labels : sequence of str
+            The labels to show, in this order. If empty, all labels in the order
+            of the marks.
+        """
         raise Unsupported(f"{type(self).__name__} cannot show a legend")
 
 

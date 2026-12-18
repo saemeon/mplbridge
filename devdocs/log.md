@@ -37,3 +37,6 @@ Reader → plotir → `write` into `MatplotlibTarget` (pixel-identical replay of
 
 ## [2026-12-18] decision | One `Point` mark per scatter call, colours resolved per point
 The existing crawl splits a scatter into one series per colour, because its client wants that. plotir keeps one mark per `scatter` call, with per-point colours and sizes when they differ; colours mapped by value are resolved to hex (the built level). Splitting by colour is the client's job.
+
+## [2026-12-18] decision | Twin axes as `y2`, legend order as labels, marks in drawing order
+A `twinx` Axes is read into the chart of its main Axes: `Chart.y2` holds the axis, each mark names its y axis in `yaxis` ("y" or "y2"), as the architecture planned. A twin is found by public API only: a later Axes in the same place that shares x. `Chart.legend_order` holds the legend's labels in its order; matplotlib lists containers (bars, error bars) after other artists, so this order often differs from the drawing order. The reader sorts marks by zorder, then by the order they were added, which is how matplotlib draws them; Plotly then stacks traces the same way. A legend on the twin, `twiny` and figure legends are not read yet.

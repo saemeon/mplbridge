@@ -28,7 +28,7 @@ Each step: reader + plotir node + `MatplotlibTarget` (pixel round trip) + `Plotl
 - [x] scatter and bubbles
 - [x] error bars, also on bars
 - [x] annotations: `axhline`/`axvline` (rule), `axhspan`/`axvspan` (rect), `text`, `annotate` arrows
-- [ ] twin axes (`y2`), legend order, z-order
+- [x] twin axes (`y2`), legend order, z-order
 - [ ] stairs, stems, boxes
 - [ ] pie (arc) and heatmap (rect cells with a colour scale)
 - [ ] axis details: scale (log), inverted, number format, tick names on a value axis
