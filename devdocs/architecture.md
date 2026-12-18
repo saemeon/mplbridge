@@ -26,9 +26,9 @@ The Pandoc pattern: readers → one small neutral format → writers.
 - **Only what the crawl needs today.** No JSON Schema and no `Raw` node until a client needs them.
 
 ### 2. Reader (`plotbridge.read`)
-- Planned as two stages, like ggplotly's `to_basic` (37 methods) before `geom2trace` (11 methods): artists → matplotlib calls → plotir. The spike reads artists → plotir directly: the target protocol is already matplotlib-shaped, so the matplotlib target replays through `write` and a separate call stage was not needed (open question in ROADMAP.md).
+- One stage: artists → plotir. A planned call stage (artists → matplotlib calls → plotir, like ggplotly's `to_basic` before `geom2trace`) was dropped: the target protocol is already matplotlib-shaped, so the matplotlib target replays through `write`.
 - **Relate filters** find stacks (from `bottom`), bars side by side, error bars on bars, labels on points and twin axes, and wrap them in `Group` nodes.
-- **Extension by protocol, not by registry:** a library wraps its artists in a matplotlib `Container` (`ax.add_container`) or gives an artist a `__crawl__` method that returns its own marks or `Group`. House-specific parts (texts, periods, own chart types) reach plotir this way and through `meta`.
+- **Extension by protocol, not by registry:** a library wraps its artists in a matplotlib `Container` (`ax.add_container`) or gives an artist a `__crawl__` method that returns plotir marks or a `Group`, never matplotlib calls. House-specific parts (texts, periods, own chart types) reach plotir this way and through `meta`.
 - What the reader cannot read goes into the chart's `unread` list.
 
 ### 3. Writer and clients (`plotbridge.client`)

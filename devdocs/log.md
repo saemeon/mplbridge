@@ -28,3 +28,9 @@ A line chart on a date axis (two lines, one dashed with markers, legend, title) 
 
 ## [2026-12-18] finding | `Target` below `ChartClient`; the reader skips the call stage for now
 The matplotlib target draws and has no config, so the protocol is its own class: `Target` ← `ChartClient` ← `RestChartClient`. The reader goes from artists straight to plotir; the planned call stage (artists → matplotlib calls) was not needed, because `write` already speaks matplotlib-shaped calls. Kept open as a question until the reader covers more artists. Axis limits are stored in data units (datetimes on a date axis), so writers need no matplotlib.
+
+## [2026-12-18] decision | Typed marks; no call stage in the reader
+Owner's choice on the spike's two questions. Marks are typed, one class per kind: in the spike two classes cost about 60 lines with docstrings, and `write` dispatches with one `isinstance` per kind. The reader goes artists → plotir in one stage; `__crawl__` returns plotir marks or a `Group`, not matplotlib calls.
+
+## [2026-12-18] done | Spike through all three layers
+Reader → plotir → `write` into `MatplotlibTarget` (pixel-identical replay of a date-line and a stacked-bar figure), `PlotlyChart` (hand-written expected traces) and a fake `RestChartClient` (unknown keys kept; create, get, update, duplicate, export). `uv run pytest -q`: 19 passed, coverage 91%. Commit 6d1ae71.
