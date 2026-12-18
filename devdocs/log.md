@@ -70,3 +70,6 @@ Closed: a failing artist becomes a note; hidden and empty artists are left out; 
 
 ## [2026-12-18] decision | The name stays chartbridge with tables in scope
 Owner's choice ("keep chartbridge"), asked in a side chat once tables came into scope. A chartir Figure holds both charts and tables, so the names chartbridge and chartir still fit. figbridge/figir was considered and turned down.
+
+## [2026-12-18] finding | Tables: design proposal
+`devdocs/design-tables.md`: a Pandoc-shaped `Table` node at the built level (values next to texts, styles resolved per cell, spans on cells, groups as bodies), routed from `__crawl__` with a fallback reader for matplotlib's `Table`, a `TableTarget` that takes the whole node, writers for HTML, CSV and Pandoc JSON in chartbridge, and proposals for mpltablelayers. It lists the needs of the in-house table export in generic terms. Open decisions: ROADMAP item "Tables in chartir".

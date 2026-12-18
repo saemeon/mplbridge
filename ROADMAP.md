@@ -7,6 +7,7 @@ Bridge charts between plotting libraries through chartir, a neutral, versioned c
 - [ ] [Reader covers the crawl](#reader-covers-the-crawl)
 - [ ] [dygraphs as the first user](#dygraphs-as-the-first-user)
 - [ ] [Reader gaps from the shim run](#reader-gaps-from-the-shim-run)
+- [ ] [Tables in chartir](#tables-in-chartir)
 
 ## Review
 
@@ -37,7 +38,7 @@ Each step: reader + chartir node + `MatplotlibTarget` (pixel round trip) + `Plot
 - [x] the `__crawl__` / `Container` protocol and Axes filters, tested with a small library of its own in the tests; boxes (`Box` mark) come through it
 - [x] periods: the inverse of an axis's conversion (`__crawl_values__` on converter, locator or formatter; pandas built in), `Axis.time_unit`
 - [ ] shim to the old records and the export tests, in the in-house library (owner)
-- tables are in scope: the table drawing moves to mpltablelayers, and tables should export through chartir to other formats too [owner 2026-12-18]; design in its own session
+- tables are in scope: the table drawing moves to mpltablelayers, and tables should export through chartir to other formats too [owner 2026-12-18]; design: `devdocs/design-tables.md`, item "Tables in chartir"
 
 #### Reader gaps from the shim run
 done when: each gap below is read, or reported in `unread`, with a test that failed before the fix
@@ -67,6 +68,37 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] silent drops: `Table`, inset and child axes, secondary axes, figure legends (`Figure.unread`), polar and 3D projections land in `unread`
 - [x] boxplot lines read as `Box`, not as plain lines
 - [ ] legend on the twin axes, figure legends (figure legends are now named in `Figure.unread`)
+
+#### Tables in chartir
+done when: an mpltablelayers table with a two-level header, title rows and shading reads into a `Table` node and writes to HTML, CSV and Pandoc JSON with expected outputs, and an mpltablelayers round trip gives the same node
+Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next to `Chart` in a `Figure`, with reader → node → table clients [owner 2026-12-18]. Starts after the API cut lands on main.
+- [ ] owner answers the questions below
+- [ ] node in `ir.py` (Pandoc-shaped, values next to texts, styles resolved per cell), `Figure.tables`, JSON and golden fixtures
+- [ ] reader: route `__crawl__` results by type, Axes roles (table only, chart and table), filters on tables; a test library with a table `Container`
+- [ ] `TableTarget`, `write_figure` dispatch, helpers `grid`, `ranges`, `uniform`
+- [ ] writers: HTML, CSV, Pandoc JSON; then Plotly `go.Table` and Excel
+- [ ] fallback reader for a plain matplotlib or blume `Table` (texts, no values); matplotlib round trip
+- [ ] proposals M1–M12 of the design to mpltablelayers' roadmap, in its own session
+- Q: Is the table node Pandoc-shaped and at the built level (values, texts and resolved styles per cell), as the design's section 2 recommends?
+  - why: it decides every client; a spec-level node (style rules by row, column or level) is closer to the chart service but further from Pandoc, HTML and Excel
+  - options: Pandoc-shaped, built level | spec level (rules) | flat grid
+  - proposed: Pandoc-shaped, built level, with helpers that aggregate styles for services that set them by row or level
+- Q: Does a library return a table through the same `__crawl__` as marks, or through a method of its own?
+  - why: one protocol is simpler for libraries; a separate name makes the intent explicit and needs no routing by return type
+  - options: same `__crawl__`, routed by return type | `__crawl_table__()`
+  - proposed: same `__crawl__`
+- Q: Do table clients take the whole node (`TableTarget.table(node)`) instead of a call per row and cell?
+  - why: charts go call by call; tables are one structure that Pandoc, HTML and Excel writers walk as a whole
+  - options: whole node | call per element
+  - proposed: whole node, with shared helpers; a `TableClient` and a shared REST base only when the in-house table client moves
+- Q: Where does the Excel client live?
+  - why: Excel keeps values and number formats, the main gain of the node; excel_export_utils is R and its future is open
+  - options: `chartbridge[excel]` (openpyxl) | a Python successor of excel_export_utils | later
+  - proposed: `chartbridge[excel]`
+- Q: Do axes over table cells (sparklines) become part of the cell (`Cell.chart`), or stay separate charts?
+  - why: a nested chart makes the node recursive; separate charts lose which cell they belong to
+  - options: separate charts now, `Cell.chart` when a client needs it | `Cell.chart` now
+  - proposed: separate charts now
 
 #### dygraphs as the first user
 done when: a matplotlib time-series figure becomes a dygraphs chart through chartbridge (reader → chartir → a dygraphs client), with tests
