@@ -99,6 +99,10 @@ Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next
   - why: a nested chart makes the node recursive; separate charts lose which cell they belong to
   - options: separate charts now, `Cell.chart` when a client needs it | `Cell.chart` now
   - proposed: separate charts now
+- Q: Does the table node keep only resolved cell styles, or also an optional list of verb records (resolved cell positions, verb name, properties) from mpltablelayers' selection engine?
+  - why: verb records keep the styling intent, let a writer back to mpltablelayers replay it and give layers a path into chartir; they add a library-specific list to the node (design section 2.2)
+  - options: resolved styles only | resolved styles plus optional verb records | verb records with keys as the styling form
+  - proposed: no recommendation in the design; the chartbridge coordinator holds that resolved styles stay the contract and verb records are acceptable as an extra
 
 #### dygraphs as the first user
 done when: a matplotlib time-series figure becomes a dygraphs chart through chartbridge (reader → chartir → a dygraphs client), with tests

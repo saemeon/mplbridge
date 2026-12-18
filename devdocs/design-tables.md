@@ -170,6 +170,24 @@ Choices inside the recommendation:
 - **Key.** `Table.key` is a string or None, read from the gid as a mark's `key` is; problems of a table name it.
 - **Golden fixtures.** In `tests/golden/`, written by hand: a plain table, a table with a two-level header and title rows, a styled table with rich text and footnotes.
 
+### 2.2 Open: styling intent as verb records
+
+Input of 2026-12-18 from the mpltablelayers coordinator; open for the owner (ROADMAP question), not decided here.
+
+mpltablelayers now has a selection engine that it treats as load-bearing. The engine turns pandas-style keys into a `Selection` of drawn cell positions (`t.loc[rows, cols]`, `t.header[levels, cols]`, `t.cells[i, j]`, conditions with `pd.col`, `Selection.where`). Verbs act on positions only: `set(**props)`; layers such as shade, outline, rule, span, heat, data bars, icons and footnotes; links to charts. The Styler is only an input adapter that calls the public verbs. mpltablelayers proposes that a table description keep its styling as records of (selection, verb, properties), and that one key language serve every table client.
+
+- **A. Resolved styles only** (the design as it stands, M3): the node holds the resulting style of each cell. Clients never run a key language. Intent (which call set what) is lost, and layers stay out of scope (`unread`).
+  - Effort: none beyond section 2.
+  - Impact: every client reads one style per cell; a writer back to mpltablelayers (M12) sets cell by cell.
+- **B. Resolved styles plus optional verb records**: as A, and the `Table` node gets an extra, optional list, e.g. `operations: tuple[Operation, ...]`. Each record holds resolved cell positions (never keys), the verb name and its properties. The resolved styles stay the contract; a client may ignore the list.
+  - Effort: small in chartir (one class, one field, JSON as for the other nodes); mpltablelayers records each verb call with its positions.
+  - Impact: keeps the intent; a writer back to mpltablelayers (M12) can replay the verbs; layers (shade, rule, data bars, icons, chart links) get a path into chartir without a node per layer. Verb names and properties are mpltablelayers' vocabulary, so the list is library-specific, as a `Group` kind such as "mylib.waterfall" is.
+- **C. Verb records with keys as the styling form**: the node holds (keys, verb, properties); clients resolve the keys.
+  - Effort: large: every client needs the key language.
+  - Impact: against the built level of chartir (section 2, option B there); ties chartir to one library's selection model.
+
+The chartbridge coordinator's view: chartir stays at the built level, so clients never re-run a key language, and the resolved per-cell style (M3) stays the contract; B is acceptable as an extra. This design gives no recommendation; the owner decides.
+
 ## 3. How a table reaches the reader (question 2)
 
 Today `read_axes` reads lines, patches, collections, texts and containers; `ax.tables` is never looked at, so a table vanishes without an `unread` note.
