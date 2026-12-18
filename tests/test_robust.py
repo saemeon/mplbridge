@@ -90,3 +90,17 @@ def test_nothing_is_lost_on_a_plain_figure():
     _fig, ax = small_figure()
     ax.plot(np.arange(3), [1, 2, 3])
     assert read_axes(ax).unread == ()
+
+
+def test_a_failing_box_search_becomes_a_note(monkeypatch):
+    import chartbridge.read
+
+    def broken(*args):
+        raise RuntimeError("cannot")
+
+    monkeypatch.setattr(chartbridge.read, "_boxplots", broken)
+    _fig, ax = small_figure()
+    ax.plot([0, 1], [0, 1])
+    chart = read_axes(ax)
+    assert len(chart.marks) == 1
+    assert chart.unread == ("box plots: RuntimeError: cannot",)

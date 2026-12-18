@@ -369,7 +369,10 @@ class MatplotlibTarget(Target):
             "widths": mark.width,
             "patch_artist": mark.color is not None,
             "showmeans": bool(mark.mean),
-            "boxprops": {**line, "facecolor": mark.color} if mark.color else line,
+            # a filled box is a patch: `color` would also set its fill
+            "boxprops": {"edgecolor": mark.edgecolor, "facecolor": mark.color}
+            if mark.color
+            else line,
             "whiskerprops": line,
             "capprops": line,
             "zorder": mark.zorder,

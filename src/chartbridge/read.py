@@ -222,6 +222,14 @@ def _read_marks(
         elif hasattr(artist, "__crawl__"):
             add(artist, _crawled, artist, x, y)
             done.add(id(artist))
+    try:
+        boxes, used = _boxplots(ax, x, y, done)
+    except Exception as error:  # one artist must not stop the read
+        unread.append(f"box plots: {type(error).__name__}: {error}")
+        boxes, used = [], set()
+    for artist, box in boxes:
+        add(artist, lambda mark: mark, box)
+    done.update(used)
     for collection in ax.collections:
         if id(collection) in done:
             continue
@@ -942,6 +950,199 @@ def _stems(
             )
         )
     return ir.Group(kind="stem", marks=tuple(marks))
+
+
+def _boxplots(
+    ax: Axes, x: _AxisReading, y: _AxisReading, done: set[int]
+) -> tuple[list[tuple[Any, ir.Box]], set[int]]:
+    """Return the box plots that `Axes.boxplot` drew as plain artists.
+
+    `boxplot` leaves no container, so a box is found by its shape: a closed
+    rectangle (a line, or a PathPatch with `patch_artist`), a median line across
+    it, and a whisker from each end of the box along its centre. Caps, outliers
+    and a mean marker are taken if found. Boxes of the same style next to each
+    other become one `Box`. Returns the boxes with an artist for drawing order,
+    and the ids of all artists used.
+    """
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import PathPatch
+
+    lines = [
+        line
+        for line in ax.lines
+        if type(line) is Line2D
+        and id(line) not in done
+        and line.get_transform() is ax.transData
+    ]
+    patches = [
+        p
+        for p in ax.patches
+        if type(p) is PathPatch
+        and id(p) not in done
+        and p.get_data_transform() is ax.transData
+    ]
+    points = {id(a): np.asarray(a.get_xydata(), float) for a in lines}
+    points.update({id(p): np.asarray(p.get_path().vertices, float) for p in patches})
+    used: set[int] = set()
+    found = []
+    for outline in [*lines, *patches]:
+        corners = points[id(outline)]
+        if len(corners) == 6:  # a patch's path repeats the start to close it
+            corners = corners[:5]
+        if len(corners) != 5 or not np.allclose(corners[0], corners[-1]):
+            continue
+        for along in (0, 1):  # 0: positions on x (vertical boxes); 1: on y
+            box = _one_box(outline, corners, along, lines, points, used)
+            if box is not None:
+                found.append(box)
+                break
+    groups: list[list[dict[str, Any]]] = []
+    for box in found:
+        if groups and groups[-1][-1]["style"] == box["style"]:
+            groups[-1].append(box)
+        else:
+            groups.append([box])
+    marks = []
+    for group in groups:
+        first = group[0]
+        orient, width, edgecolor, fill, zorder, has_mean = first["style"]
+        axis = y if orient == "horizontal" else x
+        positions = _positions([b["centre"] for b in group], axis)
+        if positions is None:
+            continue
+        mark = ir.Box(
+            x=positions,
+            lowerfence=tuple(b["stats"][0] for b in group),
+            q1=tuple(b["stats"][1] for b in group),
+            median=tuple(b["stats"][2] for b in group),
+            q3=tuple(b["stats"][3] for b in group),
+            upperfence=tuple(b["stats"][4] for b in group),
+            outliers=tuple(b["outliers"] for b in group),
+            mean=tuple(b["mean"] for b in group) if has_mean else (),
+            width=width,
+            orient=orient,
+            color=fill,
+            edgecolor=edgecolor,
+            label=_label(first["outline"].get_label()),
+            zorder=zorder,
+        )
+        marks.append((first["outline"], mark))
+        for box in group:
+            used.update(box["used"])
+    return marks, used
+
+
+def _one_box(
+    outline: Any,
+    corners: np.ndarray,
+    along: int,
+    lines: list[Any],
+    points: dict[int, np.ndarray],
+    used: set[int],
+) -> dict[str, Any] | None:
+    """Return one box of a box plot, if the lines around `outline` make one."""
+    value = 1 - along
+    low, high = np.unique(corners[:, along])[[0, -1]]
+    q1, q3 = np.unique(corners[:, value])[[0, -1]]
+    if len(np.unique(corners[:, along])) != 2 or len(np.unique(corners[:, value])) != 2:
+        return None
+    centre = (low + high) / 2
+    free = [line for line in lines if id(line) not in used and line is not outline]
+
+    def pick(test: Callable[[np.ndarray], bool]) -> Any:
+        for line in free:
+            xy = points[id(line)]
+            if id(line) not in taken and test(xy):
+                taken.add(id(line))
+                return line
+        return None
+
+    taken: set[int] = set()
+
+    def segment(xy: np.ndarray) -> bool:
+        return len(xy) == 2
+
+    median = pick(
+        lambda xy: (
+            segment(xy)
+            and np.isclose(xy[0, value], xy[1, value])
+            and q1 <= xy[0, value] <= q3
+            and np.allclose(sorted(xy[:, along]), (low, high))
+        )
+    )
+
+    def whisker(end: float, outwards: int) -> Any:
+        return pick(
+            lambda xy: (
+                segment(xy)
+                and np.allclose(xy[:, along], centre)
+                and np.isclose(xy[0, value], end)
+                and (xy[1, value] - end) * outwards >= 0
+            )
+        )
+
+    lower, upper = whisker(q1, -1), whisker(q3, 1)
+    if median is None or lower is None or upper is None:
+        return None
+    lowerfence = float(points[id(lower)][1, value])
+    upperfence = float(points[id(upper)][1, value])
+    for fence in (lowerfence, upperfence):
+        pick(
+            lambda xy, fence=fence: (
+                segment(xy)
+                and np.allclose(xy[:, value], fence)
+                and np.isclose(xy[:, along].mean(), centre)
+            )
+        )
+    marker_only = [
+        line
+        for line in free
+        if id(line) not in taken
+        and line.get_linestyle() in ("None", "")
+        and len(points[id(line)])
+        and np.allclose(points[id(line)][:, along], centre)
+    ]
+    mean = None
+    outliers: tuple[float, ...] = ()
+    for line in marker_only:
+        values = points[id(line)][:, value]
+        if len(values) == 1 and q1 <= values[0] <= q3 and mean is None:
+            mean = float(values[0])
+        else:
+            outliers = tuple(float(v) for v in values)
+        taken.add(id(line))
+    from matplotlib.lines import Line2D
+
+    if isinstance(outline, Line2D):
+        edgecolor, fill = _hex(outline.get_color(), outline.get_alpha()), None
+    else:
+        edgecolor = _hex(outline.get_edgecolor())
+        face = to_rgba(outline.get_facecolor())
+        fill = None if not outline.get_fill() or face[3] == 0 else _hex(face)
+    orient = "vertical" if along == 0 else "horizontal"
+    style = (
+        orient,
+        round(float(high - low), 9),  # widths computed per box differ in the last bit
+        edgecolor,
+        fill,
+        float(outline.get_zorder()),
+        mean is not None,
+    )
+    return {
+        "outline": outline,
+        "centre": float(centre),
+        "stats": (
+            lowerfence,
+            float(q1),
+            float(points[id(median)][0, value]),
+            float(q3),
+            upperfence,
+        ),
+        "outliers": outliers,
+        "mean": mean,
+        "style": style,
+        "used": {id(outline), *taken},
+    }
 
 
 def _segments(collection: Any, x: _AxisReading, y: _AxisReading) -> list[ir.Mark] | str:

@@ -65,8 +65,8 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] a line with category or date y values crashes the read
 - [x] one artist that fails must become an `unread` note, not an exception
 - [x] silent drops: `Table`, inset and child axes, secondary axes, figure legends (`Figure.unread`), polar and 3D projections land in `unread`
-- [ ] boxplot lines read as `Box`, not as plain lines
-- [ ] legend on the twin axes, figure legends
+- [x] boxplot lines read as `Box`, not as plain lines
+- [ ] legend on the twin axes, figure legends (figure legends are now named in `Figure.unread`)
 
 #### dygraphs as the first user
 done when: a matplotlib time-series figure becomes a dygraphs chart through chartbridge (reader → chartir → a dygraphs client), with tests
