@@ -763,14 +763,16 @@ class Heatmap:
     Parameters
     ----------
     x : tuple
-        Centre of each column in data units: floats, or `datetime.datetime` on a
-        date axis.
+        Centre of each column in data units: floats, `datetime.datetime` on a
+        date axis, or names on a category axis.
     y : tuple
-        Centre of each row in data units, from the lowest up.
+        Centre of each row in data units, from the lowest up; names on a
+        category axis.
     values : tuple of tuple of float
         A row of values per row, from the lowest row up; None for an empty cell.
     xedges, yedges : tuple
-        Edges of the columns and rows in data units, one more than columns or rows.
+        Edges of the columns and rows in data units, one more than columns or
+        rows; on a category axis, in category positions (-0.5, 0.5, ...).
     colors : tuple of tuple of str
         Colour of each cell as drawn, as hex with alpha; None for an empty cell.
     scale : Scale, optional

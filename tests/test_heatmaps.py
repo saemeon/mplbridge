@@ -114,3 +114,44 @@ def test_image_of_colours_is_unread():
     chart = read_axes(ax)
     assert chart.marks == ()
     assert len(chart.unread) == 1
+
+
+def named_mesh():
+    fig, ax = small_figure()
+    ax.pcolormesh(VALUES, cmap="viridis")  # cells 0-1, 1-2, 2-3: centres at .5
+    ax.set_xticks([0.5, 1.5, 2.5], ["a", "b", "c"])
+    ax.set_yticks([0.5, 1.5], ["low", "high"])
+    return fig
+
+
+def test_names_at_cell_centres_are_category_axes(round_trip):
+    chart = read_axes(named_mesh().axes[0])
+    assert (chart.x.unit, chart.x.categories) == ("category", ("a", "b", "c"))
+    assert (chart.y.unit, chart.y.categories) == ("category", ("low", "high"))
+    assert chart.x.limits == (-0.5, 2.5)  # 0 to 3, counted from the first tick
+    (heatmap,) = chart.marks
+    assert heatmap.x == ("a", "b", "c")
+    assert heatmap.y == ("low", "high")
+    assert heatmap.xedges == (-0.5, 0.5, 1.5, 2.5)
+    assert heatmap.yedges == (-0.5, 0.5, 1.5)
+    assert round_trip(named_mesh()) == []
+
+
+def test_names_on_an_image_are_category_axes():
+    fig = image()
+    fig.axes[0].set_xticks([0, 1, 2], ["a", "b", "c"])
+    chart = read_axes(fig.axes[0])
+    assert chart.x.categories == ("a", "b", "c")
+    assert chart.marks[0].xedges == (-0.5, 0.5, 1.5, 2.5)
+    assert chart.y.unit == "number"  # its ticks are matplotlib's own
+
+
+def test_names_on_cells_of_other_widths_stay_numbers():
+    # centres at .5, 1.5 and 2.5 under the names, but cells 0.6, 1.4 and 0.6 wide
+    _fig, ax = small_figure()
+    ax.pcolormesh([0.2, 0.8, 2.2, 2.8], [0, 1, 2], VALUES)
+    ax.set_xticks([0.5, 1.5, 2.5], ["a", "b", "c"])
+    ax.set_yticks([0, 1], ["low", "high"])  # at the edges, not the centres
+    chart = read_axes(ax)
+    assert (chart.x.unit, chart.y.unit) == ("number", "number")
+    assert chart.x.tick_labels == ("a", "b", "c")

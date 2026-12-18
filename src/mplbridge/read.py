@@ -177,35 +177,39 @@ def _names_at_ticks(chart: ir.Chart) -> ir.Chart:
     """Return the chart with names at number ticks read as category axes.
 
     A number axis becomes a category axis if all of these hold, as after
-    ``ax.bar(range(n)); ax.set_xticks(range(n), names)``:
+    ``ax.bar(range(n)); ax.set_xticks(range(n), names)`` or
+    ``ax.imshow(grid); ax.set_xticks(range(n), names)``:
 
-    - its ticks are named and lie one apart at whole numbers;
+    - its ticks are named and lie one apart;
     - no name reads as a number;
-    - every mark on it is a `Bar` or `Box` along it, or a `Line`, `Point` or
-      `ErrorBar` without errors along it (in groups too), and no other mark
+    - every mark on it is a `Bar` or `Box` along it, a `Line`, `Point` or
+      `ErrorBar` without errors along it, or a `Heatmap` whose cells along it
+      are one wide and centred on the ticks (in groups too), and no other mark
       uses it;
     - the marks sit exactly on the ticks: each mark position on a tick, and a
       mark on each tick.
 
     The names become the categories in the order of their ticks, the mark
-    positions on the axis become names, and the limits count from the first
-    tick, as category positions do.
+    positions on the axis become names, and the limits and heatmap edges
+    count from the first tick, as category positions do.
     """
     for axis in chart.axes:
         if axis.unit != "number" or not axis.tick_labels:
             continue
         start = axis.ticks[0]
         steps = [start + k for k in range(len(axis.ticks))]
-        if start != round(start) or not np.allclose(axis.ticks, steps, atol=1e-9):
+        if not np.allclose(axis.ticks, steps, atol=1e-9):
             continue
         if any(_reads_as_number(name) for name in axis.tick_labels):
             continue
         found = _along(chart.marks, axis.id)
-        if not found or not np.allclose(found, np.round(found), atol=1e-9):
+        if not found:
             continue
-        if {round(p) for p in found} != {round(t) for t in axis.ticks}:
+        offsets = np.asarray(found) - start
+        if not np.allclose(offsets, np.round(offsets), atol=1e-9):
             continue
-        names = {round(t): n for t, n in zip(axis.ticks, axis.tick_labels, strict=True)}
+        if {round(o) for o in offsets} != set(range(len(axis.ticks))):
+            continue
         low, high = axis.limits if axis.limits is not None else (start, start)
         category = dataclasses.replace(
             axis,
@@ -219,7 +223,9 @@ def _names_at_ticks(chart: ir.Chart) -> ir.Chart:
             tick_labels=(),
             tick_step=None,
         )
-        marks = tuple(_named_positions(m, axis.id, names) for m in chart.marks)
+        marks = tuple(
+            _named_positions(m, axis.id, axis.tick_labels, start) for m in chart.marks
+        )
         chart = dataclasses.replace(chart.replace_axis(category), marks=marks)
     return chart
 
@@ -236,7 +242,8 @@ def _channels(mark: ir.Mark, axis: str) -> tuple[str, ...] | None:
     """Return the fields of a mark that hold positions on an axis.
 
     Empty if the mark does not use the axis; None if it uses it in a way that
-    a category axis cannot show (values, errors, spans, other marks).
+    a category axis cannot show (values, errors, spans, cells of other widths,
+    other marks).
     """
     on_x = getattr(mark, "xaxis", None) == axis
     on_y = getattr(mark, "yaxis", None) == axis
@@ -252,6 +259,14 @@ def _channels(mark: ir.Mark, axis: str) -> tuple[str, ...] | None:
             return ("x",)
         if on_y and not (mark.ylow or mark.yhigh):
             return ("y",)
+    if isinstance(mark, ir.Heatmap):
+        name = "x" if on_x else "y"
+        centres = getattr(mark, name)
+        edges = getattr(mark, f"{name}edges")
+        # cells one wide, centred on their positions (edges from the lowest up)
+        expected = [*(c - 0.5 for c in centres), centres[-1] + 0.5] if centres else []
+        fits = bool(centres) and np.allclose(edges, expected, atol=1e-9)
+        return (name,) if fits else None
     return None
 
 
@@ -273,15 +288,20 @@ def _along(marks: Sequence[ir.Mark], axis: str) -> list[float] | None:
     return found
 
 
-def _named_positions(mark: ir.Mark, axis: str, names: dict[int, str]) -> ir.Mark:
+def _named_positions(
+    mark: ir.Mark, axis: str, names: tuple[str, ...], start: float
+) -> ir.Mark:
     """Return a mark with its positions on an axis as the names at them."""
     if isinstance(mark, ir.Group):
-        parts = tuple(_named_positions(m, axis, names) for m in mark.marks)
+        parts = tuple(_named_positions(m, axis, names, start) for m in mark.marks)
         return dataclasses.replace(mark, marks=parts)
-    changes = {
-        name: tuple(names[round(float(v))] for v in getattr(mark, name))
-        for name in _channels(mark, axis) or ()
-    }
+    changes: dict[str, Any] = {}
+    for name in _channels(mark, axis) or ():
+        values = getattr(mark, name)
+        changes[name] = tuple(names[round(float(v) - start)] for v in values)
+        if isinstance(mark, ir.Heatmap):
+            edges = getattr(mark, f"{name}edges")
+            changes[f"{name}edges"] = tuple(float(e) - start for e in edges)
     return dataclasses.replace(mark, **changes) if changes else mark
 
 
