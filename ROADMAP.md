@@ -38,7 +38,8 @@ Each step: reader + plotir node + `MatplotlibTarget` (pixel round trip) + `Plotl
 - Q: How does plotir hold periods (e.g. quarters)?
   - why: the in-house library draws periods on a date axis and notes on the Axes which positions stand for which period; its gallery client takes periods or dates, one kind per chart
   - options: axis unit "period" with period strings ("2024Q1") | per mark: `periods` next to the datetime x | an `Axis.time_unit` ("year", "quarter", "month", "day"), x values stay datetimes at the period start (Vega-Lite `timeUnit`, Plotly `xperiod`)
-  - proposed: `Axis.time_unit`; the in-house library sets it in its filter from its notes, so plotbridge needs no period conversion
+  - finding: pandas plots a `PeriodIndex`, and a `DatetimeIndex` with a regular frequency, as period ordinals (2024Q1 → 216, Jan 2024 → 648) with its own `PeriodConverter` and a locator and formatter that hold the frequency; the reader today reads these as plain numbers
+  - proposed (owner's idea): the reader asks the axis's unit machinery (converter, locator or formatter) for the inverse of its conversion: numbers → values, with the unit kind and `Axis.time_unit`; plotbridge ships inverses for matplotlib's dates and categories and for pandas, and a library such as the in-house one adds the inverse to its own converter
 - [ ] shim to the old records and the export tests, in the in-house library (owner)
 - Q: Do tables go into plotir (like Pandoc's `Table`), or stay out of plotbridge?
   - why: the existing crawl also reads tables; the table drawing moves to mpltablelayers at the same time
