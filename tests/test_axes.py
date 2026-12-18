@@ -2,9 +2,11 @@
 
 import pytest
 from conftest import small_figure
+from matplotlib.figure import Figure
 from matplotlib.ticker import FormatStrFormatter, FuncFormatter, PercentFormatter
 
-from mplbridge.read import read_axes
+from mplbridge import ir
+from mplbridge.read import read_axes, read_figure
 
 
 def log_inverted():
@@ -253,3 +255,20 @@ def test_plotly_refuses_a_format_factor():
     ax.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=1, symbol=""))
     problems = write(read_axes(ax), PlotlyChart())
     assert problems == ["PlotlyChart cannot scale tick labels by 100"]
+
+
+def test_charts_know_their_cells_of_the_subplot_grid():
+    fig = Figure(figsize=(6, 4))
+    grid = fig.add_gridspec(2, 3)
+    fig.add_subplot(grid[0, :2])
+    fig.add_subplot(grid[:, 2])
+    fig.add_axes((0.1, 0.1, 0.2, 0.2))  # off the grid
+    fig.add_subplot(grid[1, 0].subgridspec(1, 2)[0, 1])  # on a nested grid
+    charts = read_figure(fig).charts
+    assert [(c.grid_position, c.grid_shape) for c in charts] == [
+        ((0, 1, 0, 2), (2, 3)),
+        ((0, 2, 2, 3), (2, 3)),
+        (None, None),
+        (None, None),
+    ]
+    assert ir.from_json(ir.to_json(charts[0])) == charts[0]

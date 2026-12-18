@@ -166,11 +166,31 @@ def _read_axes(ax: Axes, filters: Sequence[Filter], tables: list[ir.Table]) -> i
         title=ax.get_title(),
         legends=tuple(legends),
         unread=tuple(unread),
+        **_grid(ax),
     )
     chart = _names_at_ticks(chart)
     for keep in filters:
         chart = keep(ax, chart)
     return chart
+
+
+def _grid(ax: Axes) -> dict[str, Any]:
+    """Return the cells of the subplot grid an Axes takes, and the grid's shape.
+
+    Empty for an Axes off a grid or on a nested grid, whose cells are not
+    cells of the figure's grid.
+    """
+    from matplotlib.gridspec import GridSpec
+
+    spec = ax.get_subplotspec()
+    if spec is None or type(spec.get_gridspec()) is not GridSpec:
+        return {}
+    rows, cols = spec.rowspan, spec.colspan
+    found = {
+        "grid_position": (rows.start, rows.stop, cols.start, cols.stop),
+        "grid_shape": tuple(spec.get_gridspec().get_geometry()),
+    }
+    return found
 
 
 def _names_at_ticks(chart: ir.Chart) -> ir.Chart:

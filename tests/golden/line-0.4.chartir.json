@@ -113,7 +113,9 @@
           "scale": null
         }
       ],
-      "unread": []
+      "unread": [],
+      "grid_position": [0, 1, 0, 1],
+      "grid_shape": [1, 1]
     }
   ],
   "size": [

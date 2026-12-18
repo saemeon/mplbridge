@@ -945,6 +945,13 @@ class Chart:
         colour bars.
     unread : tuple of str
         Artists the reader could not read, one description each.
+    grid_position : tuple of int, optional
+        Cells of the figure's subplot grid the chart takes: (row_start,
+        row_stop, col_start, col_stop), 0-based and half-open as table blocks,
+        rows from the top. None if the Axes is not on a grid (`add_axes`) or on
+        a nested grid (`subgridspec`).
+    grid_shape : tuple of int, optional
+        Number of rows and columns of that grid; None with `grid_position`.
     """
 
     axes: tuple[Axis, ...]
@@ -952,6 +959,8 @@ class Chart:
     title: str = ""
     legends: tuple[Legend, ...] = ()
     unread: tuple[str, ...] = ()
+    grid_position: tuple[int, int, int, int] | None = None
+    grid_shape: tuple[int, int] | None = None
 
     def axis(self, id: str) -> Axis | None:
         """Return the axis with this ID, or None if the chart has none.

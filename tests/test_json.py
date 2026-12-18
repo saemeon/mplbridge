@@ -118,7 +118,12 @@ def test_version_03_reads_as_04_without_change():
     old = ir.from_json((GOLDEN / "line-0.3.chartir.json").read_text())
     new = ir.from_json((GOLDEN / "line-0.4.chartir.json").read_text())
     assert old.version == "0.3"
-    assert dataclasses.replace(old, version="0.4") == new
+    assert old.charts[0].grid_position is None  # new in 0.4
+    charts = tuple(
+        dataclasses.replace(c, grid_position=(0, 1, 0, 1), grid_shape=(1, 1))
+        for c in old.charts
+    )
+    assert dataclasses.replace(old, version="0.4", charts=charts) == new
 
 
 def test_golden_group_attrs():
