@@ -107,6 +107,11 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
         except Unsupported as error:
             note(str(error), error)
 
+    for axis in chart.axes:  # first: a target may need the axes to place the marks
+        name = _direction(axis)
+        method = getattr(target, f"set_{name}unit", None)
+        if method is not None:  # a target that is no `Target` need not have it
+            method(axis.unit, axis.categories, orient=axis.orient, **_which(axis))
     for axis in chart.axes:  # before the marks and limits: they depend on it
         if axis.scale != "linear":
             attempt(f"set_{_direction(axis)}scale", axis.scale, **_which(axis))

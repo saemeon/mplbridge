@@ -106,6 +106,49 @@ class Recorder(Target):
         return self
 
 
+class AxesFirst(Recorder):
+    """A recorder that also records what each axis is."""
+
+    def set_xunit(self, unit, categories=(), *, orient="bottom", xaxis="x"):
+        self.calls.append(("xunit", unit, tuple(categories), orient, xaxis))
+        return self
+
+    def set_yunit(self, unit, categories=(), *, orient="left", yaxis="y"):
+        self.calls.append(("yunit", unit, tuple(categories), orient, yaxis))
+        return self
+
+
+def test_axes_are_announced_before_the_marks():
+    line = ir.Line(x=(0.0, 1.0), y=(1.0, 2.0))
+    chart = ir.Chart(
+        axes=(
+            ir.Axis("x", unit="category", categories=("a", "b")),
+            ir.Axis("y", "left"),
+            ir.Axis("y2", "right", unit="date"),
+        ),
+        marks=(line,),
+    )
+    target = AxesFirst()
+    assert write(chart, target) == []
+    assert target.calls == [
+        ("xunit", "category", ("a", "b"), "bottom", "x"),
+        ("yunit", "number", (), "left", "y"),
+        ("yunit", "date", (), "right", "y2"),
+        ("line", line),
+    ]
+
+
+def test_a_target_without_unit_setters_gets_no_problem():
+    class Bare:
+        def line(self, mark):
+            return self
+
+    chart = ir.Chart(
+        axes=(ir.Axis("x"), ir.Axis("y", "left")), marks=(ir.Line(x=(0.0,), y=(1.0,)),)
+    )
+    assert write(chart, Bare()) == []
+
+
 def test_library_group_kinds_reach_the_group_method():
     line = ir.Line(x=(0.0, 1.0), y=(1.0, 2.0))
     chart = ir.Chart(

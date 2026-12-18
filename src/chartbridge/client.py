@@ -321,6 +321,60 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot show y values as periods")
 
+    def set_xunit(
+        self,
+        unit: str,
+        categories: Sequence[str] = (),
+        *,
+        orient: str = "bottom",
+        xaxis: str = "x",
+    ) -> Self:
+        """Say what the values of an x axis are, before any mark is written.
+
+        `write` calls it once for every x axis, ahead of all other calls, so that a
+        target which turns values into positions knows each axis before the marks.
+        The default does nothing: the marks carry their values.
+
+        Parameters
+        ----------
+        unit : {"number", "date", "category"}
+            The kind of value, as in `ir.Axis.unit`.
+        categories : sequence of str
+            The names of a category axis, in their order; empty for other units.
+        orient : {"bottom", "top"}
+            The side of the plot the axis is drawn on.
+        xaxis : str
+            ID of the x axis, as in `ir.Axis.id`.
+        """
+        return self
+
+    def set_yunit(
+        self,
+        unit: str,
+        categories: Sequence[str] = (),
+        *,
+        orient: str = "left",
+        yaxis: str = "y",
+    ) -> Self:
+        """Say what the values of a y axis are, before any mark is written.
+
+        `write` calls it once for every y axis, ahead of all other calls, so that a
+        target which turns values into positions knows each axis before the marks.
+        The default does nothing: the marks carry their values.
+
+        Parameters
+        ----------
+        unit : {"number", "date", "category"}
+            The kind of value, as in `ir.Axis.unit`.
+        categories : sequence of str
+            The names of a category axis, in their order; empty for other units.
+        orient : {"left", "right"}
+            The side of the plot the axis is drawn on.
+        yaxis : str
+            ID of the y axis, as in `ir.Axis.id`.
+        """
+        return self
+
     def set_xscale(self, value: str, xaxis: str = "x") -> Self:
         """Set the scale of an x axis.
 
