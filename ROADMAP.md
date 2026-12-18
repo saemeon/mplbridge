@@ -36,15 +36,9 @@ Each step: reader + chartir node + `MatplotlibTarget` (pixel round trip) + `Plot
 - [x] the `__crawl__` / `Container` protocol and Axes filters, tested with a small library of its own in the tests; boxes (`Box` mark) come through it
 - [x] periods: the inverse of an axis's conversion (`__crawl_values__` on converter, locator or formatter; pandas built in), `Axis.time_unit`
 - [ ] shim to the old records and the export tests, in the in-house library (owner)
-- Q: Do tables go into chartir (like Pandoc's `Table`), or stay out of chartbridge?
-  - why: the existing crawl also reads tables; the table drawing moves to mpltablelayers at the same time
-  - options: chartir `Table` node | out of scope
-  - proposed: out of scope for the first version; decide when the table drawing has moved
+- tables are in scope: the table drawing moves to mpltablelayers, and tables should export through chartir to other formats too [owner 2026-12-18]; design in its own session
 
 #### dygraphs as the first user
 done when: a matplotlib time-series figure becomes a dygraphs chart through chartbridge (reader → chartir → a dygraphs client), with tests
 - dygraphs is the owner's own package, so it can be the first user outside the in-house library [owner 2026-12-18]
-- Q: Where does the dygraphs client live?
-  - why: chartbridge stays generic; dygraphs owns its config vocabulary
-  - options: in dygraphs, with chartbridge as an optional dependency (`dygraphs.from_matplotlib`) | in `chartbridge.clients`, with dygraphs as an optional extra
-  - proposed: in dygraphs, like the in-house client: chartbridge keeps the protocol, each library keeps its client
+- the client lives in the dygraphs package, with chartbridge as an optional dependency [owner 2026-12-18]; built in its own session
