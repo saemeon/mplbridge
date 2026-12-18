@@ -384,13 +384,17 @@ class PlotlyChart(ChartClient):
         self._axis(yaxis).setdefault("title", {})["text"] = label
         return self
 
-    def set_xlim(self, left: Any, right: Any, xaxis: str = "x") -> Self:
+    def set_xlim(
+        self, left: Any, right: Any, xaxis: str = "x", auto: bool = False
+    ) -> Self:
         """Set `layout.xaxis.range`; on a category axis, in positions."""
         axis = self._axis(xaxis)
         axis["range"] = _range(axis, _values([left, right]))
         return self
 
-    def set_ylim(self, bottom: Any, top: Any, yaxis: str = "y") -> Self:
+    def set_ylim(
+        self, bottom: Any, top: Any, yaxis: str = "y", auto: bool = False
+    ) -> Self:
         """Set `layout.yaxis.range`, or the range of another y axis."""
         axis = self._axis(yaxis)
         axis["range"] = _range(axis, _values([bottom, top]))

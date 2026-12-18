@@ -94,6 +94,9 @@ class Axis:
         Date axis whose values stand for periods: "year", "quarter", "month",
         "week" or "day", each value the start of its period (as Vega-Lite's
         `timeUnit`). None for plain dates.
+    autoscale : bool
+        If True, the limits follow the data; if False, they were set (e.g. with
+        `set_xlim`).
     """
 
     id: str
@@ -107,6 +110,7 @@ class Axis:
     ticks: tuple[float, ...] = ()
     tick_labels: tuple[str, ...] = ()
     time_unit: str | None = None
+    autoscale: bool = True
 
 
 @dataclass(frozen=True)

@@ -247,7 +247,9 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot show a y-axis label")
 
-    def set_xlim(self, left: Any, right: Any, xaxis: str = "x") -> Self:
+    def set_xlim(
+        self, left: Any, right: Any, xaxis: str = "x", auto: bool = False
+    ) -> Self:
         """Set the ends of an x axis.
 
         Parameters
@@ -256,10 +258,15 @@ class Target:
             The ends in data units; on a category axis, positions.
         xaxis : str
             ID of the x axis, as in `ir.Axis.id`.
+        auto : bool
+            If True, the ends followed the data (`ir.Axis.autoscale`); a client
+            may then leave the range to its own autoscaling.
         """
         raise Unsupported(f"{type(self).__name__} cannot set x limits")
 
-    def set_ylim(self, bottom: Any, top: Any, yaxis: str = "y") -> Self:
+    def set_ylim(
+        self, bottom: Any, top: Any, yaxis: str = "y", auto: bool = False
+    ) -> Self:
         """Set the ends of a y axis.
 
         Parameters
@@ -268,6 +275,8 @@ class Target:
             The ends in data units; on a category axis, positions.
         yaxis : str
             ID of the y axis, as in `ir.Axis.id`.
+        auto : bool
+            As in `set_xlim`.
         """
         raise Unsupported(f"{type(self).__name__} cannot set y limits")
 

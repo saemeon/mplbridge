@@ -42,9 +42,9 @@ Each step: reader + chartir node + `MatplotlibTarget` (pixel round trip) + `Plot
 #### Reader gaps from the shim run
 done when: each gap below is read, or reported in `unread`, with a test that failed before the fix
 From the first run of the in-house export tests on the reader (2026-12-18), and the design review and coverage audit of the same day.
-- [ ] dates without an inverse: use the drawn numbers (`convert_units`, `num2date`), not `astype` of the data (pandas Periods became period ends)
-- [ ] limits do not go through the inverse (a limit at a period position snapped to the period start)
-- [ ] set or automatic limits: keep whether the user set them (`get_autoscale*_on`)
+- [x] dates without an inverse: use the drawn numbers (`convert_units`, `num2date`), not `astype` of the data (pandas Periods became period ends)
+- [x] limits do not go through the inverse (a limit at a period position snapped to the period start)
+- [x] set or automatic limits: keep whether the user set them (`get_autoscale*_on`)
 - [x] style fields: `Line` marker size and alpha; RGBA rect colours (API cut)
 - [ ] style fields: marker face colour (hollow markers); hatches; per-bar colours
 - [ ] annotations: arrows with more arrowprops, a lone `FancyArrowPatch`, a text at x in data and y in axes fractions, offset annotations and `bar_label`

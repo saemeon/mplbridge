@@ -16,7 +16,8 @@
           "format": null,
           "ticks": [],
           "tick_labels": [],
-          "time_unit": null
+          "time_unit": null,
+          "autoscale": false
         },
         {
           "node": "Axis",
@@ -30,7 +31,8 @@
           "format": null,
           "ticks": [],
           "tick_labels": [],
-          "time_unit": null
+          "time_unit": null,
+          "autoscale": false
         }
       ],
       "marks": [

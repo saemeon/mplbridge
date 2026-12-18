@@ -84,6 +84,8 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
     axis_unread: list[str] = []
     x = _axis(ax.xaxis, "x", "bottom", ax.get_xlim(), ax.get_xlabel(), axis_unread)
     y = _axis(ax.yaxis, "y", "left", ax.get_ylim(), ax.get_ylabel(), axis_unread)
+    _autoscale(x, ax.get_autoscalex_on())
+    _autoscale(y, ax.get_autoscaley_on())
     marks, unread = _read_marks(ax, x, y)
     unread += axis_unread
     if ax.name != "rectilinear":
@@ -95,6 +97,7 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
             y2 = _axis(
                 twin.yaxis, "y2", "right", twin.get_ylim(), twin.get_ylabel(), unread
             )
+            _autoscale(y2, twin.get_autoscaley_on())
             twin_marks, twin_unread = _read_marks(twin, x, y2)
             marks += [_on(mark, "x", "y2") for mark in twin_marks]
             readings.append(y2)
@@ -102,6 +105,7 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
             x2 = _axis(
                 twin.xaxis, "x2", "top", twin.get_xlim(), twin.get_xlabel(), unread
             )
+            _autoscale(x2, twin.get_autoscalex_on())
             twin_marks, twin_unread = _read_marks(twin, x2, y)
             marks += [_on(mark, "x2", "y") for mark in twin_marks]
             readings.append(x2)
@@ -120,6 +124,10 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
     for keep in filters:
         chart = keep(ax, chart)
     return chart
+
+
+def _autoscale(axis: _AxisReading, on: bool) -> None:
+    axis.ir = dataclasses.replace(axis.ir, autoscale=bool(on))
 
 
 def _twins(ax: Axes) -> list[tuple[Axes, str]]:
@@ -1069,16 +1077,22 @@ def _axis(
             ir.Axis(name, orient, "category", _floats(limits), categories, label), axis
         )
     inverse = _inverse(axis)
+    date_numbers = converter is not None and (
+        type(converter).__module__ == "matplotlib.dates"
+        or isinstance(converter, DateConverter)  # also pandas' DatetimeConverter
+    )
+    pandas_periods = _pandas_inverse(axis.get_major_formatter()) is not None
     if inverse is not None:
-        dates, _ = inverse([float(n) for n in limits])
-        low, high = (_datetime(d) for d in dates)
+        # a limit is an end of the plot, not a value: date numbers convert
+        # directly, as an inverse may snap a value to the start of its period
+        if date_numbers and not pandas_periods:
+            low, high = _dates(list(limits))
+        else:
+            low, high = (_datetime(d) for d in inverse([float(n) for n in limits])[0])
         return _AxisReading(
             ir.Axis(name, orient, "date", (low, high), label=label), axis, inverse
         )
-    if converter is not None and (
-        type(converter).__module__ == "matplotlib.dates"
-        or isinstance(converter, DateConverter)  # also pandas' DatetimeConverter
-    ):
+    if date_numbers:
         low, high = _dates(list(limits))
         return _AxisReading(
             ir.Axis(name, orient, "date", (low, high), label=label), axis
@@ -1225,7 +1239,9 @@ def _values(values: Any, axis: _AxisReading) -> tuple[Any, ...]:
         numbers = np.asarray(axis.mpl.convert_units(values), dtype=float)
         return tuple(axis.to_dates(numbers.tolist()))
     if axis.unit == "date":
-        return tuple(_datetime(v) for v in array.astype("datetime64[us]").tolist())
+        # the numbers as drawn: a converter may draw a period at its start
+        numbers = np.asarray(axis.mpl.convert_units(values), dtype=float)
+        return tuple(_dates(numbers.tolist()))
     if axis.unit == "category":
         return tuple(str(v) for v in array.tolist())
     return tuple(float(v) for v in array.tolist())

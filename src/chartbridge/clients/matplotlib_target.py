@@ -458,14 +458,18 @@ class MatplotlibTarget(Target):
         self._on(yaxis=yaxis).set_ylabel(label)
         return self
 
-    def set_xlim(self, left: Any, right: Any, xaxis: str = "x") -> Self:
+    def set_xlim(
+        self, left: Any, right: Any, xaxis: str = "x", auto: bool = False
+    ) -> Self:
         """Set x limits; see `Target.set_xlim`."""
-        self._on(xaxis=xaxis).set_xlim(left, right)
+        self._on(xaxis=xaxis).set_xlim(left, right, auto=auto)
         return self
 
-    def set_ylim(self, bottom: Any, top: Any, yaxis: str = "y") -> Self:
+    def set_ylim(
+        self, bottom: Any, top: Any, yaxis: str = "y", auto: bool = False
+    ) -> Self:
         """Set y limits; see `Target.set_ylim`."""
-        self._on(yaxis=yaxis).set_ylim(bottom, top)
+        self._on(yaxis=yaxis).set_ylim(bottom, top, auto=auto)
         return self
 
     def set_xtimeunit(self, unit: str, xaxis: str = "x") -> Self:

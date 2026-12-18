@@ -50,7 +50,7 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
     for axis in chart.axes:
         name, which = _direction(axis), _which(axis)
         if axis.limits is not None:
-            attempt(f"set_{name}lim", *axis.limits, **which)
+            attempt(f"set_{name}lim", *axis.limits, auto=axis.autoscale, **which)
         if axis.label:
             attempt(f"set_{name}label", axis.label, **which)
         if axis.time_unit is not None:
