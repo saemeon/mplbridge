@@ -7,6 +7,7 @@ Bridge charts between plotting libraries through chartir, a neutral, versioned c
 - [ ] [Reader covers the crawl](#reader-covers-the-crawl)
 - [ ] [dygraphs as the first user](#dygraphs-as-the-first-user)
 - [ ] [Reader gaps from the shim run](#reader-gaps-from-the-shim-run)
+- [ ] [Tables in chartir](#tables-in-chartir)
 - [ ] [Cell blocks for table clients](#cell-blocks-for-table-clients)
 
 ## Review
@@ -17,6 +18,7 @@ Bridge charts between plotting libraries through chartir, a neutral, versioned c
 - JSON form and JSON Schema of chartir, with golden fixtures in JSON
 - Reuse matplotlylib's test figures as fixtures, after a licence check
 - Guard test for each private matplotlib API the reader uses; CI against matplotlib's development version
+- Table selection engine on the Table node (owner: not now, keep in mind)
 
 ## Topics
 
@@ -39,7 +41,7 @@ Each step: reader + chartir node + `MatplotlibTarget` (pixel round trip) + `Plot
 - [x] the `__crawl__` / `Container` protocol and Axes filters, tested with a small library of its own in the tests; boxes (`Box` mark) come through it
 - [x] periods: the inverse of an axis's conversion (`__crawl_values__` on converter, locator or formatter; pandas built in), `Axis.time_unit`
 - [ ] shim to the old records and the export tests, in the in-house library (owner)
-- tables are in scope: the table drawing moves to mpltablelayers, and tables should export through chartir to other formats too [owner 2026-12-18]; design in its own session
+- tables are in scope: the table drawing moves to mpltablelayers, and tables should export through chartir to other formats too [owner 2026-12-18]; design: `devdocs/design-tables.md`, item "Tables in chartir"
 
 #### Reader gaps from the shim run
 done when: each gap below is read, or reported in `unread`, with a test that failed before the fix
@@ -81,7 +83,41 @@ done when: chartbridge and mpltablelayers agree in writing on the block format t
 - [x] agree the block format with the mpltablelayers coordinator: half-open row and column ranges on `grid(table)`, exact disjoint rectangles (their `Cells.rects()`), the node records spacer columns, empty rows, title rows and the label-column count
 - [x] the tables design states the block format, the base class on blocks and the mixin (section 4.1 on the tables branch, 7fb79eb)
 - [x] agree what `host.table_spec()` returns: a structural `GridLike` (index, columns, drawn rows and columns as tracks of region and position, title labels), defined in the engine and never imported by chartbridge
-- [ ] the tables design states `GridLike` and how `TableClient.table_spec()` builds it from the node
+- [x] the tables design states `GridLike` and how `TableClient.table_spec()` builds it from the node (section 4.1 on the tables branch, ea0881e)
+
+#### Tables in chartir
+done when: an mpltablelayers table with a two-level header, title rows and shading reads into a `Table` node and writes to HTML, CSV and Pandoc JSON with expected outputs, and an mpltablelayers round trip gives the same node
+Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next to `Chart` in a `Figure`, with reader → node → table clients [owner 2026-12-18]. Part of chartir 0.3, with legends. The node is Pandoc-shaped and generic: Pandoc's structure and names where they fit, departures only for values, formats and resolved styles (design section 2.5) [owner 2026-12-18].
+- Being built on branch `claude/tables-design-2b3eb5` on the design's recommended answers, owner review at merge (owner 2026-12-18: build now, bring it together later); the questions below stay open until then
+- [ ] owner answers the questions below
+- [x] node in `ir.py` (Pandoc-shaped, values next to texts, styles resolved per cell), its classes in `ir.CLASSES`, `Figure.tables`, golden JSON fixtures
+- [x] reader: route `__crawl__` results by type, Axes roles (table only, chart and table), filters on tables (`table_filters`); a test library with a table `Container`
+- [x] `TableTarget`, `TableClient` on cell blocks with the style scopes, `write_table` and `write_figure`, helpers `grid`, `rects`, `ranges`, `uniform`, `scopes` (`chartbridge.table`)
+- [x] writers: HTML, CSV, Pandoc JSON (`chartbridge.clients.html_table`, `csv_table`, `pandoc_table`) with hand-written expected outputs
+- [ ] check the Pandoc JSON with `pandoc -f json` (pandoc is not installed where it was built)
+- [ ] writers: Plotly `go.Table`; Excel as `chartbridge[excel]`, later
+- [ ] fallback reader for a plain matplotlib or blume `Table` (texts, no values); matplotlib round trip
+- [ ] proposals M1–M12 of the design to mpltablelayers' roadmap, in its own session
+- Q: Does a library return a table through the same `__crawl__` as marks, or through a method of its own?
+  - why: one protocol is simpler for libraries; a separate name makes the intent explicit and needs no routing by return type
+  - options: same `__crawl__`, routed by return type | `__crawl_table__()`
+  - proposed: same `__crawl__`
+- Q: Do table clients take the whole node (`TableTarget.table(node)`) instead of a call per row and cell?
+  - why: charts go call by call; tables are one structure that Pandoc, HTML and Excel writers walk as a whole
+  - options: whole node | call per element
+  - proposed: whole node, with shared helpers; a `TableClient` and a shared REST base only when the in-house table client moves
+- Q: Where does the Excel client live?
+  - why: Excel keeps values and number formats, the main gain of the node; excel_export_utils is R and its future is open
+  - options: `chartbridge[excel]` (openpyxl) | a Python successor of excel_export_utils | later
+  - proposed: `chartbridge[excel]`
+- Q: Do axes over table cells (sparklines) become part of the cell (`Cell.chart`), or stay separate charts?
+  - why: a nested chart makes the node recursive; separate charts lose which cell they belong to
+  - options: separate charts now, `Cell.chart` when a client needs it | `Cell.chart` now
+  - proposed: separate charts now
+- Q: Does the table node keep only resolved cell styles, or also an optional list of verb records (resolved cell positions, verb name, properties) from mpltablelayers' selection engine?
+  - why: verb records keep the styling intent, let a writer back to mpltablelayers replay it and give layers a path into chartir; they add a library-specific list to the node (design section 2.2)
+  - options: resolved styles only | resolved styles plus optional verb records | verb records with keys as the styling form
+  - proposed: no recommendation in the design; the chartbridge coordinator holds that resolved styles stay the contract and verb records are acceptable as an extra
 
 #### dygraphs as the first user
 done when: a matplotlib time-series figure becomes a dygraphs chart through chartbridge (reader → chartir → a dygraphs client), with tests
