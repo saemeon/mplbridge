@@ -94,7 +94,12 @@ Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next
 - [x] `TableTarget`, `TableClient` on cell blocks with the style scopes, `write_table` and `write_figure`, helpers `grid`, `rects`, `ranges`, `uniform`, `scopes` (`mplbridge.table`)
 - [x] writers: HTML, CSV, Pandoc JSON (`mplbridge.clients.html_table`, `csv_table`, `pandoc_table`) with hand-written expected outputs
 - [ ] check the Pandoc JSON with `pandoc -f json` (pandoc is not installed where it was built)
-- [ ] writers: Plotly `go.Table`; Excel as `mplbridge[excel]`, later
+- [x] writer: Markdown pipe tables (`mplbridge.clients.markdown_table`)
+- [ ] writer: Excel (`mplbridge[excel]`)
+- [ ] writer: LaTeX booktabs
+- [ ] writer: Typst
+- [ ] writer: great_tables (`mplbridge[gt]`)
+- [ ] writer: Plotly `go.Table`
 - [ ] fallback reader for a plain matplotlib or blume `Table` (texts, no values); matplotlib round trip
 - [ ] proposals M1–M12 of the design to mpltablelayers' roadmap, in its own session
 - Q: Does a library return a table through the same `__crawl__` as marks, or through a method of its own?
