@@ -1,10 +1,10 @@
-site_name: plotbridge
+site_name: chartbridge
 site_description: Bridge charts between plotting libraries through a neutral, versioned chart format.
 site_author: Simon Niederberger
-site_url: https://saemeon.github.io/plotbridge/
+site_url: https://saemeon.github.io/chartbridge/
 
-repo_url: https://github.com/saemeon/plotbridge
-repo_name: saemeon/plotbridge
+repo_url: https://github.com/saemeon/chartbridge
+repo_name: saemeon/chartbridge
 
 copyright: "Copyright &copy; Simon Niederberger"
 
@@ -135,4 +135,4 @@ extra:
     default: latest
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/saemeon/plotbridge
+      link: https://github.com/saemeon/chartbridge

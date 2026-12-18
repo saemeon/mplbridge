@@ -3,19 +3,19 @@
 The agreed design, before any code. Open points are questions in ROADMAP.md; decisions and their reasons are in `log.md`.
 
 ## Purpose
-Read a matplotlib figure into plotir, a neutral chart format, and write plotir to chart clients: matplotlib itself, Plotly, dygraphs, and clients of REST chart services. The first user is an in-house library whose export to an in-house chart service must work on plotbridge without friction. The design stays as generic as that needs, and no further.
+Read a matplotlib figure into chartir, a neutral chart format, and write chartir to chart clients: matplotlib itself, Plotly, dygraphs, and clients of REST chart services. The first user is an in-house library whose export to an in-house chart service must work on chartbridge without friction. The design stays as generic as that needs, and no further.
 
 ## Three layers
 
 ```
 matplotlib figure
-  → reader (plotbridge.read)       artists → matplotlib calls → plotir
-  → plotir (plotbridge.ir)         the neutral chart format
-  → write(plotir, client)          dispatch by mark kind, one problems channel
-  → client (plotbridge.client)     ChartClient, RestChartClient, and their subclasses
+  → reader (chartbridge.read)       artists → matplotlib calls → chartir
+  → chartir (chartbridge.ir)         the neutral chart format
+  → write(chartir, client)          dispatch by mark kind, one problems channel
+  → client (chartbridge.client)     ChartClient, RestChartClient, and their subclasses
 ```
 
-### 1. plotir (`plotbridge.ir`)
+### 1. chartir (`chartbridge.ir`)
 The Pandoc pattern: readers → one small neutral format → writers.
 - **Level:** ggplot2's "built" level (`ggplot_build`): per mark, the data in data units and the resolved style; per axis, the scale, limits, breaks, unit kind and format. Not the spec level (mappings from columns to channels, as in Vega-Lite and ggplot2 specs). Not the shape level (paths and collections, as in mplexporter), where categories and z-order are lost (plotly issue #5059, matplotlylib issue #23).
 - **Series, not a grammar:** most clients (Plotly traces, Highcharts, Excel, ECharts, REST chart services) take lists of typed series.
@@ -25,13 +25,13 @@ The Pandoc pattern: readers → one small neutral format → writers.
 - **Relations are `Group` nodes** ("stack", "dodge", "with_errors", or a library's own, such as `mylib.waterfall`), with the plain marks as parts. Groups nest: bars with error bars inside a dodge. A client uses the highest level it knows, else the parts.
 - **Only what the crawl needs today.** No JSON Schema and no `Raw` node until a client needs them.
 
-### 2. Reader (`plotbridge.read`)
-- One stage: artists → plotir. A planned call stage (artists → matplotlib calls → plotir, like ggplotly's `to_basic` before `geom2trace`) was dropped: the target protocol is already matplotlib-shaped, so the matplotlib target replays through `write`.
+### 2. Reader (`chartbridge.read`)
+- One stage: artists → chartir. A planned call stage (artists → matplotlib calls → chartir, like ggplotly's `to_basic` before `geom2trace`) was dropped: the target protocol is already matplotlib-shaped, so the matplotlib target replays through `write`.
 - **Relate filters** find stacks (from `bottom`), bars side by side, error bars on bars, labels on points and twin axes, and wrap them in `Group` nodes.
-- **Extension by protocol, not by registry:** a library wraps its artists in a matplotlib `Container` (`ax.add_container`) or gives an artist a `__crawl__(x, y)` method that returns a plotir mark (a `Group` for several) or None, never matplotlib calls; the artists of such a container are not read again. What a library notes on the Axes reaches plotir through filters: `read_axes(ax, filters)` applies each `filter(ax, chart) -> chart` in order, as Pandoc filters do. House-specific parts (texts, periods, own chart types) reach plotir this way and through `meta`.
+- **Extension by protocol, not by registry:** a library wraps its artists in a matplotlib `Container` (`ax.add_container`) or gives an artist a `__crawl__(x, y)` method that returns a chartir mark (a `Group` for several) or None, never matplotlib calls; the artists of such a container are not read again. What a library notes on the Axes reaches chartir through filters: `read_axes(ax, filters)` applies each `filter(ax, chart) -> chart` in order, as Pandoc filters do. House-specific parts (texts, periods, own chart types) reach chartir this way and through `meta`.
 - What the reader cannot read goes into the chart's `unread` list.
 
-### 3. Writer and clients (`plotbridge.client`)
+### 3. Writer and clients (`chartbridge.client`)
 `write(chart, target)` dispatches by mark kind and calls the target protocol. One problems channel collects what a target cannot show; `strict=True` raises instead. A `Group` goes to the target's method of its kind (e.g. `stack(bars)`) if the target has one, else its parts are written.
 
 **`Target`**: the protocol, named after matplotlib's Axes API (`line`, `bar`, `stack`, `set_title`, `set_xlabel`, `set_ylabel`, `set_xlim`, `set_ylim`, `legend`). Every method raises `Unsupported`; a target overrides what it can show. The matplotlib target is a plain `Target`: it draws, it has no config.
@@ -53,16 +53,16 @@ The Pandoc pattern: readers → one small neutral format → writers.
 **In the subclasses, not in the base classes:** plot types and their arguments, field names and config assembly, validation rules, colour palettes, layout fixes. Palette snapping is an optional helper function.
 
 ## Clients
-- matplotlib target: replays plotir on a new figure. This is the round-trip test.
+- matplotlib target: replays chartir on a new figure. This is the round-trip test.
 - `PlotlyChart(ChartClient)`: thin, wraps `go.Figure`, `to_config()` is `to_dict()`. It proves that the base class is generic. matplotlylib (`renderer.py`, `mpltools.py`) shows how matplotlib style and layout map to Plotly.
 - dygraphs: later, a thin `ChartClient` over `Dygraph`.
 - The in-house client lives in the in-house library as a `RestChartClient` subclass.
 
 ## Checks
 - Round trip: replay on a new figure and compare the pixels.
-- Golden plotir fixtures.
+- Golden chartir fixtures.
 - Each client: expected config and data for the same figures.
-- The in-house library's export tests pass on plotbridge after each migration step (run there).
+- The in-house library's export tests pass on chartbridge after each migration step (run there).
 
 ## Coverage target
 Everything an existing in-house crawl reads today: lines, bars (stacked, side by side, horizontal), areas, scatter and bubbles, error bars, boxes, stairs, stems, pie, heatmap, annotations (lines, spans, rectangles, arrows, texts), twin axes, legend order, z-order, axis scale, limits, formats and categories, and the list of what it could not read.

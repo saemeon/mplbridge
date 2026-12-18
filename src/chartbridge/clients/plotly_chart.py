@@ -1,4 +1,4 @@
-"""A thin Plotly client: plotir to a Plotly figure dict."""
+"""A thin Plotly client: chartir to a Plotly figure dict."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import math
 import re
 from typing import TYPE_CHECKING, Any
 
-from plotbridge.client import ChartClient, Unsupported
+from chartbridge.client import ChartClient, Unsupported
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

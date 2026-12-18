@@ -4,8 +4,8 @@ import datetime
 
 from conftest import small_figure
 
-from plotbridge import ir
-from plotbridge.read import read_axes, read_figure
+from chartbridge import ir
+from chartbridge.read import read_axes, read_figure
 
 DATES = [datetime.datetime(2024, month, 1) for month in (1, 2, 3)]
 

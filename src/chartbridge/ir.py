@@ -1,4 +1,4 @@
-"""plotir: the neutral chart format that readers produce and clients consume."""
+"""chartir: the neutral chart format that readers produce and clients consume."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ __all__ = [
     "Text",
 ]
 
-#: Version of the plotir format.
+#: Version of the chartir format.
 VERSION = "0.1"
 
 #: Unit kind of an axis: what its values are.
@@ -681,7 +681,7 @@ class Figure:
     meta : dict
         Free metadata; libraries put their own entries here.
     version : str
-        Version of plotir.
+        Version of chartir.
     """
 
     charts: tuple[Chart, ...]

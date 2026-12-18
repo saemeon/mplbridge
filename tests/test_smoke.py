@@ -1,19 +1,19 @@
 import importlib
 
-import plotbridge
+import chartbridge
 
 MODULES = [
-    "plotbridge.ir",
-    "plotbridge.read",
-    "plotbridge.write",
-    "plotbridge.client",
-    "plotbridge.clients.matplotlib_target",
-    "plotbridge.clients.plotly_chart",
+    "chartbridge.ir",
+    "chartbridge.read",
+    "chartbridge.write",
+    "chartbridge.client",
+    "chartbridge.clients.matplotlib_target",
+    "chartbridge.clients.plotly_chart",
 ]
 
 
 def test_import():
-    assert plotbridge.__version__ != "unknown"
+    assert chartbridge.__version__ != "unknown"
 
 
 def test_every_public_name_imports():

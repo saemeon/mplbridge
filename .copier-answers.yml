@@ -11,7 +11,7 @@ github_user: saemeon
 keywords: ''
 kind: library
 license: MIT
-module_name: plotbridge
-package_name: plotbridge
+module_name: chartbridge
+package_name: chartbridge
 python_min: '3.10'
 use_docs: true

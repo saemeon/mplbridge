@@ -1,5 +1,5 @@
 # Roadmap
-Bridge charts between plotting libraries through plotir, a neutral, versioned chart format.
+Bridge charts between plotting libraries through chartir, a neutral, versioned chart format.
 
 ## In progress
 
@@ -11,7 +11,7 @@ Bridge charts between plotting libraries through plotir, a neutral, versioned ch
 
 ## Ideas
 - Vega-Lite client, checked by rendering with vl-convert
-- JSON form and JSON Schema of plotir, with golden fixtures in JSON
+- JSON form and JSON Schema of chartir, with golden fixtures in JSON
 - Reuse matplotlylib's test figures as fixtures, after a licence check
 - Guard test for each private matplotlib API the reader uses; CI against matplotlib's development version
 
@@ -21,8 +21,8 @@ Bridge charts between plotting libraries through plotir, a neutral, versioned ch
 The design: `devdocs/architecture.md`. Decisions: `devdocs/log.md`.
 
 #### Reader covers the crawl
-done when: the in-house library's export tests pass with its crawl replaced by plotbridge's reader (through a shim to its old records), run in that library (owner)
-Each step: reader + plotir node + `MatplotlibTarget` (pixel round trip) + `PlotlyChart` (expected traces) + tests.
+done when: the in-house library's export tests pass with its crawl replaced by chartbridge's reader (through a shim to its old records), run in that library (owner)
+Each step: reader + chartir node + `MatplotlibTarget` (pixel round trip) + `PlotlyChart` (expected traces) + tests.
 - [x] bars: horizontal, side by side (`Group("dodge")`), stacks with negative parts
 - [x] areas: `fill_between`, `stackplot` (stack of areas)
 - [x] scatter and bubbles
@@ -36,15 +36,15 @@ Each step: reader + plotir node + `MatplotlibTarget` (pixel round trip) + `Plotl
 - [x] the `__crawl__` / `Container` protocol and Axes filters, tested with a small library of its own in the tests; boxes (`Box` mark) come through it
 - [x] periods: the inverse of an axis's conversion (`__crawl_values__` on converter, locator or formatter; pandas built in), `Axis.time_unit`
 - [ ] shim to the old records and the export tests, in the in-house library (owner)
-- Q: Do tables go into plotir (like Pandoc's `Table`), or stay out of plotbridge?
+- Q: Do tables go into chartir (like Pandoc's `Table`), or stay out of chartbridge?
   - why: the existing crawl also reads tables; the table drawing moves to mpltablelayers at the same time
-  - options: plotir `Table` node | out of scope
+  - options: chartir `Table` node | out of scope
   - proposed: out of scope for the first version; decide when the table drawing has moved
 
 #### dygraphs as the first user
-done when: a matplotlib time-series figure becomes a dygraphs chart through plotbridge (reader → plotir → a dygraphs client), with tests
+done when: a matplotlib time-series figure becomes a dygraphs chart through chartbridge (reader → chartir → a dygraphs client), with tests
 - dygraphs is the owner's own package, so it can be the first user outside the in-house library [owner 2026-12-18]
 - Q: Where does the dygraphs client live?
-  - why: plotbridge stays generic; dygraphs owns its config vocabulary
-  - options: in dygraphs, with plotbridge as an optional dependency (`dygraphs.from_matplotlib`) | in `plotbridge.clients`, with dygraphs as an optional extra
-  - proposed: in dygraphs, like the in-house client: plotbridge keeps the protocol, each library keeps its client
+  - why: chartbridge stays generic; dygraphs owns its config vocabulary
+  - options: in dygraphs, with chartbridge as an optional dependency (`dygraphs.from_matplotlib`) | in `chartbridge.clients`, with dygraphs as an optional extra
+  - proposed: in dygraphs, like the in-house client: chartbridge keeps the protocol, each library keeps its client

@@ -3,8 +3,8 @@
 import pytest
 from conftest import small_figure
 
-from plotbridge import ir
-from plotbridge.read import read_axes
+from chartbridge import ir
+from chartbridge.read import read_axes
 
 
 def step_lines():

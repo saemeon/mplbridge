@@ -1,12 +1,12 @@
-"""Write plotir to a target: one call per mark, problems collected in one place."""
+"""Write chartir to a target: one call per mark, problems collected in one place."""
 
 from __future__ import annotations
 
 import dataclasses
 from typing import Any
 
-from plotbridge import ir
-from plotbridge.client import Target, Unsupported
+from chartbridge import ir
+from chartbridge.client import Target, Unsupported
 
 __all__ = ["write"]
 
@@ -21,9 +21,9 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
 
     Parameters
     ----------
-    chart : plotbridge.ir.Chart
+    chart : chartbridge.ir.Chart
         The chart to write.
-    target : plotbridge.client.Target
+    target : chartbridge.client.Target
         The client or target to write to.
     strict : bool
         If True, raise `ValueError` on the first problem instead of collecting it.

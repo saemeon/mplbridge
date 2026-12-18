@@ -6,8 +6,8 @@ import numpy as np
 from conftest import small_figure
 from matplotlib.patches import Circle, Rectangle
 
-from plotbridge import ir
-from plotbridge.read import read_axes
+from chartbridge import ir
+from chartbridge.read import read_axes
 
 DATES = np.array(["2024-01-01", "2024-06-01"], dtype="datetime64[D]")
 

@@ -6,8 +6,8 @@ import numpy as np
 from conftest import small_figure
 from matplotlib.colors import BoundaryNorm, ListedColormap
 
-from plotbridge import ir
-from plotbridge.read import read_axes, read_figure
+from chartbridge import ir
+from chartbridge.read import read_axes, read_figure
 
 VALUES = np.array([[1.0, 2.0, 3.0], [4.0, np.nan, 6.0]])
 

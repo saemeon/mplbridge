@@ -1,4 +1,4 @@
-"""Clients that plotir is written to: the target protocol and the base classes."""
+"""Clients that chartir is written to: the target protocol and the base classes."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class Unsupported(Exception):  # noqa: N818 - reads as "raise Unsupported(...)"
 
 
 class Target:
-    """The methods `plotbridge.write` calls, named after matplotlib's Axes API.
+    """The methods `chartbridge.write` calls, named after matplotlib's Axes API.
 
     Each method raises `Unsupported` here. A target overrides the ones it can
     show; `write` turns every other call into a problem, or, for a group such as

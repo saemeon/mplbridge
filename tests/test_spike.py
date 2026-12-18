@@ -1,4 +1,4 @@
-"""The spike: reader -> plotir -> write into three targets."""
+"""The spike: reader -> chartir -> write into three targets."""
 
 import datetime
 
@@ -8,12 +8,12 @@ import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
-from plotbridge import ir
-from plotbridge.client import RestChartClient, Target, Unsupported, merge
-from plotbridge.clients.matplotlib_target import MatplotlibTarget
-from plotbridge.clients.plotly_chart import PlotlyChart
-from plotbridge.read import read_axes
-from plotbridge.write import write
+from chartbridge import ir
+from chartbridge.client import RestChartClient, Target, Unsupported, merge
+from chartbridge.clients.matplotlib_target import MatplotlibTarget
+from chartbridge.clients.plotly_chart import PlotlyChart
+from chartbridge.read import read_axes
+from chartbridge.write import write
 
 matplotlib.use("Agg")
 

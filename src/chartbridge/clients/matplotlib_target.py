@@ -1,10 +1,10 @@
-"""Replay plotir on a new matplotlib figure: the round-trip target."""
+"""Replay chartir on a new matplotlib figure: the round-trip target."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from plotbridge.client import Target, Unsupported
+from chartbridge.client import Target, Unsupported
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -16,7 +16,7 @@ __all__ = ["MatplotlibTarget"]
 
 
 class MatplotlibTarget(Target):
-    """Draw what `plotbridge.write` sends on a matplotlib Axes.
+    """Draw what `chartbridge.write` sends on a matplotlib Axes.
 
     Parameters
     ----------

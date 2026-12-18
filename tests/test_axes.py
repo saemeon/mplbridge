@@ -4,7 +4,7 @@ import pytest
 from conftest import small_figure
 from matplotlib.ticker import FormatStrFormatter, FuncFormatter, PercentFormatter
 
-from plotbridge.read import read_axes
+from chartbridge.read import read_axes
 
 
 def log_inverted():
@@ -77,7 +77,7 @@ def test_formats_plotly(to_plotly):
 
 
 def test_percent_suffix_plotly():
-    from plotbridge.clients.plotly_chart import _tickformat
+    from chartbridge.clients.plotly_chart import _tickformat
 
     expected = {"tickformat": ".1f", "ticksuffix": "%"}
     assert _tickformat("{x:.1f}%") == expected

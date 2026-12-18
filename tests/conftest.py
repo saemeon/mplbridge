@@ -4,10 +4,10 @@ import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
-from plotbridge.clients.matplotlib_target import MatplotlibTarget
-from plotbridge.clients.plotly_chart import PlotlyChart
-from plotbridge.read import read_axes
-from plotbridge.write import write
+from chartbridge.clients.matplotlib_target import MatplotlibTarget
+from chartbridge.clients.plotly_chart import PlotlyChart
+from chartbridge.read import read_axes
+from chartbridge.write import write
 
 matplotlib.use("Agg")
 

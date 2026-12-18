@@ -1,5 +1,5 @@
 [project]
-name = "plotbridge"
+name = "chartbridge"
 dynamic = ["version"]
 description = "Bridge charts between plotting libraries through a neutral, versioned chart format."
 keywords = []
@@ -26,8 +26,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/saemeon/plotbridge"
-Repository = "https://github.com/saemeon/plotbridge"
+Homepage = "https://github.com/saemeon/chartbridge"
+Repository = "https://github.com/saemeon/chartbridge"
 
 [project.optional-dependencies]
 plotly = [
@@ -67,11 +67,11 @@ local_scheme = "no-local-version"
 where = ["src"]
 
 [tool.setuptools.package-data]
-plotbridge = ["py.typed"]
+chartbridge = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=src/plotbridge --cov-report=term-missing"
+addopts = "--cov=src/chartbridge --cov-report=term-missing"
 
 [tool.ty.src]
 include = ["src"]

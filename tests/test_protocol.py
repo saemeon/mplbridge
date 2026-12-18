@@ -5,8 +5,8 @@ from boxlib import add_unit, boxplot
 from conftest import small_figure
 from matplotlib.lines import Line2D
 
-from plotbridge import ir
-from plotbridge.read import read_axes, read_figure
+from chartbridge import ir
+from chartbridge.read import read_axes, read_figure
 
 DATA = [[1.0, 2.0, 3.0, 4.0, 5.0, 20.0], [2.0, 3.0, 3.5, 4.0, 6.0]]
 

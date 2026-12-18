@@ -1,4 +1,4 @@
-"""Read a matplotlib figure into plotir."""
+"""Read a matplotlib figure into chartir."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from matplotlib.figure import Figure as MplFigure
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import StepPatch, Wedge
 
-from plotbridge import ir
+from chartbridge import ir
 
 __all__ = ["Filter", "Inverse", "read_axes", "read_figure", "relate"]
 
@@ -36,7 +36,7 @@ Filter = Callable[[Axes, ir.Chart], ir.Chart]
 
 
 def read_figure(fig: MplFigure, filters: Sequence[Filter] = ()) -> ir.Figure:
-    """Return the plotir of a matplotlib figure.
+    """Return the chartir of a matplotlib figure.
 
     A twin Axes (`twinx`) is read with the Axes it belongs to, as its y2 axis.
     Colour bars are left out: a `Heatmap` holds its colour scale.
@@ -61,11 +61,11 @@ def read_figure(fig: MplFigure, filters: Sequence[Filter] = ()) -> ir.Figure:
 
 
 def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
-    """Return the plotir of one matplotlib Axes and its twin, if it has one.
+    """Return the chartir of one matplotlib Axes and its twin, if it has one.
 
     A library extends the reader in two ways. A `Container` (`ax.add_container`)
     or an artist with a method ``__crawl__(x, y)`` is read by that method: it
-    gets the `ir.Axis` of x and y and returns a plotir mark (a `Group` for
+    gets the `ir.Axis` of x and y and returns a chartir mark (a `Group` for
     several), or None to leave it out; the artists of such a container are not
     read again. A filter gets the Axes and the chart read from it and returns a
     changed chart, e.g. with what the library noted on the Axes.
@@ -222,7 +222,7 @@ def _crawled(artist: Any, x: _AxisReading, y: _AxisReading) -> ir.Mark | str | N
     return mark
 
 
-#: The plotir mark classes `__crawl__` may return.
+#: The chartir mark classes `__crawl__` may return.
 MARKS = typing.get_args(ir.Mark)
 
 
@@ -883,7 +883,7 @@ Inverse = Callable[[Sequence[float]], tuple[Sequence[Any], "str | None"]]
 
 @dataclasses.dataclass
 class _AxisReading:
-    """An axis while it is read: its plotir node and the inverse of its conversion.
+    """An axis while it is read: its chartir node and the inverse of its conversion.
 
     The inverse turns the numbers matplotlib draws back into values. Each call
     reports a time unit ("quarter", ...) or None; the axis gets a time unit only
@@ -918,7 +918,7 @@ class _AxisReading:
         return [_datetime(v) for v in values]
 
     def finish(self, unread: list[str]) -> ir.Axis:
-        """Return the plotir axis, with the time unit all its marks agree on."""
+        """Return the chartir axis, with the time unit all its marks agree on."""
         units = self.time_units
         if len(units) == 1 and None not in units:
             return dataclasses.replace(self.ir, time_unit=next(iter(units)))
@@ -933,7 +933,7 @@ def _inverse(axis: MplAxis) -> Inverse | None:
     """Return the inverse of the axis's conversion, if a library gives one.
 
     Looked for as a method ``__crawl_values__(axis, numbers)`` on the converter,
-    the major locator and the major formatter, in this order; plotbridge brings
+    the major locator and the major formatter, in this order; chartbridge brings
     the inverse of pandas' own time axis.
     """
     for owner in (
