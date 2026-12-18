@@ -252,12 +252,15 @@ class Area:
     Parameters
     ----------
     x : tuple
-        Positions in data units.
+        Positions in data units, on the y axis if `orient` is "horizontal".
     height : tuple of float
         Height of the area above `bottom` at each position (negative where the
         top edge runs below the bottom edge).
     bottom : tuple of float
         The bottom edge.
+    orient : {"vertical", "horizontal"}
+        "horizontal": the area runs along the y axis (`fill_betweenx`), as
+        Vega-Lite's `orient`; `height` and `bottom` are then on the x axis.
     label : str, optional
         Legend text. None if the area is not in the legend.
     color : str
@@ -284,6 +287,7 @@ class Area:
     x: tuple[Any, ...]
     height: tuple[float, ...]
     bottom: tuple[float, ...]
+    orient: Direction = "vertical"
     label: str | None = None
     color: str = "#000000ff"
     pattern: str | None = None

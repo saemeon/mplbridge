@@ -124,6 +124,8 @@ class PlotlyChart(ChartClient):
 
     def area(self, mark: ir.Area) -> Self:
         """Add a filled scatter trace; a bottom edge not at 0 gets its own trace."""
+        if mark.orient == "horizontal":
+            raise Unsupported("PlotlyChart shows vertical areas only")
         bottom = list(mark.bottom)
         top = [b + h for b, h in zip(bottom, mark.height, strict=True)]
         trace = _area_trace(mark, top)

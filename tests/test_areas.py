@@ -103,16 +103,32 @@ def test_unrelated_areas_are_no_stack():
     assert [type(m) for m in read_axes(ax).marks] == [ir.Area, ir.Area]
 
 
-def test_fill_betweenx_is_unread():
-    _fig, ax = small_figure()
-    ax.fill_betweenx([0, 1], [0, 0], [1, 2], label="side")
-    chart = read_axes(ax)
-    assert chart.marks == ()
-    assert chart.unread == ("fill_betweenx (side)",)
-
-
 def test_guard_fill_between_step_is_private_api():
     """The reader relies on `FillBetweenPolyCollection._step` (private)."""
     _fig, ax = small_figure()
     assert ax.fill_between([0, 1], [0, 0], [1, 1], step="post")._step == "post"
     assert ax.fill_between([0, 1], [0, 0], [1, 1])._step is None
+
+
+def test_fill_betweenx_is_a_horizontal_area(round_trip):
+    fig, ax = small_figure()
+    ax.fill_betweenx([0, 1, 2], [1, 2, 1], [3, 3, 4], color="green", alpha=0.5)
+    chart = read_axes(ax)
+    (area,) = chart.marks
+    assert area.orient == "horizontal"
+    assert area.x == (0.0, 1.0, 2.0)  # positions on the y axis
+    assert area.bottom == (1.0, 2.0, 1.0)
+    assert area.height == (2.0, 1.0, 3.0)
+    assert chart.unread == ()
+    assert round_trip(fig) == []
+
+
+def test_plotly_refuses_a_horizontal_area():
+    from chartbridge.clients.plotly_chart import PlotlyChart
+    from chartbridge.write import write
+
+    chart = ir.Chart(
+        axes=(ir.Axis("x"), ir.Axis("y", "left")),
+        marks=(ir.Area(x=(0, 1), height=(1, 1), bottom=(0, 0), orient="horizontal"),),
+    )
+    assert write(chart, PlotlyChart()) == ["PlotlyChart shows vertical areas only"]

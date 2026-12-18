@@ -121,7 +121,9 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
     axes = tuple(reading.finish(unread) for reading in readings)
     every = (ax, *(t for t, _ in twins))
     legends = _legends(every, ax.get_window_extent)
-    marks, legends = _named(marks, legends, unread)
+    handles = [] if any(lg.entries for lg in legends) else _handles(every)
+    marks, legends = _named(marks, [*legends, *handles], unread)
+    legends = legends[: len(legends) - len(handles)]  # handles name, not shown
     chart = ir.Chart(
         axes=axes,
         marks=tuple(marks),
@@ -140,6 +142,24 @@ def _drawn(fig: Any) -> None:
     while getattr(root, "_parent", None) is not None:  # a SubFigure
         root = root._parent
     root.draw_without_rendering()
+
+
+def _handles(axes: Sequence[Axes]) -> list[ir.Legend]:
+    """Return the labelled artists that draw nothing, as the entries of a legend.
+
+    Libraries such as seaborn label only such handles and leave their series
+    unlabelled; without a drawn legend they still name the series of their
+    colour. The legend is for naming only, not shown.
+    """
+    entries = []
+    for ax in axes:
+        for artist in (*ax.lines, *ax.patches, *ax.collections):
+            label = str(artist.get_label() or "")
+            if label and not label.startswith("_") and _empty(artist):
+                entry = _entry(label, artist)
+                if entry is not None:
+                    entries.append(entry)
+    return [ir.Legend(entries=tuple(entries))] if entries else []
 
 
 def _legends(axes: Sequence[Axes], box: Callable[[], Any]) -> list[ir.Legend]:
@@ -515,7 +535,7 @@ def _read_marks(
         if isinstance(collection, Quiver):
             add(collection, _quiver, collection, x, y)
         elif isinstance(collection, FillBetweenPolyCollection):
-            add(collection, _area, collection, x)
+            add(collection, _area, collection, x, y)
         elif isinstance(collection, PathCollection) and _in_data(ax, collection):
             add(collection, _point, collection, x, y)
         elif isinstance(collection, (QuadMesh, PolyQuadMesh)):
@@ -671,7 +691,7 @@ def _vote(mark: ir.Mark, x: _AxisReading, y: _AxisReading) -> None:
         return
     if not isinstance(mark, SERIES):
         return
-    across = isinstance(mark, (ir.Bar, ir.Box)) and mark.orient == "horizontal"
+    across = isinstance(mark, (ir.Bar, ir.Box, ir.Area)) and mark.orient == "horizontal"
     pairs = [(mark.x, y if across else x)]
     if isinstance(mark, (ir.Line, ir.Point, ir.ErrorBar)):
         pairs.append((mark.y, y))
@@ -1830,7 +1850,7 @@ def _bar_of(mark: ir.Mark) -> ir.Bar | None:
 
 
 def _without_area_edges(marks: list[ir.Mark]) -> list[ir.Mark]:
-    areas = [m for m in marks if isinstance(m, ir.Area)]
+    areas = [m for m in marks if isinstance(m, ir.Area) and m.orient == "vertical"]
 
     def edge(line: ir.Mark) -> bool:
         return (
@@ -1851,6 +1871,8 @@ def _without_area_edges(marks: list[ir.Mark]) -> list[ir.Mark]:
 
 def _stack_areas(marks: list[ir.Mark]) -> list[ir.Mark]:
     areas = [m for m in marks if isinstance(m, ir.Area)]
+    if any(a.orient != "vertical" for a in areas):  # stackplot is vertical
+        return marks
     if len(areas) < 2 or not np.allclose(areas[0].bottom, 0):
         return marks
     for below, above in itertools.pairwise(areas):
@@ -2357,17 +2379,17 @@ def _positions(centres: list[float], axis: _AxisReading) -> tuple[Any, ...] | No
     return tuple(float(c) for c in centres)
 
 
-def _area(collection: Any, x: _AxisReading) -> ir.Area | str | None:
+def _area(collection: Any, x: _AxisReading, y: _AxisReading) -> ir.Area | str | None:
     """Return the area of a `fill_between`, read from its polygons.
 
     A polygon of n points is: the first point of edge 2, the n points of edge 1
     (`y1`), the last point of edge 2, the n points of edge 2 (`y2`) backwards, and
     the closing point. Gaps (NaN) split the area into several polygons. With
-    `step="post"`, every second point of an edge is a data point.
+    `step="post"`, every second point of an edge is a data point. A
+    `fill_betweenx` is the same with x and y swapped.
     """
     label = collection.get_label()
-    if collection.t_direction != "x":
-        return f"fill_betweenx ({label})"
+    across = collection.t_direction == "y"
     step = collection._step  # private API: no getter for the step
     if step not in (None, "post"):
         return f"fill_between with step={step!r} ({label})"
@@ -2378,12 +2400,14 @@ def _area(collection: Any, x: _AxisReading) -> ir.Area | str | None:
     xs, lows, highs = [], [], []
     for path in paths:
         v = np.asarray(path.vertices)
+        if across:
+            v = v[:, ::-1]
         n = (len(v) - 3) // 2
         xs.append(v[1 : 1 + n : every, 0])
         lows.append(v[1 : 1 + n : every, 1])
         highs.append(v[2 + n : 2 + 2 * n, 1][::-1][::every])
     low, high = np.concatenate(lows), np.concatenate(highs)
-    positions = _positions([float(v) for v in np.concatenate(xs)], x)
+    positions = _positions([float(v) for v in np.concatenate(xs)], y if across else x)
     if positions is None:
         return f"area between category positions ({label})"
     edges = collection.get_edgecolor()
@@ -2391,6 +2415,7 @@ def _area(collection: Any, x: _AxisReading) -> ir.Area | str | None:
         x=positions,
         height=tuple(float(v) for v in high - low),
         bottom=tuple(float(v) for v in low),
+        orient="horizontal" if across else "vertical",
         label=_label(label),
         color=_hex(collection.get_facecolor()[0]),
         **_pattern(collection),

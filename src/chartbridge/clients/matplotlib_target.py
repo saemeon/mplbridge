@@ -155,7 +155,8 @@ class MatplotlibTarget(Target):
                 "step": "post" if mark.interpolate == "step-after" else None,
             }
         )
-        ax.fill_between(list(mark.x), bottom, top, **kwargs)
+        fill = ax.fill_betweenx if mark.orient == "horizontal" else ax.fill_between
+        fill(list(mark.x), bottom, top, **kwargs)
         return self
 
     def point(self, mark: ir.Point) -> Self:

@@ -5,7 +5,7 @@ import pytest
 from conftest import small_figure
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
+from matplotlib.patches import Patch, Rectangle
 
 from chartbridge import ir
 from chartbridge.clients.matplotlib_target import MatplotlibTarget
@@ -203,3 +203,14 @@ def test_legend_on_a_twin(round_trip):
     (legend,) = chart.legends
     assert [e.label for e in legend.entries] == ["volume"]
     assert round_trip(fig) == []
+
+
+def test_handles_name_series_without_a_drawn_legend():
+    _fig, ax = small_figure()
+    ax.plot([0, 1, 2], [0, 1, 2], color="blue")
+    ax.plot([], [], color="blue", label="a")  # only a legend entry
+    ax.add_patch(Rectangle((0, 0), 0, 0, color="red", label="b"))  # no series has it
+    chart = read_axes(ax)
+    (line,) = chart.marks
+    assert line.label == "a"
+    assert chart.legends == ()  # no legend is drawn
