@@ -1,5 +1,6 @@
 """The JSON form of chartir: golden fixtures and the version check."""
 
+import dataclasses
 import datetime
 import json
 import math
@@ -43,12 +44,12 @@ def line_figure(legend=False):
 
 
 def test_reader_gives_the_golden_fixture():
-    expected = json.loads((GOLDEN / "line-0.3.chartir.json").read_text())
+    expected = json.loads((GOLDEN / "line-0.4.chartir.json").read_text())
     assert ir.to_dict(read_figure(line_figure(legend=True))) == expected
 
 
 def test_golden_legend():
-    figure = ir.from_json((GOLDEN / "line-0.3.chartir.json").read_text())
+    figure = ir.from_json((GOLDEN / "line-0.4.chartir.json").read_text())
     (legend,) = figure.charts[0].legends
     assert legend.entries == (
         ir.LegendEntry("prices", "line", "#ff000080", "dashed", "circle"),
@@ -70,7 +71,7 @@ def test_version_02_reads_with_its_legend():
 
 
 def test_golden_fixture_reads_back():
-    text = (GOLDEN / "line-0.3.chartir.json").read_text()
+    text = (GOLDEN / "line-0.4.chartir.json").read_text()
     figure = ir.from_json(text)
     (chart,) = figure.charts
     (line,) = chart.marks
@@ -111,3 +112,28 @@ def test_other_major_version_is_refused():
 def test_json_text_is_standard():
     text = ir.to_json(read_figure(line_figure()))
     assert "NaN" not in text  # JavaScript's JSON.parse refuses NaN
+
+
+def test_version_03_reads_as_04_without_change():
+    old = ir.from_json((GOLDEN / "line-0.3.chartir.json").read_text())
+    new = ir.from_json((GOLDEN / "line-0.4.chartir.json").read_text())
+    assert old.version == "0.3"
+    assert dataclasses.replace(old, version="0.4") == new
+
+
+def test_golden_group_attrs():
+    chart = ir.from_json((GOLDEN / "group-0.4.chartir.json").read_text())
+    histogram, waterfall = chart.marks
+    assert histogram.kind == "histogram"
+    assert histogram.attrs == {"bins": (0.0, 1.0, 2.0), "counts": ((3, 1),)}
+    assert waterfall.attrs == {"steps": ("start", "change", "end"), "total": 4.5}
+    assert waterfall.marks == ()
+    assert ir.from_json(ir.to_json(chart)) == chart
+
+
+def test_group_attrs_keep_lists_as_tuples_and_default_to_empty():
+    group = ir.Group("mylib.waterfall", (), attrs={"steps": [1, [2, 3]]})
+    assert group.attrs == {"steps": (1, (2, 3))}
+    assert ir.Group("stack", ()).attrs == {}
+    assert ir.to_dict(group)["attrs"] == {"steps": [1, [2, 3]]}
+    assert ir.from_dict(ir.to_dict(group)) == group

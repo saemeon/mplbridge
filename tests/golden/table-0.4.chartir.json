@@ -1,0 +1,527 @@
+{
+  "node": "Figure",
+  "charts": [],
+  "size": [
+    4.0,
+    3.0
+  ],
+  "meta": {
+    "lang": "en"
+  },
+  "legends": [],
+  "tables": [
+    {
+      "node": "Table",
+      "colspecs": [
+        {
+          "node": "ColSpec",
+          "align": "left",
+          "width": 0.5,
+          "key": null,
+          "start": null,
+          "kind": null,
+          "time_unit": null,
+          "spacer": false
+        },
+        {
+          "node": "ColSpec",
+          "align": "right",
+          "width": 0.25,
+          "key": {
+            "date": "2024-01-01T00:00:00"
+          },
+          "start": {
+            "date": "2024-01-01T00:00:00"
+          },
+          "kind": "date",
+          "time_unit": "quarter",
+          "spacer": false
+        },
+        {
+          "node": "ColSpec",
+          "align": "right",
+          "width": 0.25,
+          "key": {
+            "date": "2024-04-01T00:00:00"
+          },
+          "start": {
+            "date": "2024-04-01T00:00:00"
+          },
+          "kind": "date",
+          "time_unit": "quarter",
+          "spacer": false
+        }
+      ],
+      "head": [
+        {
+          "node": "Row",
+          "cells": [
+            {
+              "node": "Cell",
+              "text": "",
+              "value": null,
+              "format": null,
+              "content": [],
+              "rowspan": 1,
+              "colspan": 1,
+              "style": {
+                "node": "CellStyle",
+                "background": null,
+                "color": null,
+                "bold": false,
+                "italic": false,
+                "fontsize": null,
+                "fontfamily": null,
+                "align": null,
+                "baseline": null,
+                "indent": 0.0,
+                "edges": null
+              },
+              "notes": []
+            },
+            {
+              "node": "Cell",
+              "text": "2024",
+              "value": 2024,
+              "format": null,
+              "content": [],
+              "rowspan": 1,
+              "colspan": 2,
+              "style": {
+                "node": "CellStyle",
+                "background": null,
+                "color": null,
+                "bold": true,
+                "italic": false,
+                "fontsize": null,
+                "fontfamily": null,
+                "align": "center",
+                "baseline": null,
+                "indent": 0.0,
+                "edges": {
+                  "node": "Edges",
+                  "top": null,
+                  "bottom": {
+                    "node": "Border",
+                    "width": 0.5,
+                    "color": "#000000ff"
+                  },
+                  "left": null,
+                  "right": null
+                }
+              },
+              "notes": []
+            }
+          ],
+          "key": null,
+          "level": 0,
+          "spacer": false,
+          "height": null
+        },
+        {
+          "node": "Row",
+          "cells": [
+            {
+              "node": "Cell",
+              "text": "",
+              "value": null,
+              "format": null,
+              "content": [],
+              "rowspan": 1,
+              "colspan": 1,
+              "style": {
+                "node": "CellStyle",
+                "background": null,
+                "color": null,
+                "bold": false,
+                "italic": false,
+                "fontsize": null,
+                "fontfamily": null,
+                "align": null,
+                "baseline": null,
+                "indent": 0.0,
+                "edges": null
+              },
+              "notes": []
+            },
+            {
+              "node": "Cell",
+              "text": "Q1",
+              "value": null,
+              "format": null,
+              "content": [],
+              "rowspan": 1,
+              "colspan": 1,
+              "style": {
+                "node": "CellStyle",
+                "background": null,
+                "color": null,
+                "bold": false,
+                "italic": false,
+                "fontsize": null,
+                "fontfamily": null,
+                "align": null,
+                "baseline": null,
+                "indent": 0.0,
+                "edges": null
+              },
+              "notes": []
+            },
+            {
+              "node": "Cell",
+              "text": "Q2",
+              "value": null,
+              "format": null,
+              "content": [],
+              "rowspan": 1,
+              "colspan": 1,
+              "style": {
+                "node": "CellStyle",
+                "background": null,
+                "color": null,
+                "bold": false,
+                "italic": false,
+                "fontsize": null,
+                "fontfamily": null,
+                "align": null,
+                "baseline": null,
+                "indent": 0.0,
+                "edges": null
+              },
+              "notes": []
+            }
+          ],
+          "key": null,
+          "level": 0,
+          "spacer": false,
+          "height": null
+        }
+      ],
+      "bodies": [
+        {
+          "node": "Body",
+          "rows": [
+            {
+              "node": "Row",
+              "cells": [
+                {
+                  "node": "Cell",
+                  "text": "CO2",
+                  "value": null,
+                  "format": null,
+                  "content": [
+                    {
+                      "node": "Inline",
+                      "text": "CO",
+                      "strong": false,
+                      "emph": false,
+                      "script": null
+                    },
+                    {
+                      "node": "Inline",
+                      "text": "2",
+                      "strong": false,
+                      "emph": false,
+                      "script": "subscript"
+                    }
+                  ],
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "style": {
+                    "node": "CellStyle",
+                    "background": null,
+                    "color": null,
+                    "bold": false,
+                    "italic": false,
+                    "fontsize": null,
+                    "fontfamily": null,
+                    "align": null,
+                    "baseline": null,
+                    "indent": 0.0,
+                    "edges": null
+                  },
+                  "notes": []
+                },
+                {
+                  "node": "Cell",
+                  "text": "1.2",
+                  "value": 1.25,
+                  "format": "{x:.1f}",
+                  "content": [],
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "style": {
+                    "node": "CellStyle",
+                    "background": null,
+                    "color": null,
+                    "bold": false,
+                    "italic": false,
+                    "fontsize": null,
+                    "fontfamily": null,
+                    "align": null,
+                    "baseline": null,
+                    "indent": 0.0,
+                    "edges": null
+                  },
+                  "notes": []
+                },
+                {
+                  "node": "Cell",
+                  "text": "2.50",
+                  "value": 2.5,
+                  "format": "{x:.2f}",
+                  "content": [],
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "style": {
+                    "node": "CellStyle",
+                    "background": "#ffeeccff",
+                    "color": null,
+                    "bold": true,
+                    "italic": false,
+                    "fontsize": null,
+                    "fontfamily": null,
+                    "align": null,
+                    "baseline": null,
+                    "indent": 0.0,
+                    "edges": null
+                  },
+                  "notes": [
+                    "1"
+                  ]
+                }
+              ],
+              "key": "CO2",
+              "level": 0,
+              "spacer": false,
+              "height": null
+            },
+            {
+              "node": "Row",
+              "cells": [
+                {
+                  "node": "Cell",
+                  "text": "Food",
+                  "value": null,
+                  "format": null,
+                  "content": [],
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "style": {
+                    "node": "CellStyle",
+                    "background": null,
+                    "color": null,
+                    "bold": false,
+                    "italic": false,
+                    "fontsize": null,
+                    "fontfamily": null,
+                    "align": null,
+                    "baseline": null,
+                    "indent": 1.0,
+                    "edges": null
+                  },
+                  "notes": []
+                },
+                {
+                  "node": "Cell",
+                  "text": "0.5",
+                  "value": 0.5,
+                  "format": "{x:.1f}",
+                  "content": [],
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "style": {
+                    "node": "CellStyle",
+                    "background": null,
+                    "color": null,
+                    "bold": false,
+                    "italic": false,
+                    "fontsize": null,
+                    "fontfamily": null,
+                    "align": null,
+                    "baseline": null,
+                    "indent": 0.0,
+                    "edges": null
+                  },
+                  "notes": []
+                },
+                {
+                  "node": "Cell",
+                  "text": "–",
+                  "value": null,
+                  "format": null,
+                  "content": [],
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "style": {
+                    "node": "CellStyle",
+                    "background": null,
+                    "color": null,
+                    "bold": false,
+                    "italic": false,
+                    "fontsize": null,
+                    "fontfamily": null,
+                    "align": null,
+                    "baseline": null,
+                    "indent": 0.0,
+                    "edges": null
+                  },
+                  "notes": []
+                }
+              ],
+              "key": [
+                "CO2",
+                "Food"
+              ],
+              "level": 1,
+              "spacer": false,
+              "height": 14.0
+            },
+            {
+              "node": "Row",
+              "cells": [
+                {
+                  "node": "Cell",
+                  "text": "",
+                  "value": null,
+                  "format": null,
+                  "content": [],
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "style": {
+                    "node": "CellStyle",
+                    "background": null,
+                    "color": null,
+                    "bold": false,
+                    "italic": false,
+                    "fontsize": null,
+                    "fontfamily": null,
+                    "align": null,
+                    "baseline": null,
+                    "indent": 0.0,
+                    "edges": null
+                  },
+                  "notes": []
+                },
+                {
+                  "node": "Cell",
+                  "text": "",
+                  "value": null,
+                  "format": null,
+                  "content": [],
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "style": {
+                    "node": "CellStyle",
+                    "background": null,
+                    "color": null,
+                    "bold": false,
+                    "italic": false,
+                    "fontsize": null,
+                    "fontfamily": null,
+                    "align": null,
+                    "baseline": null,
+                    "indent": 0.0,
+                    "edges": null
+                  },
+                  "notes": []
+                },
+                {
+                  "node": "Cell",
+                  "text": "",
+                  "value": null,
+                  "format": null,
+                  "content": [],
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "style": {
+                    "node": "CellStyle",
+                    "background": null,
+                    "color": null,
+                    "bold": false,
+                    "italic": false,
+                    "fontsize": null,
+                    "fontfamily": null,
+                    "align": null,
+                    "baseline": null,
+                    "indent": 0.0,
+                    "edges": null
+                  },
+                  "notes": []
+                }
+              ],
+              "key": null,
+              "level": 0,
+              "spacer": true,
+              "height": null
+            }
+          ],
+          "head": [
+            {
+              "node": "Row",
+              "cells": [
+                {
+                  "node": "Cell",
+                  "text": "Emissions",
+                  "value": null,
+                  "format": null,
+                  "content": [],
+                  "rowspan": 1,
+                  "colspan": 3,
+                  "style": {
+                    "node": "CellStyle",
+                    "background": null,
+                    "color": null,
+                    "bold": false,
+                    "italic": true,
+                    "fontsize": null,
+                    "fontfamily": null,
+                    "align": null,
+                    "baseline": null,
+                    "indent": 0.0,
+                    "edges": null
+                  },
+                  "notes": []
+                }
+              ],
+              "key": "Emissions",
+              "level": 0,
+              "spacer": false,
+              "height": null
+            }
+          ]
+        }
+      ],
+      "foot": [],
+      "row_head_columns": 1,
+      "caption": [],
+      "notes": [
+        {
+          "node": "Note",
+          "mark": "1",
+          "content": [
+            {
+              "node": "Inline",
+              "text": "Provisional.",
+              "strong": false,
+              "emph": false,
+              "script": null
+            }
+          ]
+        }
+      ],
+      "key": "emissions",
+      "bbox": [
+        0.1,
+        0.1,
+        0.8,
+        0.5
+      ],
+      "unread": [
+        "CellEllipse"
+      ]
+    }
+  ],
+  "unread": [],
+  "version": "0.4"
+}

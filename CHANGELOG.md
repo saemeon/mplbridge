@@ -10,6 +10,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `RestChartClient`. It had one user, and that user keeps its own service calls. A client of a chart service subclasses `ChartClient` and implements its own service calls (owner's decision, 2026-12-18).
 
 ### Changed
+- chartir 0.4, additive: `Group.attrs`, the data behind a group as JSON values (as Pandoc's Div attributes), e.g. a histogram's "bins" and "counts" or a library's waterfall "steps" and "total". The `Group` docstring lists the core kinds and their attrs (stack, dodge, with_errors, stem, pie, histogram, facets); a library's own kind stays namespaced. A 0.3 file reads without change.
 - The package is renamed from chartbridge to mplbridge: `import mplbridge`. matplotlib is the only reader. The format keeps its name, chartir (owner's decision, 2026-12-18).
 - Unread notes name the artist first (its type, and its label if it has one), then say what is missing or what the reader reads instead, e.g. "Polygon 'shape': only rectangles, wedges, stairs and straight arrows are read of patches". Clients show these notes to users (owner's decision, 2026-12-18).
 - chartir 0.3: legends as nodes (owner's approval, 2026-12-18). `Chart.legends` and `Figure.legends` hold `Legend` nodes (entries, title, Vega-Lite `orient`, top-left corner, columns, frame, or a colour bar's `Scale`); `LegendEntry` has label, symbol, colour, dash, shape and group. They replace `Chart.legend` and `Chart.legend_order`; a 0.2 file still reads. `Target.legend(legend)` is called once per legend.

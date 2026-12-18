@@ -6,6 +6,7 @@ import dataclasses
 import datetime
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal, Union
 
@@ -56,7 +57,7 @@ __all__ = [
 ]
 
 #: Version of the chartir format.
-VERSION = "0.3"
+VERSION = "0.4"
 
 #: Unit kind of an axis: what its values are.
 UnitKind = Literal["number", "date", "category"]
@@ -808,26 +809,47 @@ class Heatmap:
 class Group:
     """Marks that belong together, e.g. a stack of bars.
 
+    A client that does not know the kind draws the parts. The core kinds and
+    their `attrs`:
+
+    - "stack": bars or areas on each other. No attrs.
+    - "dodge": bars side by side. Every part has the shared positions as `x`;
+      a client sets the parts one bar width apart, in their order, centred on
+      `x`, as Vega-Lite's `xOffset`. Drawn alone, they overlap. No attrs.
+    - "with_errors": a mark and its `ErrorBar`. No attrs.
+    - "stem": the `Point` heads, a `Rule` per stem, and the base `Rule` if
+      drawn. No attrs.
+    - "pie": `Arc` slices with one centre, in drawing order. No attrs.
+    - "histogram": a `Bar` per data set, one bar per bin. attrs "bins" (the
+      bin edges, one more than the bars) and "counts" (a tuple of counts per
+      data set, before any density scaling). Not read yet.
+    - "facets": small multiples that a library draws on one Axes, a `Group`
+      per panel. attrs "by" (what the panels split by) and "values" (the
+      value of each panel, in the order of the parts). Panels on separate
+      Axes are charts with a `Chart.grid_position` instead. Not read yet.
+
+    A library's own kind is namespaced, such as "mylib.waterfall", and its
+    library documents its attrs, e.g. {"steps": ..., "total": ...}.
+
     Parameters
     ----------
     kind : str
-        What the group is:
-
-        - "stack": bars or areas on each other;
-        - "dodge": bars side by side. Every part has the shared positions as
-          `x`; a client sets the parts one bar width apart, in their order,
-          centred on `x`, as Vega-Lite's `xOffset`. Drawn alone, they overlap;
-        - "with_errors": a mark and its `ErrorBar`;
-        - "stem": the `Point` heads, a `Rule` per stem, and the base `Rule` if
-          drawn;
-        - "pie": `Arc` slices with one centre, in drawing order;
-        - a library's own name, such as "mylib.waterfall".
+        What the group is: a core kind, or "library.kind".
     marks : tuple of Mark
         The parts, each a complete mark that a client can draw alone.
+    attrs : mapping
+        The data behind the group that its parts do not show, as Pandoc's Div
+        attributes: str keys and JSON values (numbers, str, bool, None, tuples
+        and mappings of these). Lists become tuples.
     """
 
     kind: str
     marks: tuple[Mark, ...]
+    attrs: Mapping[str, Any] = field(default_factory=dict, hash=False)
+
+    def __post_init__(self) -> None:
+        """Keep the attrs with their lists as tuples."""
+        object.__setattr__(self, "attrs", _frozen(dict(self.attrs)))
 
 
 @dataclass(frozen=True)
@@ -1451,6 +1473,15 @@ def _chart_02(chart: dict[str, Any]) -> dict[str, Any]:
         entries.append(entry)
     chart["legends"] = [{"node": "Legend", "entries": entries}]
     return chart
+
+
+def _frozen(value: Any) -> Any:
+    """Return a JSON value with lists as tuples, so it compares after a round trip."""
+    if isinstance(value, (list, tuple)):
+        return tuple(_frozen(item) for item in value)
+    if isinstance(value, dict):
+        return {str(key): _frozen(item) for key, item in value.items()}
+    return value
 
 
 def _element(annotation: str) -> str:

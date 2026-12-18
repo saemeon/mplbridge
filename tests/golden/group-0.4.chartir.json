@@ -1,0 +1,29 @@
+{
+  "node": "Chart",
+  "axes": [
+    {"node": "Axis", "id": "x"},
+    {"node": "Axis", "id": "y", "orient": "left"}
+  ],
+  "marks": [
+    {
+      "node": "Group",
+      "kind": "histogram",
+      "marks": [
+        {
+          "node": "Bar",
+          "x": [0.5, 1.5],
+          "height": [3.0, 1.0],
+          "bottom": [0.0, 0.0],
+          "width": 1.0
+        }
+      ],
+      "attrs": {"bins": [0.0, 1.0, 2.0], "counts": [[3, 1]]}
+    },
+    {
+      "node": "Group",
+      "kind": "mylib.waterfall",
+      "marks": [],
+      "attrs": {"steps": ["start", "change", "end"], "total": 4.5}
+    }
+  ]
+}
