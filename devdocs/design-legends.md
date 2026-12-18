@@ -35,6 +35,7 @@ class LegendEntry:
     color: str  # "#rrggbbaa"
     dash: Dash | None = None  # for "line" and "rule"
     shape: str | None = None  # for "point", and for a line with markers
+    group: str | None = None  # title of the entry's group; None if ungrouped
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,7 @@ class Legend:
 - `Chart.legend` and `Chart.legend_order` go. `Chart.legends: tuple[Legend, ...]` takes their place: one per matplotlib legend on the Axes or on its twins, in drawing order.
 - `Figure.legends: tuple[Legend, ...]` holds figure legends. They leave `Figure.unread`.
 - An entry names the marks with the same `label`, as a Plotly trace's `name` and Vega-Lite's legend do. The entries are the legend as drawn, in its order; the symbol, colour, dash and shape come from the handle.
+- Groups (owner's request): an entry may belong to a group, named by its title, as Plotly's `legendgroup` and `legendgrouptitle`. Groups show in the order of their first entry. seaborn draws a grouped legend for `hue` plus `style`: each subtitle is a handle with no artist behind it and no symbol, and the reader turns it into the group title of the entries below it, not into an entry.
 - `orient` uses Vega-Lite's names: "top-right", "top-left", "bottom-right", "bottom-left", "top", "bottom", "left", "right", and "none" for a legend placed by coordinates (`bbox_to_anchor` outside the plot). matplotlib's "best" becomes the place matplotlib chose at the last draw.
 
 ### 2.2 Names and classes from the legend
@@ -56,7 +58,17 @@ class Legend:
 The reader matches legend entries to marks after it reads the marks:
 
 1. A mark with the entry's label: nothing to do.
-2. Else, unlabelled series marks of the entry's colour (and symbol kind) get the entry's label. This names seaborn's lines and bars.
+2. Else, unlabelled series marks of the entry's colour and of a kind its symbol can name get the entry's label. This names seaborn's lines, bars and boxes.
+
+   | symbol | names |
+   |---|---|
+   | "line" | Line (not the unlabelled band of the same colour) |
+   | "point" | Point, and Line with markers and no line |
+   | "bar", "rect" | Bar, Area, Box |
+   | "area" | Area |
+   | "rule" | Rule |
+
+   The first match per mark kind takes the name. When several unlabelled marks of the colour match, all take it, with an unread note.
 3. Else, one Point mark whose point colours include the entry's colour gets `Point.classes`: per point, the label of the entry of its colour. This keeps seaborn's scatter classes.
 
 ```python
@@ -74,6 +86,7 @@ Point.scale: Scale | None = None  # how values map to colours, as Heatmap.scale
 
 - `scatter(c=values, cmap=...)` keeps the values and the scale, not only the resolved colours (`Point.colors` stays, so a client without scales still draws).
 - A colourbar becomes a `Legend` with `scale` and no entries, on the chart of its mappable. The colourbar's own Axes is not read as a chart.
+- Classes from a colourbar use the `Scale` that heatmaps use: a `BoundaryNorm` or a `ListedColormap` gives type "threshold", the class edges as `domain`, the class colours as `range`, and the class names ("0 to 5") as `names`. A continuous colourmap gives type "linear". So `Point.scale` carries classes exactly as `Heatmap.scale` does.
 
 ### 2.4 Protocol
 
@@ -90,6 +103,10 @@ Removing `Chart.legend` and `Chart.legend_order` is a breaking change: chartir 0
 - **Entries that point to marks by index or key.** Indices break when a filter removes a mark; most marks have no key. A label match is what Plotly and Vega-Lite do.
 - **Classes as separate Point marks per class.** It would draw the same, but loses the one-collection drawing order and changes what the reader returns for plain matplotlib.
 - **A single `Chart.legend`.** matplotlib draws a legend per Axes, so a twin axes chart can show two. A tuple is lossless; a client that shows one legend merges them.
+
+## 3a. Review by the in-house port
+
+The port session checked this design against its 5 seaborn failures and the old legend fields. It asked for the symbol table in 2.2 (a rectangle handle names Box marks; a line handle does not name the band) and for classes on `Point.scale`; both are in. It agrees with the orient names and one 0.3.
 
 ## 4. Questions for the owner
 
