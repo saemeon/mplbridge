@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import datetime
+import itertools
 from typing import Any
 
 import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.axis import Axis as MplAxis
 from matplotlib.category import StrCategoryConverter
-from matplotlib.colors import to_hex
+from matplotlib.collections import FillBetweenPolyCollection
+from matplotlib.colors import to_hex, to_rgba
 from matplotlib.container import BarContainer
 from matplotlib.figure import Figure as MplFigure
 
@@ -46,7 +48,7 @@ def read_axes(ax: Axes) -> ir.Chart:
     unread: list[str] = []
     in_containers = set()
     for container in ax.containers:
-        in_containers.update(id(artist) for artist in container)
+        in_containers.update(id(artist) for artist in _flat(container))
         if isinstance(container, BarContainer):
             bar = _bar(container, x, y)
             if isinstance(bar, str):
@@ -55,6 +57,17 @@ def read_axes(ax: Axes) -> ir.Chart:
                 marks.append(bar)
         else:
             unread.append(type(container).__name__)
+    for collection in ax.collections:
+        if id(collection) in in_containers:
+            continue
+        if isinstance(collection, FillBetweenPolyCollection):
+            area = _area(collection, x)
+            if isinstance(area, str):
+                unread.append(area)
+            elif area is not None:
+                marks.append(area)
+        else:
+            unread.append(f"{type(collection).__name__} ({collection.get_label()})")
     for line in ax.lines:
         if id(line) in in_containers:
             continue
@@ -73,10 +86,24 @@ def read_axes(ax: Axes) -> ir.Chart:
     return chart
 
 
+def _flat(items: Any) -> list[Any]:
+    """Return the artists of a container, also those in nested tuples."""
+    flat = []
+    for item in items:
+        if isinstance(item, (tuple, list)):
+            flat += _flat(item)
+        elif item is not None:
+            flat.append(item)
+    return flat
+
+
 def relate(marks: list[ir.Mark]) -> list[ir.Mark]:
     """Wrap bar series that stand in relation in a `Group`.
 
-    "stack": the bars at each position stack up from 0, each on the one before;
+    Lines without a label that only trace the top of an area, as pandas'
+    `plot.area` draws them, are dropped. Areas that each start where the one
+    before ends, the first at 0 (as `stackplot` draws them), become a "stack".
+    Bars, "stack": the bars at each position stack up from 0, each on the one before;
     positive and negative bars stack apart, as matplotlib draws them, and the
     order of the series does not matter. "dodge": the series stand side by side,
     one bar width apart, each moved by the same amount at every position. Other
@@ -87,6 +114,7 @@ def relate(marks: list[ir.Mark]) -> list[ir.Mark]:
     marks : list of Mark
         Marks in drawing order.
     """
+    marks = _stack_areas(_without_area_edges(marks))
     bars = [m for m in marks if isinstance(m, ir.Bar)]
     if len(bars) < 2 or len({b.orient for b in bars}) > 1:
         return marks
@@ -99,6 +127,41 @@ def relate(marks: list[ir.Mark]) -> list[ir.Mark]:
     group = ir.Group(kind=kind, marks=tuple(bars))
     first = next(i for i, m in enumerate(marks) if isinstance(m, ir.Bar))
     related: list[ir.Mark] = [m for m in marks if not isinstance(m, ir.Bar)]
+    related.insert(first, group)
+    return related
+
+
+def _without_area_edges(marks: list[ir.Mark]) -> list[ir.Mark]:
+    areas = [m for m in marks if isinstance(m, ir.Area)]
+
+    def edge(line: ir.Mark) -> bool:
+        return (
+            isinstance(line, ir.Line)
+            and line.label is None
+            and any(
+                area.color == line.color
+                and area.x == line.x
+                and np.allclose(
+                    np.add(area.bottom, area.height), line.y, equal_nan=True
+                )
+                for area in areas
+            )
+        )
+
+    return [m for m in marks if not edge(m)]
+
+
+def _stack_areas(marks: list[ir.Mark]) -> list[ir.Mark]:
+    areas = [m for m in marks if isinstance(m, ir.Area)]
+    if len(areas) < 2 or not np.allclose(areas[0].bottom, 0):
+        return marks
+    for below, above in itertools.pairwise(areas):
+        top = np.add(below.bottom, below.height)
+        if above.x != below.x or not np.allclose(above.bottom, top, equal_nan=True):
+            return marks
+    group = ir.Group(kind="stack", marks=tuple(areas))
+    first = next(i for i, m in enumerate(marks) if isinstance(m, ir.Area))
+    related: list[ir.Mark] = [m for m in marks if not isinstance(m, ir.Area)]
     related.insert(first, group)
     return related
 
@@ -241,6 +304,52 @@ def _positions(centres: list[float], axis: ir.Axis) -> tuple[Any, ...] | None:
     if axis.unit == "date":
         return tuple(_dates(centres))
     return tuple(float(c) for c in centres)
+
+
+def _area(collection: Any, x: ir.Axis) -> ir.Area | str | None:
+    """Return the area of a `fill_between`, read from its polygons.
+
+    A polygon of n points is: the first point of edge 2, the n points of edge 1
+    (`y1`), the last point of edge 2, the n points of edge 2 (`y2`) backwards, and
+    the closing point. Gaps (NaN) split the area into several polygons. With
+    `step="post"`, every second point of an edge is a data point.
+    """
+    label = collection.get_label()
+    if collection.t_direction != "x":
+        return f"fill_betweenx ({label})"
+    step = collection._step  # private API: no getter for the step
+    if step not in (None, "post"):
+        return f"fill_between with step={step!r} ({label})"
+    paths = collection.get_paths()
+    if not paths:
+        return None
+    every = 2 if step == "post" else 1
+    xs, lows, highs = [], [], []
+    for path in paths:
+        v = np.asarray(path.vertices)
+        n = (len(v) - 3) // 2
+        xs.append(v[1 : 1 + n : every, 0])
+        lows.append(v[1 : 1 + n : every, 1])
+        highs.append(v[2 + n : 2 + 2 * n, 1][::-1][::every])
+    low, high = np.concatenate(lows), np.concatenate(highs)
+    positions = _positions([float(v) for v in np.concatenate(xs)], x)
+    if positions is None:
+        return f"area between category positions ({label})"
+    face = to_rgba(collection.get_facecolor()[0])
+    edges = collection.get_edgecolor()
+    mark = ir.Area(
+        x=positions,
+        height=tuple(float(v) for v in high - low),
+        bottom=tuple(float(v) for v in low),
+        label=_label(label),
+        color=to_hex(face),
+        alpha=None if face[3] == 1 else float(face[3]),
+        edgecolor=to_hex(edges[0], keep_alpha=True) if len(edges) else None,
+        linewidth=float(collection.get_linewidth()[0]),
+        step=step,
+        zorder=float(collection.get_zorder()),
+    )
+    return mark
 
 
 def _dates(numbers: list[float]) -> list[datetime.datetime]:

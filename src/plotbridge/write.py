@@ -31,8 +31,11 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
     problems: list[str] = []
 
     def attempt(name: str, *args: Any, **kwargs: Any) -> None:
+        method = getattr(target, name, None)
         try:
-            getattr(target, name)(*args, **kwargs)
+            if method is None:
+                raise Unsupported(f"{type(target).__name__} cannot show {name}")
+            method(*args, **kwargs)
         except Unsupported as error:
             if strict:
                 raise ValueError(str(error)) from error
@@ -59,35 +62,44 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
     return problems
 
 
-#: Groups a target may draw as a whole, and the `bar` arguments its parts drop.
+#: Groups a target may draw as a whole, and the arguments their parts drop.
 GROUPS = {"stack": ("bottom",), "dodge": ()}
+#: Mark class -> target method and the fields passed as positional data.
+CALLS: dict[type, tuple[str, tuple[str, ...]]] = {
+    ir.Line: ("line", ("x", "y")),
+    ir.Bar: ("bar", ("x", "height")),
+    ir.Area: ("area", ("x", "height")),
+}
 
 
 def _write_mark(mark: ir.Mark, target: Target, attempt: Any) -> None:
-    if isinstance(mark, ir.Line):
-        attempt("line", mark.x, mark.y, **_style(mark, ("x", "y")))
-    elif isinstance(mark, ir.Bar):
-        attempt("bar", mark.x, mark.height, **_style(mark, ("x", "height")))
-    elif isinstance(mark, ir.Group):
-        bars = [m for m in mark.marks if isinstance(m, ir.Bar)]
-        if mark.kind in GROUPS and len(bars) == len(mark.marks):
-            calls = [_bar_call(bar, GROUPS[mark.kind]) for bar in bars]
+    if isinstance(mark, ir.Group):
+        if mark.kind in GROUPS and all(type(m) in CALLS for m in mark.marks):
+            parts = [_call(m, GROUPS[mark.kind]) for m in mark.marks]
             try:
-                getattr(target, mark.kind)(calls)
+                getattr(target, mark.kind)(parts)
                 return
             except Unsupported:
                 pass  # the target draws the parts instead
         for part in mark.marks:
             _write_mark(part, target, attempt)
+        return
+    if type(mark) not in CALLS:
+        attempt(type(mark).__name__.lower())
+        return
+    method, data = CALLS[type(mark)]
+    attempt(method, *(getattr(mark, f) for f in data), **_style(mark, data))
 
 
 def _style(mark: Any, data: tuple[str, ...]) -> dict[str, Any]:
     return {k: v for k, v in dataclasses.asdict(mark).items() if k not in data}
 
 
-def _bar_call(bar: ir.Bar, drop: tuple[str, ...]) -> dict[str, Any]:
-    call = {"x": bar.x, "height": bar.height, **_style(bar, ("x", "height", *drop))}
-    return call
+def _call(mark: ir.Mark, drop: tuple[str, ...]) -> tuple[str, dict[str, Any]]:
+    method, _data = CALLS[type(mark)]
+    fields = dataclasses.asdict(mark)
+    call = {k: v for k, v in fields.items() if k not in drop}
+    return method, call
 
 
 def _limits(axis: ir.Axis) -> tuple[Any, Any]:

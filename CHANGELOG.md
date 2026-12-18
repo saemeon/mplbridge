@@ -12,6 +12,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `write(chart, target)` with one problems channel (`plotbridge.write`).
 - `Target`, `ChartClient` and `RestChartClient` base classes, and `merge` (`plotbridge.client`).
 - Horizontal bars, bars side by side as `Group("dodge")`, and stacks with negative parts in any series order; `Target.dodge`.
+- `Area` mark from `fill_between` (also `step="post"`), `stackplot` as `Group("stack")`, and pandas' area edge lines dropped; `Target.area`. `Target.stack` and `Target.dodge` take (method, arguments) pairs.
 - `MatplotlibTarget` (round trip) and `PlotlyChart` clients (`plotbridge.clients`).
 
 ### Changed

@@ -10,3 +10,4 @@ Gotchas, quirks and "deliberate, not a bug". Curated: rewrite entries as things 
 ## Private matplotlib APIs
 - `read._axis` reads category names from `UnitData._mapping` (no public getter). `tests/test_spike.py::test_guard_category_mapping_is_private_api` fails if it changes.
 - `read._converter` uses `Axis.get_converter()` (matplotlib >= 3.10) and falls back to `Axis.converter`. A date axis is detected by the converter's module (`matplotlib.dates`), because the default date converter class is private.
+- `read._area` reads `FillBetweenPolyCollection._step` (no getter) and the data from the polygons, because the collection has no data getter. Guard: `tests/test_areas.py::test_guard_fill_between_step_is_private_api`.

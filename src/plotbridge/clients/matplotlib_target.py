@@ -50,6 +50,17 @@ class MatplotlibTarget(Target):
             self.ax.bar(list(x), list(height), **kwargs)
         return self
 
+    def area(self, x: Any, height: Any, **style: Any) -> Self:
+        """Fill an area with `Axes.fill_between`; see `Target.area`."""
+        kwargs = _without_none(style)
+        bottom = list(kwargs.pop("bottom"))
+        top = [b + h for b, h in zip(bottom, height, strict=True)]
+        kwargs["facecolor"] = kwargs.pop("color")
+        if "edgecolor" not in kwargs:
+            kwargs["edgecolor"] = "none"
+        self.ax.fill_between(list(x), bottom, top, **kwargs)
+        return self
+
     def set_title(self, title: str) -> Self:
         """Set the title; see `Target.set_title`."""
         self.ax.set_title(title)

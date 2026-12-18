@@ -24,7 +24,7 @@ The design: `devdocs/architecture.md`. Decisions: `devdocs/log.md`.
 done when: the in-house library's export tests pass with its crawl replaced by plotbridge's reader (through a shim to its old records), run in that library (owner)
 Each step: reader + plotir node + `MatplotlibTarget` (pixel round trip) + `PlotlyChart` (expected traces) + tests.
 - [x] bars: horizontal, side by side (`Group("dodge")`), stacks with negative parts
-- [ ] areas: `fill_between`, `stackplot` (stack of areas)
+- [x] areas: `fill_between`, `stackplot` (stack of areas)
 - [ ] scatter and bubbles
 - [ ] error bars, also on bars
 - [ ] annotations: `axhline`/`axvline` (rule), `axhspan`/`axvspan` (rect), `text`, `annotate` arrows

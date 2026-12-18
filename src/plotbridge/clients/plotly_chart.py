@@ -80,27 +80,67 @@ class PlotlyChart(ChartClient):
         self._add(trace, style.get("label"))
         return self
 
-    def stack(self, bars: list[dict[str, Any]]) -> Self:
-        """Add bar traces that Plotly stacks (`barmode="relative"`)."""
-        for call in bars:
-            self.bar(**call)
-        self._layout["barmode"] = "relative"
+    def area(self, x: Any, height: Any, **style: Any) -> Self:
+        """Add a filled scatter trace; a bottom edge not at 0 gets its own trace."""
+        bottom = list(style.get("bottom", [0.0] * len(height)))
+        top = [b + h for b, h in zip(bottom, height, strict=True)]
+        trace = self._area_trace(x, top, style)
+        if any(b != 0 for b in bottom):
+            edge = {"type": "scatter", "mode": "lines", "x": _values(x), "y": bottom}
+            edge.update(line={"width": 0}, showlegend=False, hoverinfo="skip")
+            self._traces.append(edge)
+            trace["fill"] = "tonexty"
+        else:
+            trace["fill"] = "tozeroy"
+        self._add(trace, style.get("label"))
         return self
 
-    def dodge(self, bars: list[dict[str, Any]]) -> Self:
+    def stack(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
+        """Add bars that Plotly stacks (`barmode="relative"`), or stacked areas."""
+        methods = {method for method, _ in parts}
+        if methods == {"bar"}:
+            for _, call in parts:
+                self.bar(**call)
+            self._layout["barmode"] = "relative"
+        elif methods == {"area"}:
+            group = f"stack{len(self._traces)}"
+            for _, call in parts:
+                trace = self._area_trace(call["x"], list(call["height"]), call)
+                trace["stackgroup"] = group
+                self._add(trace, call.get("label"))
+        else:
+            raise Unsupported("PlotlyChart cannot stack bars with areas")
+        return self
+
+    def _area_trace(
+        self, x: Any, y: list[float], style: dict[str, Any]
+    ) -> dict[str, Any]:
+        trace: dict[str, Any] = {
+            "type": "scatter",
+            "mode": "lines",
+            "x": _values(x),
+            "y": y,
+            "line": {
+                "width": 0,
+                "shape": "hv" if style.get("step") == "post" else "linear",
+            },
+            "fillcolor": _rgba(style.get("color", "#000000"), style.get("alpha")),
+        }
+        return trace
+
+    def dodge(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
         """Add bar traces that Plotly sets side by side (`barmode="group"`).
 
         Each trace gets the middle of its group as x, so Plotly places the bars.
         """
+        calls = [call for _, call in parts]
         try:
-            middle = [
-                sum(xs) / len(xs) for xs in zip(*(c["x"] for c in bars), strict=True)
-            ]
+            xs = zip(*(c["x"] for c in calls), strict=True)
+            middle = [sum(x) / len(x) for x in xs]
         except TypeError as error:  # names or dates have no middle
-            raise Unsupported(
-                "PlotlyChart cannot dodge bars without numeric x"
-            ) from error
-        for call in bars:
+            msg = "PlotlyChart cannot dodge bars without numeric x"
+            raise Unsupported(msg) from error
+        for call in calls:
             self.bar(**{**call, "x": middle})
         self._layout["barmode"] = "group"
         return self
@@ -157,6 +197,11 @@ class PlotlyChart(ChartClient):
 
     def _data(self) -> None:
         return None
+
+
+def _rgba(color: str, alpha: float | None) -> str:
+    red, green, blue = (int(color[i : i + 2], 16) for i in (1, 3, 5))
+    return f"rgba({red}, {green}, {blue}, {1.0 if alpha is None else alpha:g})"
 
 
 def _values(values: Any) -> list[Any]:

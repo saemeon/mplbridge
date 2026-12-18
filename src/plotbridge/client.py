@@ -61,24 +61,40 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot show bars")
 
-    def stack(self, bars: list[dict[str, Any]]) -> Self:
-        """Add bar series stacked on each other.
+    def area(self, x: Any, height: Any, **style: Any) -> Self:
+        """Add a filled area of the given heights above `bottom`.
 
         Parameters
         ----------
-        bars : list of dict
-            One `bar` call per series, as keyword arguments without `bottom`.
+        x : sequence
+            Positions in data units.
+        height : sequence of float
+            Height above the bottom edge.
+        **style
+            bottom, label, color, alpha, edgecolor, linewidth, step, zorder, as
+            in `ir.Area`.
         """
-        raise Unsupported(f"{type(self).__name__} cannot stack bars")
+        raise Unsupported(f"{type(self).__name__} cannot show an area")
 
-    def dodge(self, bars: list[dict[str, Any]]) -> Self:
+    def stack(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
+        """Add series stacked on each other.
+
+        Parameters
+        ----------
+        parts : list of (str, dict)
+            Per series, the method ("bar" or "area") and its keyword arguments
+            without `bottom`, from the lowest series up.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot stack series")
+
+    def dodge(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
         """Add bar series that stand side by side.
 
         Parameters
         ----------
-        bars : list of dict
-            One `bar` call per series, as keyword arguments; `x` holds each
-            bar's own position.
+        parts : list of (str, dict)
+            Per series, the method ("bar") and its keyword arguments; `x` holds
+            each bar's own position.
         """
         raise Unsupported(f"{type(self).__name__} cannot dodge bars")
 

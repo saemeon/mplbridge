@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, Union
 
-__all__ = ["VERSION", "Axis", "Bar", "Chart", "Figure", "Group", "Line", "Mark"]
+__all__ = ["VERSION", "Area", "Axis", "Bar", "Chart", "Figure", "Group", "Line", "Mark"]
 
 #: Version of the plotir format.
 VERSION = "0.1"
@@ -116,14 +116,55 @@ class Bar:
 
 
 @dataclass(frozen=True)
+class Area:
+    """A filled area between two edges.
+
+    Parameters
+    ----------
+    x : tuple
+        Positions in data units.
+    height : tuple of float
+        Height of the area above `bottom` at each position (negative where the
+        top edge runs below the bottom edge).
+    bottom : tuple of float
+        The bottom edge.
+    label : str, optional
+        Legend text. None if the area is not in the legend.
+    color : str
+        Fill colour as hex, "#rrggbb".
+    alpha : float, optional
+        Opacity of the fill, from 0 to 1. None for opaque.
+    edgecolor : str, optional
+        Edge colour as hex with alpha, None for no edge.
+    linewidth : float
+        Edge width in points.
+    step : {"post"}, optional
+        "post": each value holds until the next position. None: straight lines.
+    zorder : float
+        Drawing order; higher is drawn on top.
+    """
+
+    x: tuple[Any, ...]
+    height: tuple[float, ...]
+    bottom: tuple[float, ...]
+    label: str | None = None
+    color: str = "#000000"
+    alpha: float | None = None
+    edgecolor: str | None = None
+    linewidth: float = 1.0
+    step: Literal["post"] | None = None
+    zorder: float = 1.0
+
+
+@dataclass(frozen=True)
 class Group:
     """Marks that belong together, e.g. a stack of bars.
 
     Parameters
     ----------
     kind : str
-        What the group is: "stack" (bars on each other), "dodge" (bars side by
-        side), or a library's own name such as "mylib.waterfall".
+        What the group is: "stack" (bars or areas on each other), "dodge" (bars
+        side by side), or a library's own name such as "mylib.waterfall".
     marks : tuple of Mark
         The parts, each a complete mark that a client can draw alone.
     """
@@ -132,7 +173,7 @@ class Group:
     marks: tuple[Mark, ...]
 
 
-Mark = Union[Line, Bar, Group]  # noqa: UP007 - a runtime alias on Python 3.10
+Mark = Union[Line, Bar, Area, Group]  # noqa: UP007 - a runtime alias on Python 3.10
 
 
 @dataclass(frozen=True)
