@@ -1,5 +1,8 @@
 """Bars: horizontal, side by side, stacks with negative parts."""
 
+import datetime
+
+import matplotlib.dates as mdates
 from conftest import small_figure
 
 from chartbridge import ir
@@ -55,8 +58,8 @@ def test_read_dodged_bars():
     chart = read_axes(dodged().axes[0])
     (group,) = chart.marks
     assert group.kind == "dodge"
-    assert group.marks[0].x == (-0.2, 0.8, 1.8)
-    assert group.marks[1].x == (0.2, 1.2, 2.2)
+    # both parts stand at the shared positions; the client sets them apart
+    assert group.marks[0].x == group.marks[1].x == (0.0, 1.0, 2.0)
 
 
 def test_dodged_round_trip(round_trip):
@@ -103,3 +106,86 @@ def test_bars_between_categories_are_unread():
     chart = read_axes(ax)
     assert len(chart.marks) == 1
     assert chart.unread == ("bars between category positions (_container1)",)
+
+
+def one_up_one_down():
+    fig, ax = small_figure()
+    ax.bar(["a", "b", "c"], [2.0, -1.0, 1.0], label="exports")
+    ax.bar(["a", "b", "c"], [-1.5, 3.0, -0.5], label="imports")
+    return fig
+
+
+def test_read_stack_of_one_up_and_one_down():
+    (group,) = read_axes(one_up_one_down().axes[0]).marks
+    assert group.kind == "stack"
+    assert [m.label for m in group.marks] == ["exports", "imports"]
+
+
+def test_stack_of_one_up_and_one_down_round_trip(round_trip):
+    assert round_trip(one_up_one_down()) == []
+
+
+def by_name():
+    fig, ax = small_figure()
+    ax.xaxis.update_units(["north", "south", "east"])  # a category axis
+    for move, label in ((-0.2, "2023"), (0.2, "2024")):
+        ax.bar([i + move for i in range(3)], [1.0, 2.0, 3.0], width=0.4, label=label)
+    return fig
+
+
+def test_read_dodge_on_names():
+    chart = read_axes(by_name().axes[0])
+    assert chart.x.unit == "category"
+    (group,) = chart.marks
+    assert group.kind == "dodge"
+    assert group.marks[0].x == group.marks[1].x == ("north", "south", "east")
+    assert chart.unread == ()
+
+
+def test_dodge_on_names_round_trip(round_trip):
+    assert round_trip(by_name()) == []
+
+
+def test_dodge_on_names_plotly(to_plotly):
+    first, second = to_plotly(by_name())["data"]
+    assert first["x"] == second["x"] == ["north", "south", "east"]
+
+
+def test_dodge_parts_are_in_place_order():
+    _fig, ax = small_figure()
+    ax.bar([0.2, 1.2], [2.0, 1.0], width=0.4, label="right")  # drawn first
+    ax.bar([-0.2, 0.8], [1.0, 2.0], width=0.4, label="left")
+    (group,) = read_axes(ax).marks
+    assert [m.label for m in group.marks] == ["left", "right"]
+
+
+class MonthStarts(mdates.AutoDateLocator):
+    """A locator whose inverse snaps every number to the start of its month."""
+
+    def __crawl_values__(self, axis, numbers):
+        dates = [mdates.num2date(n).replace(tzinfo=None) for n in numbers]
+        return [d.replace(day=1, hour=0, minute=0) for d in dates], "month"
+
+
+def by_month():
+    fig, ax = small_figure()
+    months = [datetime.datetime(2024, m, 1) for m in (1, 2, 3)]
+    numbers = mdates.date2num(months)
+    ax.xaxis.update_units(months)
+    for move, label in ((-5, "a"), (5, "b")):
+        ax.bar(numbers + move, [1.0, 2.0, 3.0], width=10, label=label)
+    ax.xaxis.set_major_locator(MonthStarts())
+    return fig
+
+
+def test_read_dodge_on_months():
+    chart = read_axes(by_month().axes[0])
+    (group,) = chart.marks
+    assert group.kind == "dodge"
+    months = tuple(datetime.datetime(2024, m, 1) for m in (1, 2, 3))
+    assert group.marks[0].x == group.marks[1].x == months
+    assert chart.x.time_unit == "month"
+
+
+def test_dodge_on_months_round_trip(round_trip):
+    assert round_trip(by_month()) == []

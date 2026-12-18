@@ -359,23 +359,13 @@ class PlotlyChart(ChartClient):
         return self
 
     def dodge(self, group: ir.Group) -> Self:
-        """Add bar traces that Plotly sets side by side (`barmode="group"`).
-
-        Each trace gets the middle of its group as x, so Plotly places the bars.
-        """
-        hosts = [_host(part) for part in group.marks]
-        try:
-            columns = zip(*(h.x for h in hosts), strict=True)
-            middle = [sum(column) / len(column) for column in columns]
-        except TypeError as error:  # names or dates have no middle
-            msg = "PlotlyChart cannot dodge bars without numeric x"
-            raise Unsupported(msg) from error
+        """Add bar traces that Plotly sets side by side (`barmode="group"`)."""
         for part in group.marks:
             if isinstance(part, ir.Group):
-                self.with_errors(part, x=middle)
+                self.with_errors(part)
             else:
                 assert isinstance(part, ir.Bar)
-                self.bar(part, x=middle)
+                self.bar(part)
         self._layout["barmode"] = "group"
         return self
 

@@ -733,11 +733,17 @@ class Group:
     Parameters
     ----------
     kind : str
-        What the group is: "stack" (bars or areas on each other), "dodge" (bars
-        side by side), "with_errors" (a mark and its `ErrorBar`), "stem" (the
-        `Point` heads, a `Rule` per stem, and the base `Rule` if drawn), "pie"
-        (`Arc` slices with one centre, in drawing order), or a
-        library's own name such as "mylib.waterfall".
+        What the group is:
+
+        - "stack": bars or areas on each other;
+        - "dodge": bars side by side. Every part has the shared positions as
+          `x`; a client sets the parts one bar width apart, in their order,
+          centred on `x`, as Vega-Lite's `xOffset`. Drawn alone, they overlap;
+        - "with_errors": a mark and its `ErrorBar`;
+        - "stem": the `Point` heads, a `Rule` per stem, and the base `Rule` if
+          drawn;
+        - "pie": `Arc` slices with one centre, in drawing order;
+        - a library's own name, such as "mylib.waterfall".
     marks : tuple of Mark
         The parts, each a complete mark that a client can draw alone.
     """

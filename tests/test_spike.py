@@ -6,6 +6,7 @@ import matplotlib
 import numpy as np
 import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.collections import EllipseCollection
 from matplotlib.figure import Figure
 
 from chartbridge import ir
@@ -101,10 +102,14 @@ def test_unread_artists_are_listed():
     fig = Figure()
     ax = fig.add_subplot()
     ax.plot([0, 1], [0, 1])
-    ax.axline((0, 0), slope=2)
-    ax.errorbar([0, 1], [1, 2], yerr=0.1, lolims=True)
+    ax.plot([0, 1], [1, 0], transform=ax.transAxes)
+    ax.add_collection(
+        EllipseCollection(
+            [1], [1], [0], offsets=[(0.5, 0.5)], offset_transform=ax.transData
+        )
+    )
     chart = read_axes(ax)
-    assert len(chart.unread) == 2  # the axline and the error bars with limits
+    assert len(chart.unread) == 2  # the line in axes fractions, the ellipses
     assert len(chart.marks) == 1
 
 

@@ -165,8 +165,9 @@ class Target:
         Parameters
         ----------
         group : chartbridge.ir.Group
-            Kind "dodge": a `Bar` per series, its `x` each bar's own position; a
-            part may be a "with_errors" group.
+            Kind "dodge": a `Bar` per series, all with the shared positions as
+            `x`; the client sets them one bar width apart, in their order,
+            centred on `x`. A part may be a "with_errors" group.
         """
         raise Unsupported(f"{type(self).__name__} cannot dodge bars")
 

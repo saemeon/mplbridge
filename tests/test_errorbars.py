@@ -96,3 +96,48 @@ def test_errors_on_dodged_bars_plotly(to_plotly):
     assert first["x"] == [0.0, 1.0]
     assert first["error_y"]["array"] == pytest.approx([0.2, 0.3])
     assert second["error_y"]["arrayminus"] == pytest.approx([0.1, 0.1])
+
+
+def every_second():
+    fig, ax = small_figure()
+    ax.errorbar([0, 1, 2, 3], [1, 2, 3, 4], yerr=0.5, capsize=3, errorevery=2)
+    return fig
+
+
+def test_read_errorevery():
+    (group,) = read_axes(every_second().axes[0]).marks
+    line, errors = group.marks
+    assert line.x == (0.0, 1.0, 2.0, 3.0)
+    assert (errors.x, errors.y) == ((0.0, 2.0), (1.0, 3.0))
+    assert (errors.ylow, errors.yhigh) == ((0.5, 2.5), (1.5, 3.5))
+
+
+def test_errorevery_round_trip(round_trip):
+    assert round_trip(every_second()) == []
+
+
+def test_errorevery_on_dodged_bars():
+    _fig, ax = small_figure()
+    for move in (-0.2, 0.2):
+        ax.bar(
+            [i + move for i in range(4)],
+            [1, 2, 3, 4],
+            width=0.4,
+            yerr=0.5,
+            error_kw={"errorevery": (1, 2)},
+        )
+    (dodge,) = read_axes(ax).marks
+    _bar, errors = dodge.marks[0].marks
+    assert errors.x == (1.0, 3.0)  # the shared positions with errors
+    assert errors.ylow == (1.5, 3.5)
+
+
+def test_limits_are_read_as_plain_caps():
+    _fig, ax = small_figure()
+    ax.errorbar([0, 1], [1, 2], yerr=0.5, capsize=3, lolims=True)
+    chart = read_axes(ax)
+    (group,) = chart.marks
+    assert group.marks[1].ylow == (1.0, 2.0)  # drawn upwards only
+    assert chart.unread == (
+        "limit arrows of error bars (lolims, ...) read as caps (_container0)",
+    )

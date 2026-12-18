@@ -181,6 +181,34 @@ class MatplotlibTarget(Target):
         ax.errorbar(list(mark.x), list(mark.y), fmt="none", **_errorbar_kwargs(mark))
         return self
 
+    def dodge(self, group: ir.Group) -> Self:
+        """Draw bars side by side, each part moved from the shared positions."""
+        import dataclasses
+
+        import numpy as np
+
+        parts = list(group.marks)
+        hosts = [p.marks[0] if isinstance(p, ir.Group) else p for p in parts]
+        if not all(isinstance(h, ir.Bar) for h in hosts):
+            raise Unsupported("MatplotlibTarget dodges bars only")
+        first = hosts[0]
+        assert isinstance(first, ir.Bar)
+        ax = self._of(first)
+        axis = ax.yaxis if first.orient == "horizontal" else ax.xaxis
+        axis.update_units(list(first.x))  # names or dates: set the axis's units
+        middles = np.asarray(axis.convert_units(list(first.x)), dtype=float)
+        count = len(parts)
+        for rank, (part, host) in enumerate(zip(parts, hosts, strict=True)):
+            assert isinstance(host, ir.Bar)
+            at = tuple((middles + (rank - (count - 1) / 2) * host.width).tolist())
+            self.bar(dataclasses.replace(host, x=at))
+            if isinstance(part, ir.Group):
+                errors = part.marks[1]
+                assert isinstance(errors, ir.ErrorBar)
+                along = "y" if host.orient == "horizontal" else "x"
+                self.errorbar(dataclasses.replace(errors, **{along: at}))
+        return self
+
     def with_errors(self, group: ir.Group) -> Self:
         """Draw a line and its error bars in one `Axes.errorbar` call.
 
@@ -189,6 +217,8 @@ class MatplotlibTarget(Target):
         line, errors = group.marks
         if not isinstance(line, ir.Line) or not isinstance(errors, ir.ErrorBar):
             raise Unsupported("MatplotlibTarget draws bars and their errors apart")
+        if errors.x != line.x:  # errors at some points only (`errorevery`)
+            raise Unsupported("MatplotlibTarget draws a line and some errors apart")
         ax = self._of(line)
         kwargs = _errorbar_kwargs(errors)
         kwargs.update(_line_kwargs(line))

@@ -186,6 +186,8 @@ def _read_marks(
         if isinstance(c, BarContainer) and c.errorbar is not None
     }
     done = set()  # artists read, or left out on purpose
+    dodged = _dodged(ax.containers)
+    ranks = {}  # first artist of a dodged container -> its place in the dodge
     for container in ax.containers:
         artists = _flat(container)
         done.update(id(artist) for artist in artists)
@@ -195,10 +197,13 @@ def _read_marks(
         if hasattr(container, "__crawl__"):
             add(first, _crawled, container, x, y)
         elif isinstance(container, BarContainer):
-            add(first, _bars_and_errors, container, x, y, unread)
+            rank, middles = dodged.get(id(container), (None, None))
+            add(first, _bars_and_errors, container, x, y, unread, middles)
+            if rank is not None:
+                ranks[id(first)] = rank
         elif isinstance(container, ErrorbarContainer):
             if id(container) not in of_bars:
-                add(first, _errorbar_mark, container, x, y)
+                add(first, _errorbar_mark, container, x, y, unread)
         elif isinstance(container, StemContainer):
             add(first, _stems, container, ax, x, y)
         else:
@@ -252,6 +257,7 @@ def _read_marks(
     unread += [f"table ({_name(table)})" for table in ax.tables]
     unread += [f"inset or secondary axes ({_name(child)})" for child in ax.child_axes]
     found.sort(key=lambda pair: (_zorder(pair[1]), position.get(id(pair[0]), 0)))
+    found = _dodge_group(found, ranks, unread)
     marks = relate([mark for _, mark in found])
     return marks, unread
 
@@ -315,11 +321,15 @@ def _empty(artist: Any) -> bool:
 
 
 def _bars_and_errors(
-    container: Any, x: _AxisReading, y: _AxisReading, unread: list[str]
+    container: Any,
+    x: _AxisReading,
+    y: _AxisReading,
+    unread: list[str],
+    middles: list[float] | None = None,
 ) -> ir.Mark | str:
-    bar = _bar(container, x, y)
+    bar = _bar(container, x, y, middles)
     if not isinstance(bar, str) and container.errorbar is not None:
-        return _bar_with_errors(bar, container.errorbar, x, y, unread)
+        return _bar_with_errors(bar, container, x, y, unread)
     return bar
 
 
@@ -343,25 +353,35 @@ def _zorder(mark: ir.Mark) -> float:
     return mark.zorder
 
 
-def _errorbar_mark(container: Any, x: _AxisReading, y: _AxisReading) -> ir.Mark | str:
+def _errorbar_mark(
+    container: Any, x: _AxisReading, y: _AxisReading, unread: list[str]
+) -> ir.Mark | str:
     """Return the error bars of `ax.errorbar`, with their data line if drawn."""
     data_line = container.lines[0]
     label = _label(container.get_label())
     if data_line is None:
-        return _errors(container, x, y, None, label)
+        return _errors(container, x, y, None, label, unread)
     line = dataclasses.replace(_line(data_line, x, y), label=label)
-    errors = _errors(container, x, y, (line.x, line.y), None)
+    drawn = np.asarray(data_line.get_xydata(), dtype=float)
+    errors = _errors(container, x, y, (line.x, line.y), None, unread, drawn)
     if isinstance(errors, str):
         return errors
     return ir.Group(kind="with_errors", marks=(line, errors))
 
 
 def _bar_with_errors(
-    bar: ir.Bar, container: Any, x: _AxisReading, y: _AxisReading, unread: list[str]
+    bar: ir.Bar,
+    bars: BarContainer,
+    x: _AxisReading,
+    y: _AxisReading,
+    unread: list[str],
 ) -> ir.Mark:
     tops = tuple(b + h for b, h in zip(bar.bottom, bar.height, strict=True))
     centres = (tops, bar.x) if bar.orient == "horizontal" else (bar.x, tops)
-    errors = _errors(container, x, y, centres, None)
+    drawn = np.column_stack([_centres(bars)[0], tops])  # where the bars stand
+    if bar.orient == "horizontal":
+        drawn = drawn[:, ::-1]
+    errors = _errors(bars.errorbar, x, y, centres, None, unread, drawn)
     if isinstance(errors, str):
         unread.append(errors)
         return bar
@@ -374,10 +394,21 @@ def _errors(
     y: _AxisReading,
     centres: tuple[tuple[Any, ...], tuple[Any, ...]] | None,
     label: str | None,
+    unread: list[str],
+    drawn: np.ndarray | None = None,
 ) -> ir.ErrorBar | str:
+    """Return the error bars of a container.
+
+    `centres` are the values the errors belong to, `drawn` their numbers as
+    drawn, one row (x, y) per centre. With `errorevery`, only some centres have
+    errors: the ErrorBar keeps those.
+    """
     _, caps, columns = container.lines
-    if any(cap.get_marker() not in ("|", "_") for cap in caps):
-        return f"error bars with limits (lolims, uplims, ...) ({container.get_label()})"
+    plain = [cap for cap in caps if cap.get_marker() in ("|", "_")]
+    if len(plain) < len(caps):
+        name = container.get_label()
+        unread.append(f"limit arrows of error bars (lolims, ...) read as caps ({name})")
+        caps = plain
     ends: dict[str, Any] = {}
     at: dict[str, Any] = {}
     for column in columns:
@@ -397,6 +428,15 @@ def _errors(
         if positions[0] is None or positions[1] is None:
             return f"error bars between category positions ({container.get_label()})"
         centres = (positions[0], positions[1])
+    elif drawn is not None:
+        kept = _drawn_at(drawn, at)
+        if kept is None:
+            return f"error bars away from their centres ({container.get_label()})"
+        if len(kept) < len(centres[0]):
+            centres = (
+                tuple(centres[0][i] for i in kept),
+                tuple(centres[1][i] for i in kept),
+            )
     first = columns[0]
     mark = ir.ErrorBar(
         x=centres[0],
@@ -413,6 +453,24 @@ def _errors(
         zorder=float(first.get_zorder()),
     )
     return mark
+
+
+def _drawn_at(drawn: np.ndarray, at: dict[str, Any]) -> list[int] | None:
+    """Return the rows of `drawn` that the error segments stand at, in order."""
+    column, positions = (0, at["x"]) if "x" in at else (1, at.get("y"))
+    if positions is None:
+        return list(range(len(drawn)))
+    kept: list[int] = []
+    start = 0
+    for position in positions:
+        for row in range(start, len(drawn)):
+            if np.isclose(drawn[row, column], position):
+                kept.append(row)
+                start = row + 1
+                break
+        else:
+            return None
+    return kept
 
 
 def _coords(numbers: Any, axis: _AxisReading) -> tuple[Any, ...]:
@@ -915,9 +973,8 @@ def relate(marks: list[ir.Mark]) -> list[ir.Mark]:
     before ends, the first at 0 (as `stackplot` draws them), become a "stack".
     Bars, "stack": the bars at each position stack up from 0, each on the one before;
     positive and negative bars stack apart, as matplotlib draws them, and the
-    order of the series does not matter. "dodge": the series stand side by side,
-    one bar width apart, each moved by the same amount at every position. Other
-    marks pass unchanged.
+    order of the series does not matter. Other marks pass unchanged. Bars side by
+    side ("dodge") are found while the Axes is read, from the drawn numbers.
 
     Parameters
     ----------
@@ -929,13 +986,9 @@ def relate(marks: list[ir.Mark]) -> list[ir.Mark]:
     bars = [b for m in hosts if (b := _bar_of(m)) is not None]
     if len(bars) < 2 or len({b.orient for b in bars}) > 1:
         return marks
-    if _is_stack(bars):
-        kind = "stack"
-    elif _is_dodge(bars):
-        kind = "dodge"
-    else:
+    if not _is_stack(bars):
         return marks
-    group = ir.Group(kind=kind, marks=tuple(hosts))
+    group = ir.Group(kind="stack", marks=tuple(hosts))
     first = next(i for i, m in enumerate(marks) if _bar_of(m) is not None)
     related: list[ir.Mark] = [m for m in marks if _bar_of(m) is None]
     related.insert(first, group)
@@ -994,7 +1047,14 @@ def _is_stack(bars: list[ir.Bar]) -> bool:
         for x, height, bottom in zip(bar.x, bar.height, bar.bottom, strict=True):
             if not np.isnan(height) and height != 0:
                 stacks.setdefault((x, height < 0), []).append((bottom, height))
-    shared = any(len(parts) > 1 for parts in stacks.values())
+    signs: dict[Any, set[bool]] = {}
+    for x, negative in stacks:
+        signs.setdefault(x, set()).add(negative)
+    # bars share a position if they stack on each other, or if one goes up and
+    # another down from 0 there
+    shared = any(len(parts) > 1 for parts in stacks.values()) or any(
+        len(both) == 2 for both in signs.values()
+    )
     if not shared:
         return False
     for parts in stacks.values():
@@ -1006,25 +1066,71 @@ def _is_stack(bars: list[ir.Bar]) -> bool:
     return True
 
 
-def _is_dodge(bars: list[ir.Bar]) -> bool:
-    """Return whether the series stand side by side, one bar width apart."""
-    if len({len(b.x) for b in bars}) > 1:
-        return False
-    try:
-        xs = np.array([b.x for b in bars], dtype=float)
-    except (TypeError, ValueError):  # names or dates: no offsets to measure
-        return False
-    middle = xs.mean(axis=0)
-    moves = []
-    for row in xs:
-        move = row - middle
-        if not np.allclose(move, move[0]):
-            return False
-        moves.append(move[0])
-    width = bars[0].width
-    if not all(np.isclose(b.width, width) for b in bars):
-        return False
-    return bool(np.allclose(np.diff(sorted(moves)), width))
+def _centres(container: BarContainer) -> tuple[list[float], float]:
+    """Return the drawn centres of a container's bars and their thickness."""
+    patches = list(container.patches)
+    if container.orientation == "horizontal":
+        return [p.get_y() + p.get_height() / 2 for p in patches], patches[
+            0
+        ].get_height()
+    return [p.get_x() + p.get_width() / 2 for p in patches], patches[0].get_width()
+
+
+def _dodged(containers: Sequence[Any]) -> dict[int, tuple[int, list[float]]]:
+    """Return the bar containers that stand side by side, if all of them do.
+
+    The test runs on the drawn numbers, before any unit conversion: each series
+    is moved by the same amount at every position, and the moves are one bar
+    width apart. Returns, per container id, its place from left (or bottom) and
+    the middles of the positions.
+    """
+    bars = [
+        c
+        for c in containers
+        if isinstance(c, BarContainer)
+        and not hasattr(c, "__crawl__")
+        and len(c.patches)
+        and any(_shown(a) for a in _flat(c))
+    ]
+    if len(bars) < 2 or len({c.orientation for c in bars}) > 1:
+        return {}
+    readings = [_centres(c) for c in bars]
+    width = readings[0][1]
+    if len({len(c) for c, _ in readings}) > 1 or not all(
+        np.isclose(w, width) for _, w in readings
+    ):
+        return {}
+    xs = np.array([c for c, _ in readings], dtype=float)
+    middles = xs.mean(axis=0)
+    moves = xs - middles
+    if not np.allclose(moves, moves[:, :1]):
+        return {}
+    order = np.argsort(moves[:, 0])
+    if not np.allclose(np.diff(moves[order, 0]), width):
+        return {}
+    ranks = np.empty(len(bars), dtype=int)
+    ranks[order] = np.arange(len(bars))
+    return {
+        id(c): (int(rank), middles.tolist())
+        for c, rank in zip(bars, ranks, strict=True)
+    }
+
+
+def _dodge_group(
+    found: list[tuple[Any, ir.Mark]], ranks: dict[int, int], unread: list[str]
+) -> list[tuple[Any, ir.Mark]]:
+    """Return the found marks with the dodged bars in one "dodge" group."""
+    if not ranks:
+        return found
+    parts = [(ranks[id(a)], i, m) for i, (a, m) in enumerate(found) if id(a) in ranks]
+    if len(parts) < len(ranks):
+        unread.append("bars side by side, read in part: read as single series")
+        return found
+    first = min(i for _, i, _ in parts)
+    group = ir.Group(kind="dodge", marks=tuple(m for _, _, m in sorted(parts)))
+    rest = [pair for pair in found if id(pair[0]) not in ranks]
+    rest.insert(first, (found[first][0], group))
+    return rest
 
 
 #: An inverse of an axis's unit conversion: numbers -> (values, time unit or None).
@@ -1362,17 +1468,22 @@ def _shape(marker: Any, size: float) -> tuple[str, float] | None:
     return SHAPES.get(str(marker), "custom"), size
 
 
-def _bar(container: BarContainer, x: _AxisReading, y: _AxisReading) -> ir.Bar | str:
+def _bar(
+    container: BarContainer,
+    x: _AxisReading,
+    y: _AxisReading,
+    middles: list[float] | None = None,
+) -> ir.Bar | str:
+    """Return the bars of a container; dodged bars stand at `middles`."""
     patches = list(container.patches)
     horizontal = container.orientation == "horizontal"
+    centres, width = _centres(container)
+    if middles is not None:
+        centres = middles
     if horizontal:  # positions along y, values along x
-        centres = [p.get_y() + p.get_height() / 2 for p in patches]
         bottom = [p.get_x() for p in patches]
-        width = patches[0].get_height()
     else:
-        centres = [p.get_x() + p.get_width() / 2 for p in patches]
         bottom = [p.get_y() for p in patches]
-        width = patches[0].get_width()
     positions = _positions(centres, y if horizontal else x)
     if positions is None:
         return f"bars between category positions ({container.get_label()})"

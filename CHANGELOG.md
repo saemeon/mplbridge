@@ -7,6 +7,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Changed
+- A "dodge" group keeps the shared positions as `x` in every part; the client sets the parts apart, as Vega-Lite's `xOffset`. The reader finds the dodge on the drawn numbers, so bars side by side on names and on dates are read. `MatplotlibTarget` gets a `dodge` method.
 - chartir 0.2, a hard cut of the alpha API (owner's decision, 2026-12-18):
   - every colour is "#rrggbbaa", rounded half up as Agg draws; the `alpha` fields are gone; `Box.color` is the fill and `Box.edgecolor` the outline;
   - neutral style values: `dash` replaces `linestyle`, `shape` and `Line.size` replace `marker`, `interpolate` replaces `step`, `Text.align` and `Text.baseline` replace `ha` and `va`, `Text.arrowhead` and `Text.arrowtail` replace `arrowstyle`;
@@ -18,6 +19,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - JSON form of chartir: `ir.to_dict`, `ir.from_dict`, `ir.to_json`, `ir.from_json`, with a version check and golden fixtures.
 - `Target.group` for a library's own group kinds.
 - `twiny` is read as the axis "x2".
+- Bars with one part up and one down at each position are read as a stack. Error bars with `errorevery` keep only the centres that have errors; error bars with limits are read with plain caps and an unread note.
 - Style fields: `Line.filled` and `Line.markerfill` (hollow markers and marker fills); `pattern` and `patterncolor` on `Bar`, `Area` and `Rect` (matplotlib's hatches); `Bar.colors` for one colour per bar; `key` on every mark, read from the artist's `gid`. The format `{x:d}` shows a value as an integer, as `%d` does; `PercentFormatter` with automatic decimals is read.
 - Dates are read from the numbers as drawn, so a converter that draws a period at its start is read right. Axis limits on a date axis are read as dates, not through the inverse, which may snap them to a period start. `Axis.autoscale` says whether the limits follow the data; `set_xlim` and `set_ylim` take `auto`, as matplotlib's do.
 - The reader never raises on one artist: a failure becomes an `unread` note. Hidden and empty artists are left out. Tables, inset and secondary axes, artists added with `add_artist`, other projections and figure legends (`Figure.unread`) are reported. Transforms are compared by identity, so `axhline` on an empty Axes is a rule and a text in figure fractions is not read as axes fractions. Empty tick labels are left out.
