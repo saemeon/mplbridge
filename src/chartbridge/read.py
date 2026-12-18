@@ -193,11 +193,20 @@ def _read_marks(
     done = set()  # artists read, or left out on purpose
     dodged = _dodged(ax.containers)
     ranks = {}  # first artist of a dodged container -> its place in the dodge
+    # artists a library's container reads itself, e.g. the bars `hist` adds
+    held = {
+        id(artist)
+        for container in ax.containers
+        if hasattr(container, "__crawl__")
+        for artist in _flat(container)
+    }
     for container in ax.containers:
         artists = _flat(container)
         done.update(id(artist) for artist in artists)
         first = artists[0] if artists else None
         if not any(_shown(artist) for artist in artists):
+            continue
+        if not hasattr(container, "__crawl__") and all(id(a) in held for a in artists):
             continue
         if hasattr(container, "__crawl__"):
             add(first, _crawled, container, x, y)
@@ -353,13 +362,42 @@ def _bars_and_errors(
 
 
 def _crawled(artist: Any, x: _AxisReading, y: _AxisReading) -> ir.Mark | str | None:
-    """Return what an artist's or container's own `__crawl__` method reads."""
+    """Return what an artist's or container's own `__crawl__` method reads.
+
+    Its series positions on a date axis vote for the axis's time unit, as the
+    marks the reader reads itself do.
+    """
     mark = artist.__crawl__(x.ir, y.ir)
     if mark is not None and not isinstance(mark, MARKS):
         return (
             f"{type(artist).__name__}.__crawl__ gave {type(mark).__name__}, not a mark"
         )
+    if mark is not None:
+        _vote(mark, x, y)
     return mark
+
+
+#: Marks whose positions are series values; annotations do not vote.
+SERIES = (ir.Line, ir.Bar, ir.Area, ir.Point, ir.ErrorBar, ir.Box)
+
+
+def _vote(mark: ir.Mark, x: _AxisReading, y: _AxisReading) -> None:
+    """Run the axis's inverse over a mark's date positions, for the time unit only."""
+    if isinstance(mark, ir.Group):
+        for part in mark.marks:
+            _vote(part, x, y)
+        return
+    if not isinstance(mark, SERIES):
+        return
+    across = isinstance(mark, (ir.Bar, ir.Box)) and mark.orient == "horizontal"
+    pairs = [(mark.x, y if across else x)]
+    if isinstance(mark, (ir.Line, ir.Point, ir.ErrorBar)):
+        pairs.append((mark.y, y))
+    for values, axis in pairs:
+        if axis.unit != "date" or axis.inverse is None or not len(values):
+            continue
+        numbers = np.asarray(axis.mpl.convert_units(list(values)), dtype=float)
+        axis.to_dates(numbers.tolist())
 
 
 #: The chartir mark classes `__crawl__` may return.

@@ -19,6 +19,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - JSON form of chartir: `ir.to_dict`, `ir.from_dict`, `ir.to_json`, `ir.from_json`, with a version check and golden fixtures.
 - `Target.group` for a library's own group kinds.
 - `twiny` is read as the axis "x2".
+- `write` reports a "dodge" group that the target drew as separate, overlapping bars. A container whose artists all belong to a `__crawl__` container is not read again. Series positions from `__crawl__` vote for the axis's time unit.
 - Box plots drawn by `Axes.boxplot` (lines or filled patches, either orientation, with outliers and means) are read as `Box`. `MatplotlibTarget` fills boxes with their colour (`color` had overridden the fill).
 - `vlines`, `hlines` and other LineCollections of straight segments are read as `Rule`s; `broken_barh` as `Rect`s; `axline` as a `Rule` from one edge of the view to the other. `MatplotlibTarget` draws a rule in data units as a one-segment LineCollection.
 - Bars with one part up and one down at each position are read as a stack. Error bars with `errorevery` keep only the centres that have errors; error bars with limits are read with plain caps and an unread note.

@@ -16,7 +16,9 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
     Each mark goes to the target's method of its kind (e.g. `line`). A group goes
     to the method of its kind (e.g. `stack`), or to `group` for a kind with no
     method of its own; if the target cannot show it as a whole, its parts are
-    written one by one. The target is not asked to keep the problems.
+    written one by one. Parts drawn alone change the meaning only in a "dodge"
+    (they overlap); that fallback is a problem. The target is not asked to keep
+    the problems.
 
     Parameters
     ----------
@@ -29,6 +31,11 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
     """
     problems: list[str] = []
 
+    def note(problem: str, error: Exception | None = None) -> None:
+        if strict:
+            raise ValueError(problem) from error
+        problems.append(problem)
+
     def attempt(name: str, *args: Any, **kwargs: Any) -> None:
         method = getattr(target, name, None)
         try:
@@ -36,15 +43,13 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
                 raise Unsupported(f"{type(target).__name__} cannot show {name}")
             method(*args, **kwargs)
         except Unsupported as error:
-            if strict:
-                raise ValueError(str(error)) from error
-            problems.append(str(error))
+            note(str(error), error)
 
     for axis in chart.axes:  # before the marks and limits: they depend on it
         if axis.scale != "linear":
             attempt(f"set_{_direction(axis)}scale", axis.scale, **_which(axis))
     for mark in chart.marks:
-        _write_mark(mark, target, attempt)
+        _write_mark(mark, target, attempt, note)
     if chart.title:
         attempt("set_title", chart.title)
     for axis in chart.axes:
@@ -83,17 +88,25 @@ CALLS: dict[type, str] = {
 }
 
 
-def _write_mark(mark: ir.Mark, target: Target, attempt: Any) -> None:
+def _write_mark(mark: ir.Mark, target: Target, attempt: Any, note: Any) -> None:
     if isinstance(mark, ir.Group):
         method = getattr(target, mark.kind if mark.kind in GROUPS else "group", None)
+        reason = None
         if method is not None:
             try:
                 method(mark)
                 return
-            except Unsupported:
-                pass  # the target draws the parts instead
+            except Unsupported as error:
+                reason = error  # the target draws the parts instead
+        if mark.kind == "dodge":
+            why = f": {reason}" if reason is not None else ""
+            note(
+                f"{type(target).__name__} drew the bars of a dodge group on top of "
+                f"each other{why}",
+                reason,
+            )
         for part in mark.marks:
-            _write_mark(part, target, attempt)
+            _write_mark(part, target, attempt, note)
         return
     attempt(CALLS.get(type(mark), type(mark).__name__.lower()), mark)
 

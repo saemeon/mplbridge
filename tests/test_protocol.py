@@ -1,12 +1,16 @@
 """The protocol: `__crawl__` on containers and artists, and filters."""
 
+import datetime
+
+import matplotlib.dates as mdates
 import numpy as np
 from boxlib import add_unit, boxplot
 from conftest import small_figure
+from matplotlib.container import Container
 from matplotlib.lines import Line2D
 
 from chartbridge import ir
-from chartbridge.client import Target
+from chartbridge.client import Target, Unsupported
 from chartbridge.clients.plotly_chart import PlotlyChart
 from chartbridge.read import read_axes, read_figure
 from chartbridge.write import write
@@ -128,3 +132,90 @@ def test_writing_twice_does_not_double_the_problems():
         first == second == ["Recorder cannot show bars", "Recorder cannot show a title"]
     )
     assert not hasattr(target, "problems")
+
+
+class Histogram(Container):
+    """A library's histogram: it reads the bars `Axes.bar` drew for it."""
+
+    def __init__(self, bars):
+        super().__init__(list(bars.patches))
+
+    def __crawl__(self, x, y):
+        return ir.Bar(x=(0.0, 1.0), height=(2.0, 3.0), bottom=(0.0, 0.0), label="hist")
+
+
+def test_containers_held_by_a_crawl_container_are_not_read_again():
+    _fig, ax = small_figure()
+    bars = ax.bar([0, 1], [2, 3])  # matplotlib adds this container too
+    ax.add_container(Histogram(bars))
+    chart = read_axes(ax)
+    (bar,) = chart.marks
+    assert bar.label == "hist"
+
+
+class MonthStarts(mdates.AutoDateLocator):
+    def __crawl_values__(self, axis, numbers):
+        dates = [mdates.num2date(n).replace(tzinfo=None) for n in numbers]
+        return [d.replace(day=1, hour=0, minute=0) for d in dates], "month"
+
+
+class MonthlyBars(Container):
+    def __init__(self, bars):
+        super().__init__(list(bars.patches))
+
+    def __crawl__(self, x, y):
+        months = tuple(datetime.datetime(2024, m, 1) for m in (1, 2))
+        return ir.Bar(x=months, height=(1.0, 2.0), bottom=(0.0, 0.0), width=20)
+
+
+def test_crawled_marks_vote_for_the_time_unit():
+    _fig, ax = small_figure()
+    months = [datetime.datetime(2024, m, 1) for m in (1, 2)]
+    ax.add_container(MonthlyBars(ax.bar(months, [1, 2], width=20)))
+    ax.xaxis.set_major_locator(MonthStarts())
+    assert read_axes(ax).x.time_unit == "month"
+
+
+class NoDodge(Target):
+    def __init__(self):
+        self.drawn = []
+
+    def bar(self, mark):
+        self.drawn.append(mark)
+        return self
+
+
+class RefusesDodge(NoDodge):
+    def dodge(self, group):
+        raise Unsupported("RefusesDodge cannot dodge names")
+
+
+def dodge():
+    part = ir.Bar(x=("a", "b"), height=(1.0, 2.0), bottom=(0.0, 0.0), width=0.4)
+    group = ir.Group(kind="dodge", marks=(part, part))
+    return ir.Chart(axes=(ir.Axis("x", "bottom", "category"),), marks=(group,))
+
+
+def test_a_dodge_drawn_as_parts_is_a_problem():
+    target = NoDodge()
+    problems = write(dodge(), target)
+    assert len(target.drawn) == 2
+    assert problems == [
+        "NoDodge drew the bars of a dodge group on top of each other: "
+        "NoDodge cannot dodge bars"
+    ]
+
+
+def test_a_refused_dodge_names_the_reason():
+    problems = write(dodge(), RefusesDodge())
+    assert problems == [
+        "RefusesDodge drew the bars of a dodge group on top of each other: "
+        "RefusesDodge cannot dodge names"
+    ]
+
+
+def test_other_groups_drawn_as_parts_are_no_problem():
+    part = ir.Bar(x=(0.0,), height=(1.0,), bottom=(0.0,))
+    group = ir.Group(kind="stack", marks=(part, part))
+    chart = ir.Chart(axes=(ir.Axis("x", "bottom", "number"),), marks=(group,))
+    assert write(chart, NoDodge()) == []

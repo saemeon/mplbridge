@@ -10,6 +10,8 @@
 
 Bridge charts between plotting libraries through a neutral, versioned chart format.
 
+A chartir figure holds charts, and tables are planned (design in progress).
+
 **Full documentation at [saemeon.github.io/chartbridge](https://saemeon.github.io/chartbridge/)**
 
 ## Installation

@@ -67,3 +67,6 @@ In a "dodge" group, every part now has the shared positions as `x`, not its own 
 
 ## [2026-12-18] done | Reader gaps from the shim run, most of them
 Closed: a failing artist becomes a note; hidden and empty artists are left out; tables, inset and secondary axes, `add_artist`, projections and figure legends are reported; transforms compared by identity; empty tick labels; dates as drawn; date limits without the inverse; `Axis.autoscale`; marker fills, patterns, per-bar colours, `key` from gid; `{x:d}` and automatic percent decimals; dodges on names and dates (shared positions); stacks of one part up and one down; `errorevery`; limits read as caps; vlines, hlines, broken_barh, axline; boxplot as `Box`. Commits 8589bb4 to 61519fb; 187 tests, each new behaviour seen failing once under mutation. Still open in ROADMAP.md: annotation details, quiver, error bar limits as fields, `PercentFormatter(xmax=1)` without a symbol, scatter colour classes, twin and figure legends.
+
+## [2026-12-18] decision | The name stays chartbridge with tables in scope
+Owner's choice ("keep chartbridge"), asked in a side chat once tables came into scope. A chartir Figure holds both charts and tables, so the names chartbridge and chartir still fit. figbridge/figir was considered and turned down.
