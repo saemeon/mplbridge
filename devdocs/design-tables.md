@@ -1,10 +1,11 @@
 # Design: tables in chartir
 
-Status: being built on branch `claude/tables-design-2b3eb5` (owner, 2026-12-18: build now, bring it together later). The open questions in ROADMAP.md ("Tables in chartir") have no answer yet, so the build takes the recommended answers below. Each is **built on the recommendation, owner review at merge**:
+Status: being built on branch `claude/tables-design-2b3eb5` (owner, 2026-12-18: build now, bring it together later). The owner decided the node question (2026-12-18, in their words: "I think the intermediate representation should be as generic as possible, so really Pandoc style"): the node is Pandoc-shaped and generic. It follows Pandoc's structure and names where they fit, and departs from Pandoc only where a client needs data that Pandoc lacks (values, formats, resolved styles). Section 2.5 lists each departure.
+
+The other open questions in ROADMAP.md ("Tables in chartir") have no answer yet, so the build takes the recommended answers below. Each is **built on the recommendation, owner review at merge**:
 
 | Question | Answer built |
 |---|---|
-| Node (section 2) | Pandoc-shaped, at the built level |
 | Reader (section 3) | the same `__crawl__`, routed by the type it returns |
 | Clients (section 4) | the whole node (`TableTarget.table`), plus `TableClient` on cell blocks with the style scopes of 4.2 |
 | Excel (section 5) | `chartbridge[excel]`, later |
@@ -193,6 +194,28 @@ The node in `src/chartbridge/ir.py` differs from the sketch above:
 - Level names (`Table.index_names`, `Table.column_names`) and `Row.header_level` of section 2.3 are not built: no client uses them yet.
 - Classes in `ir.CLASSES`: `Inline`, `Note`, `Border`, `Edges`, `CellStyle`, `Cell`, `Row`, `Body`, `ColSpec`, `Table`. `Figure.tables` is part of chartir 0.3, the version that also brought legends.
 - Golden fixture: `tests/golden/table-0.3.chartir.json`, written by hand.
+
+### 2.5 Where the node departs from Pandoc
+
+Decided by the owner: the node follows Pandoc's `Table` (pandoc-types 1.23) and departs only where a client needs data that Pandoc lacks. As built:
+
+| Pandoc | Node | Why it departs |
+|---|---|---|
+| `Table Attr Caption [ColSpec] TableHead [TableBody] TableFoot` | `Table(colspecs, head, bodies, foot, caption, ...)` | same structure and names |
+| `ColSpec = (Alignment, ColWidth)`, width a fraction or default | `ColSpec(align, width)`, width a fraction or None | same |
+| `TableBody Attr RowHeadColumns [Row] [Row]` | `Body(rows, head)`: `head` is Pandoc's intermediate head | same, except the row-head count: see `row_head_columns` |
+| `RowHeadColumns` per body | `Table.row_head_columns`, one for the table | the drawn grid has one label-column count; the Pandoc writer copies it into every body |
+| `Cell Attr Alignment RowSpan ColSpan [Block]` | `Cell(content, rowspan, colspan, style, ...)`, alignment in `CellStyle.align` (None is `AlignDefault`) | alignment is a resolved style like the others, so that clients get all styles from one place |
+| `Attr` (identifier, classes, key-value pairs) on table, head, body, foot, row and cell | none; `Table.key`, `Row.key` and `ColSpec.key` instead of identifiers, `Row.spacer` and `ColSpec.spacer` instead of classes | clients need typed data (keys, flags), not free text attributes |
+| `TableHead Attr [Row]`, `TableFoot Attr [Row]` | `head` and `foot` as tuples of rows | no `Attr` (above) |
+| `Caption (Maybe ShortCaption) [Block]` | `caption` as rich text (inlines) | a drawn table has one caption line; no short caption |
+| cell content as `[Block]` of nested `Inline`s | `content` as a flat tuple of `Inline` runs (text, strong, emph, superscript or subscript; a run "\n" is a line break) | the drawn texts have these styles only; a flat run is what chart clients write. `Inline` is a run, not Pandoc's `Inline` type |
+| `Note` inline inside the text | `Cell.notes` (marks) and `Table.notes` (mark, text) | footnotes of a table are listed below it, and clients set them by mark |
+| none | `Cell.text`, `Cell.value`, `Cell.format` | clients that keep numbers (Excel, chart services, CSV) need the value and its format next to the drawn text |
+| none | `CellStyle` (background, colour, bold, italic, font, alignment, baseline, indent, edges) | resolved styles per cell; Pandoc keeps no styles |
+| none | `Row.level`, `Row.spacer`, `Row.height`; `ColSpec.key`, `ColSpec.kind`, `ColSpec.time_unit`, `ColSpec.spacer` | row nesting, empty rows and columns, and the meaning of the columns (dates) for clients that group or format by them |
+| none | `Table.bbox`, `Table.unread` | as on charts: where the table was drawn, and what the reader could not read |
+| cells may leave holes | the grid is a rectangle, with label cells in head and title rows | block selections (section 4.1) need every position to have a cell |
 
 ### 2.2 Open: styling intent as verb records
 

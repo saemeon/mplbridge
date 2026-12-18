@@ -83,7 +83,7 @@ done when: chartbridge and mpltablelayers agree in writing on the block format t
 
 #### Tables in chartir
 done when: an mpltablelayers table with a two-level header, title rows and shading reads into a `Table` node and writes to HTML, CSV and Pandoc JSON with expected outputs, and an mpltablelayers round trip gives the same node
-Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next to `Chart` in a `Figure`, with reader → node → table clients [owner 2026-12-18]. Part of chartir 0.3, with legends.
+Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next to `Chart` in a `Figure`, with reader → node → table clients [owner 2026-12-18]. Part of chartir 0.3, with legends. The node is Pandoc-shaped and generic: Pandoc's structure and names where they fit, departures only for values, formats and resolved styles (design section 2.5) [owner 2026-12-18].
 - Being built on branch `claude/tables-design-2b3eb5` on the design's recommended answers, owner review at merge (owner 2026-12-18: build now, bring it together later); the questions below stay open until then
 - [ ] owner answers the questions below
 - [x] node in `ir.py` (Pandoc-shaped, values next to texts, styles resolved per cell), its classes in `ir.CLASSES`, `Figure.tables`, golden JSON fixtures
@@ -94,10 +94,6 @@ Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next
 - [ ] writers: Plotly `go.Table`; Excel as `chartbridge[excel]`, later
 - [ ] fallback reader for a plain matplotlib or blume `Table` (texts, no values); matplotlib round trip
 - [ ] proposals M1–M12 of the design to mpltablelayers' roadmap, in its own session
-- Q: Is the table node Pandoc-shaped and at the built level (values, texts and resolved styles per cell), as the design's section 2 recommends?
-  - why: it decides every client; a spec-level node (style rules by row, column or level) is closer to the chart service but further from Pandoc, HTML and Excel
-  - options: Pandoc-shaped, built level | spec level (rules) | flat grid
-  - proposed: Pandoc-shaped, built level, with helpers that aggregate styles for services that set them by row or level
 - Q: Does a library return a table through the same `__crawl__` as marks, or through a method of its own?
   - why: one protocol is simpler for libraries; a separate name makes the intent explicit and needs no routing by return type
   - options: same `__crawl__`, routed by return type | `__crawl_table__()`
