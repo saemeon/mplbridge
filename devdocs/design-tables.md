@@ -153,7 +153,7 @@ Choices inside the recommendation:
 - **Values next to texts.** `value` holds the data value with all its digits (N1), `text` the drawn text, `format` the format string when it is known ("{x:.1f}"; None for a callable). CSV and Excel write values; HTML, Pandoc and Markdown write texts. Values on a date column are `datetime` at the start of the period, as on a date axis.
 - **Column keys typed as axis values.** `ColSpec.kind` and `time_unit` reuse the axis unit kinds, so a table of periods and a chart of periods read the same way (N4). Head cells keep their drawn texts ("2025" above "Q1"); the key is on the column.
 - **Spans on the cell, not as ranges.** Pandoc and HTML use row and column spans; a spanned position has no cell. A helper `grid(table)` expands the spans to a full grid, for clients that need it (Excel merges, the chart service's header spans).
-- **Styles resolved per cell.** No style rules in the node. Helpers `ranges(table, field)` (rectangles of equal background, as both the in-house client and mpltablelayers already compute) and `uniform(table, field, by="row" | "column" | "level")` give the aggregates that services which style by row or by level need (N6, N11, N12).
+- **Styles resolved per cell.** No style rules in the node. Helpers `ranges(table, field)` (cells of equal value of a style field as blocks, section 4.1; both the in-house client and mpltablelayers already compute such rectangles) and `uniform(table, field, by="row" | "column" | "level")` give the aggregates that services which style by row or by level need (N6, N11, N12).
 - **Groups as bodies.** A title row is the intermediate head of the body it starts (Pandoc's own pattern); an empty row is a `spacer` row, because some formats (the chart service, Excel) draw it and Pandoc drops nothing either.
 - **Rich text as inlines.** `Inline` is a flat run, not Pandoc's nested inlines: the in-house client and mpltablelayers' Styler reader both produce runs. Pandoc's writer nests them. The same type can later hold chart texts (`Text` marks, titles).
 - **Figure texts stay on the figure.** A title, subtitle, sources and a figure footnote are figure texts (N16), shared by charts and tables; they come in a later step (today `Figure.meta`), not with the table node. `caption` is there for formats that place a caption (Pandoc, HTML) and is empty by default.
@@ -202,8 +202,12 @@ Owner, 2026-12-18, on a pandas-style key engine on the `Table` node (a user edit
 | Each cell's position in head, body and row-head columns | by structure: `head[i]`, `bodies[b].rows[r]`, the first `Body.row_head_columns` cells are row heads | a spanned position has no cell; the engine needs `grid(table)` (section 2) to map drawn positions to cells, and data positions skip spacers and title rows. Derivable, no field needed |
 | Group and title rows addressable | a title row is `Body.head`; a body has no key | add `Body.key`: the outer label as given that starts the group (None if the group has none) |
 | Data values next to the texts | `Cell.value`, `Cell.text`, `Cell.format` | none |
+| Spacer columns as data (block contract, section 4.1) | `ColSpec.spacer` | none |
+| Empty rows as data, also an empty last row (kept for a chart row) | `Row.spacer`; nothing forbids a spacer row at the end of the last body | state it: an empty last row is a spacer row at the end of the last body, not dropped |
+| Title rows as data, not derived from the index | `Body.head`: a title row starts a new body | none; a title row at any drawn position splits the body there |
+| The label-column count as data, one for the whole table (in "titles" mode it differs from the number of index levels) | `Body.row_head_columns`, per body; Pandoc allows it to differ between bodies | add `Table.row_head_columns` (or a rule: every body has the same count); head rows and title rows carry cells for the label columns too, so the grid stays rectangular |
 
-The four gaps are small fields with defaults, so adding them now costs little and keeps the JSON stable when the engine comes. They are proposals for the owner's review of section 2, not yet part of the sketch.
+The gaps are small fields with defaults or rules, so adding them now costs little and keeps the JSON stable when the engine comes. They are proposals for the owner's review of section 2, not yet part of the sketch.
 
 ## 3. How a table reaches the reader (question 2)
 
@@ -236,7 +240,7 @@ Charts are written mark by mark into a matplotlib-shaped protocol (`Target`). A 
 - **B. The whole node** (recommended): a protocol `TableTarget` with one method, `table(table: ir.Table)`, named after `Axes.table`. The client walks the node with the shared helpers (`grid`, `ranges`, `uniform`) and reports what it cannot show through `problems`.
   - Effort: small in chartbridge (protocol, helpers, dispatch: about 120 lines).
   - Impact: each client is one function over a typed node, as a Pandoc writer is.
-- **C. B for local writers, plus a builder base class for clients of services**: `TableClient(TableTarget)` with the parts of `ChartClient` that are not about charts: raw config kept under the built parts (`to_config`, `to_data`, `from_config`, `update_config`), `check()`, `copy()`, `show()`; REST verbs from `RestChartClient`.
+- **C. B for local writers, plus a builder base class for clients of services**: `TableClient(TableTarget)` with the parts of `ChartClient` that are not about charts: raw config kept under the built parts (`to_config`, `to_data`, `from_config`, `update_config`), `check()`, `copy()`, `show()`; REST verbs from `RestChartClient`. Its edit methods take cell blocks (section 4.1), for example `style(blocks, **props)` and `merge(block)`, never keys.
   - Effort: medium: the REST verbs and the config bookkeeping move to a shared base (`RestClient`) that both `RestChartClient` and a `RestTableClient` use.
   - Impact: the in-house service client keeps the same shape for charts and tables.
 
@@ -246,6 +250,21 @@ Charts are written mark by mark into a matplotlib-shaped protocol (`Target`). A 
 - Writers that return a value (`to_html(table) -> str`, `to_pandoc(table) -> dict`) are functions over the node, with a thin `TableTarget` around them for `write_figure`. Naming: Python's `to_`.
 - `TableClient.from_table(table)` writes and keeps the problems as `client.problems`, as `ChartClient.from_chart` does.
 - `TableClient` and the shared REST base wait for the in-house client (ROADMAP question).
+
+### 4.1 Cell blocks: the contract with the selection engine
+
+Owner, 2026-12-18 (log: "Table clients take cell blocks; the selection engine mixes in on top"): chartbridge defines the table client interface on plain cell blocks and does not depend on the selection engine. The engine is a package of its own, without matplotlib (being split out of mpltablelayers); its selectors give cells, and the cells become blocks. Format agreed with the mpltablelayers coordinator, checked against its engine (2026-12-18):
+
+1. **Block.** A tuple `(row_start, row_stop, col_start, col_stop)`: 0-based, half-open, as Python slices.
+2. **Grid.** Positions are on the drawn grid of the whole table, `grid(table)`, with spans expanded. Rows: the head rows from the top, then for each body its head rows (title rows) and its rows (spacer rows included), then the foot rows. Columns: the column specs in order (label columns first, spacer columns in place). The part of a block (head, body, foot, label columns) follows from the grid; it is not in the block.
+3. **Selection.** A tuple of exact, disjoint rectangles in row-major order. Each selected cell is in exactly one rectangle, and no unselected cell is in any. The fewest rectangles is not required. On the engine side this is a new method `Cells.rects()` (not built yet; on mpltablelayers' roadmap). Its `Cells.blocks()` stays a drawing choice of the engine and may skip title and empty rows, so it is not the contract.
+4. **Same grid on both sides.** The engine's drawn grid has, as rows, one header row per column level, then the body rows with title rows and empty rows inserted, an empty last row kept for a chart row included; as columns, the label columns, then the body columns with empty spacer columns inserted. In "titles" mode a first-level index label moves to a title row of its own, so the number of label columns differs from the number of index levels. The two grids agree only if the node records spacer columns, empty rows, title rows and the label-column count as data, not derived from the index. Section 2.3 lists what the node still lacks for this.
+5. **Mixin.** The selectors (`loc`, `header`, `cells`, conditions) come as a mixin from the engine package. It reads only `host.table_spec()` and `host.table_data()`; the engine's indexer takes `(spec, select, data=None, wrap=None)`. A client class mixes it in on top of `TableClient`, e.g. `class MyClient(EngineMixin, TableClient)`, and its selections end as `style(selection.rects(), ...)`. chartbridge does not import the engine; a client that already has positions calls the block methods directly.
+
+On the chartbridge side:
+- `ranges(table, field)` returns blocks in this format.
+- `TableClient` provides `table_spec()` and `table_data()` from the node (the grid and the values), so the mixin works on a client of a node read from any figure.
+- `style(blocks, **props)` sets resolved style fields on every cell in the blocks; `merge(block)` makes one cell span a block. Both change the node the client holds, so the file still stores resolved per-cell styles.
 
 ## 5. Export formats (question 4)
 
