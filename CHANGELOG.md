@@ -19,6 +19,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - JSON form of chartir: `ir.to_dict`, `ir.from_dict`, `ir.to_json`, `ir.from_json`, with a version check and golden fixtures.
 - `Target.group` for a library's own group kinds.
 - `twiny` is read as the axis "x2".
+- `vlines`, `hlines` and other LineCollections of straight segments are read as `Rule`s; `broken_barh` as `Rect`s; `axline` as a `Rule` from one edge of the view to the other. `MatplotlibTarget` draws a rule in data units as a one-segment LineCollection.
 - Bars with one part up and one down at each position are read as a stack. Error bars with `errorevery` keep only the centres that have errors; error bars with limits are read with plain caps and an unread note.
 - Style fields: `Line.filled` and `Line.markerfill` (hollow markers and marker fills); `pattern` and `patterncolor` on `Bar`, `Area` and `Rect` (matplotlib's hatches); `Bar.colors` for one colour per bar; `key` on every mark, read from the artist's `gid`. The format `{x:d}` shows a value as an integer, as `%d` does; `PercentFormatter` with automatic decimals is read.
 - Dates are read from the numbers as drawn, so a converter that draws a period at its start is read right. Axis limits on a date axis are read as dates, not through the inverse, which may snap them to a period start. `Axis.autoscale` says whether the limits follow the data; `set_xlim` and `set_ylim` take `auto`, as matplotlib's do.

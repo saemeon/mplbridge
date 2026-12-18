@@ -245,7 +245,18 @@ class MatplotlibTarget(Target):
         elif mark.xref == "data" and mark.yref == "axes" and x == x2:
             ax.axvline(x, ymin=y, ymax=y2, **kwargs)
         elif mark.xref == mark.yref == "data":
-            ax.plot([x, x2], [y, y2], **kwargs)
+            # one segment, as `vlines` draws it, so it reads back as a rule
+            from matplotlib.collections import LineCollection
+
+            ax.xaxis.update_units([x, x2])
+            ax.yaxis.update_units([y, y2])
+            ends = [
+                (ax.xaxis.convert_units(x), ax.yaxis.convert_units(y)),
+                (ax.xaxis.convert_units(x2), ax.yaxis.convert_units(y2)),
+            ]
+            kwargs["linestyles"] = kwargs.pop("linestyle", "solid")
+            kwargs["colors"] = kwargs.pop("color")
+            ax.add_collection(LineCollection([ends], **kwargs))
         else:
             raise Unsupported("MatplotlibTarget draws only axhline and axvline rules")
         return self

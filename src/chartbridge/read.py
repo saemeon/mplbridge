@@ -16,7 +16,9 @@ from matplotlib.axis import Axis as MplAxis
 from matplotlib.category import StrCategoryConverter
 from matplotlib.collections import (
     FillBetweenPolyCollection,
+    LineCollection,
     PathCollection,
+    PolyCollection,
     PolyQuadMesh,
     QuadMesh,
 )
@@ -24,6 +26,7 @@ from matplotlib.colors import to_rgba
 from matplotlib.container import BarContainer, ErrorbarContainer, StemContainer
 from matplotlib.dates import DateConverter
 from matplotlib.figure import Figure as MplFigure
+from matplotlib.lines import AxLine
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import StepPatch, Wedge
 
@@ -177,6 +180,8 @@ def _read_marks(
             mark = f"{_name(artist)}: {type(error).__name__}: {error}"
         if isinstance(mark, str):
             unread.append(mark)
+        elif isinstance(mark, list):  # one artist drew several marks
+            found.extend((artist, _keyed(part, artist)) for part in mark)
         elif mark is not None:
             found.append((artist, _keyed(mark, artist)))
 
@@ -226,13 +231,19 @@ def _read_marks(
             add(collection, _point, collection, x, y)
         elif isinstance(collection, (QuadMesh, PolyQuadMesh)):
             add(collection, _mesh, collection, ax, x, y)
+        elif isinstance(collection, LineCollection) and _paths_in_data(ax, collection):
+            add(collection, _segments, collection, x, y)
+        elif type(collection) is PolyCollection and _paths_in_data(ax, collection):
+            add(collection, _boxes, collection, x, y)
         else:
             unread.append(_name(collection))
     for line in ax.lines:
         if id(line) in done:
             continue
         transform = line.get_transform()
-        if transform is ax.transData:
+        if isinstance(line, AxLine):
+            add(line, _axline, line, ax, x, y)
+        elif transform is ax.transData:
             add(line, _line, line, x, y)
         elif transform is _across_x(ax) or transform is _across_y(ax):
             add(line, _rule, line, ax, x, y)
@@ -933,6 +944,113 @@ def _stems(
     return ir.Group(kind="stem", marks=tuple(marks))
 
 
+def _segments(collection: Any, x: _AxisReading, y: _AxisReading) -> list[ir.Mark] | str:
+    """Return a `Rule` per straight segment of a LineCollection (`vlines`, `hlines`).
+
+    The label goes on the first rule only, so a legend shows it once.
+    """
+    paths = collection.get_segments()
+    if any(len(segment) != 2 for segment in paths):
+        return _name(collection)
+    colors = collection.get_colors()
+    widths = np.atleast_1d(np.asarray(collection.get_linewidths(), float))
+    dash = _collection_style(collection)
+    label = _label(collection.get_label())
+    rules: list[ir.Mark] = []
+    for i, segment in enumerate(paths):
+        (x1, y1), (x2, y2) = np.asarray(segment, float)
+        rules.append(
+            ir.Rule(
+                x=_coord(x1, "data", x),
+                x2=_coord(x2, "data", x),
+                y=_coord(y1, "data", y),
+                y2=_coord(y2, "data", y),
+                color=_hex(colors[i % len(colors)]),
+                dash=dash,
+                linewidth=float(widths[i % len(widths)]),
+                label=label if i == 0 else None,
+                zorder=float(collection.get_zorder()),
+            )
+        )
+    return rules
+
+
+def _boxes(collection: Any, x: _AxisReading, y: _AxisReading) -> list[ir.Mark] | str:
+    """Return a `Rect` per polygon of a PolyCollection that is an upright rectangle.
+
+    `broken_barh` draws such rectangles. The label goes on the first only.
+    """
+    faces = collection.get_facecolors()
+    edges = collection.get_edgecolors()
+    widths = np.atleast_1d(np.asarray(collection.get_linewidths(), float))
+    label = _label(collection.get_label())
+    rects: list[ir.Mark] = []
+    for i, path in enumerate(collection.get_paths()):
+        corners = np.asarray(path.vertices, float)
+        xs, ys = np.unique(corners[:, 0]), np.unique(corners[:, 1])
+        if len(xs) != 2 or len(ys) != 2 or len(corners) not in (4, 5):
+            return _name(collection)
+        rects.append(
+            ir.Rect(
+                x=_coord(xs[0], "data", x),
+                x2=_coord(xs[1], "data", x),
+                y=_coord(ys[0], "data", y),
+                y2=_coord(ys[1], "data", y),
+                color=_hex(faces[i % len(faces)]) if len(faces) else None,
+                **_pattern(collection),
+                edgecolor=_edge(edges[i % len(edges)]) if len(edges) else None,
+                linewidth=float(widths[i % len(widths)]),
+                label=label if i == 0 else None,
+                zorder=float(collection.get_zorder()),
+            )
+        )
+    return rects
+
+
+def _axline(
+    line: Any, ax: Axes, x: _AxisReading, y: _AxisReading
+) -> ir.Rule | str | None:
+    """Return an `axline` as a `Rule` from one edge of the view to the other.
+
+    chartir has no line without ends: a client that changes the limits shows a
+    segment.
+    """
+    # private API: AxLine keeps the transform of its points only in `_transform`
+    if line._transform is not ax.transData:
+        return f"axline not in data coordinates ({line.get_label()})"
+    x1, y1 = _number_pair(line.get_xy1(), ax)
+    if line.get_xy2() is not None:
+        x2, y2 = _number_pair(line.get_xy2(), ax)
+        slope = np.inf if x2 == x1 else (y2 - y1) / (x2 - x1)
+    else:
+        slope = line.get_slope()
+    (left, right), (bottom, top) = ax.get_xlim(), ax.get_ylim()
+    if np.isinf(slope):
+        ends = ((x1, bottom), (x1, top))
+    else:
+        ends = ((left, y1 + slope * (left - x1)), (right, y1 + slope * (right - x1)))
+    (xa, ya), (xb, yb) = ends
+    dash = _dash(line.get_linestyle())
+    if dash is None:  # no line drawn
+        return None
+    mark = ir.Rule(
+        x=_coord(xa, "data", x),
+        x2=_coord(xb, "data", x),
+        y=_coord(ya, "data", y),
+        y2=_coord(yb, "data", y),
+        color=_hex(line.get_color(), line.get_alpha()),
+        dash=dash,
+        linewidth=float(line.get_linewidth()),
+        label=_label(line.get_label()),
+        zorder=float(line.get_zorder()),
+    )
+    return mark
+
+
+def _number_pair(point: Any, ax: Axes) -> tuple[float, float]:
+    return _number(point[0], ax.xaxis), _number(point[1], ax.yaxis)
+
+
 def _collection_style(collection: Any) -> ir.Dash:
     """Return the dash of a LineCollection, e.g. "dashed"."""
     import matplotlib as mpl
@@ -1570,7 +1688,14 @@ MARKERS = (*SHAPES, ".")
 
 
 def _in_data(ax: Axes, collection: Any) -> bool:
+    """Return whether a collection's offsets (e.g. scatter's points) are in data."""
     return collection.get_offset_transform().contains_branch(ax.transData)
+
+
+def _paths_in_data(ax: Axes, collection: Any) -> bool:
+    """Return whether a collection's paths are in data, with no offsets."""
+    offsets = np.asarray(collection.get_offsets(), dtype=float)
+    return collection.get_transform() is ax.transData and not offsets.any()
 
 
 def _point(collection: Any, x: _AxisReading, y: _AxisReading) -> ir.Point | str | None:
