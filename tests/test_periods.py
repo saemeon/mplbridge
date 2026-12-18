@@ -86,6 +86,14 @@ def test_library_inverse():
     assert chart.marks[0].x == tuple(QUARTERS)
 
 
+def test_annotations_do_not_decide_the_time_unit():
+    fig = noted(mixed=False)
+    fig.axes[0].axvline(datetime.datetime(2024, 2, 14))  # not a quarter start
+    chart = read_axes(fig.axes[0])
+    assert chart.x.time_unit == "quarter"
+    assert chart.unread == ()
+
+
 def test_periods_and_dates_mixed():
     chart = read_axes(noted(mixed=True).axes[0])
     assert chart.x.time_unit is None

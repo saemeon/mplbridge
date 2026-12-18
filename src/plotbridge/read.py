@@ -336,8 +336,11 @@ def _refs(transform: Any, ax: Axes) -> tuple[ir.Ref, ir.Ref] | None:
 
 
 def _coord(value: float, ref: str, axis: _AxisReading) -> Any:
+    """Return one coordinate of an annotation (rule, rectangle, text, stem)."""
     if ref == "axes":
         return float(value)
+    if axis.unit == "date":
+        return axis.to_dates([value], series=False)[0]
     return _coords([value], axis)[0]
 
 
@@ -900,12 +903,18 @@ class _AxisReading:
     def categories(self) -> tuple[str, ...]:
         return self.ir.categories
 
-    def to_dates(self, numbers: Sequence[float]) -> list[datetime.datetime]:
-        """Return the values of axis numbers on a date axis, and note the time unit."""
+    def to_dates(
+        self, numbers: Sequence[float], series: bool = True
+    ) -> list[datetime.datetime]:
+        """Return the values of axis numbers on a date axis.
+
+        Only the numbers of series (not of annotations) decide the time unit.
+        """
         if self.inverse is None:
             return _dates(list(numbers))
         values, time_unit = self.inverse([float(n) for n in numbers])
-        self.time_units.add(time_unit)
+        if series:
+            self.time_units.add(time_unit)
         return [_datetime(v) for v in values]
 
     def finish(self, unread: list[str]) -> ir.Axis:
