@@ -32,7 +32,7 @@ Each step: reader + plotir node + `MatplotlibTarget` (pixel round trip) + `Plotl
 - [x] step lines, stairs, stems (`Group("stem")`)
 - [x] pie (`Arc`, `Group("pie")`)
 - [x] heatmap (`imshow`, `pcolormesh`, `pcolor`) and its colour scale
-- [ ] axis details: scale (log), inverted, number format, tick names on a value axis
+- [x] axis details: scale (log), inverted, number format, tick names on a value axis
 - [ ] period unit kind and the `__crawl__` / `Container` protocol, tested with a small library of its own in the tests; boxes (`Box` mark) come through it, since plain matplotlib keeps no box numbers
 - [ ] shim to the old records and the export tests, in the in-house library (owner)
 - Q: Do tables go into plotir (like Pandoc's `Table`), or stay out of plotbridge?

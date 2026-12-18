@@ -294,6 +294,78 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot set y limits")
 
+    def set_xscale(self, value: str) -> Self:
+        """Set the scale of the x axis.
+
+        Parameters
+        ----------
+        value : str
+            matplotlib's scale name, e.g. "log", "symlog".
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show an x scale {value!r}")
+
+    def set_yscale(self, value: str, yaxis: str = "y") -> Self:
+        """Set the scale of a y axis.
+
+        Parameters
+        ----------
+        value : str
+            matplotlib's scale name, e.g. "log", "symlog".
+        yaxis : str
+            ID of the y axis: "y", or "y2" for the twin axis.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show a y scale {value!r}")
+
+    def set_xformat(self, template: str) -> Self:
+        """Set how the x tick labels show the values.
+
+        Parameters
+        ----------
+        template : str
+            Python format string with the value as x, e.g. "{x:,.2f}", "{x:.0%}".
+        """
+        raise Unsupported(f"{type(self).__name__} cannot format x tick labels")
+
+    def set_yformat(self, template: str, yaxis: str = "y") -> Self:
+        """Set how the tick labels of a y axis show the values.
+
+        Parameters
+        ----------
+        template : str
+            Python format string with the value as x, e.g. "{x:,.2f}", "{x:.0%}".
+        yaxis : str
+            ID of the y axis: "y", or "y2" for the twin axis.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot format y tick labels")
+
+    def set_xticks(self, ticks: Sequence[float], labels: Sequence[str]) -> Self:
+        """Set fixed x ticks with names.
+
+        Parameters
+        ----------
+        ticks : sequence of float
+            Tick positions in data units.
+        labels : sequence of str
+            The name at each tick.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot name x ticks")
+
+    def set_yticks(
+        self, ticks: Sequence[float], labels: Sequence[str], yaxis: str = "y"
+    ) -> Self:
+        """Set fixed ticks with names on a y axis.
+
+        Parameters
+        ----------
+        ticks : sequence of float
+            Tick positions in data units.
+        labels : sequence of str
+            The name at each tick.
+        yaxis : str
+            ID of the y axis: "y", or "y2" for the twin axis.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot name y ticks")
+
     def legend(self, labels: Sequence[str] = ()) -> Self:
         """Show a legend of the labelled marks.
 

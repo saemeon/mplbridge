@@ -58,13 +58,15 @@ def read_axes(ax: Axes) -> ir.Chart:
     ax : matplotlib.axes.Axes
         The Axes to read.
     """
-    x = _axis(ax.xaxis, "x", ax.get_xlim(), ax.get_xlabel())
-    y = _axis(ax.yaxis, "y", ax.get_ylim(), ax.get_ylabel())
+    axis_unread: list[str] = []
+    x = _axis(ax.xaxis, "x", ax.get_xlim(), ax.get_xlabel(), axis_unread)
+    y = _axis(ax.yaxis, "y", ax.get_ylim(), ax.get_ylabel(), axis_unread)
     marks, unread = _read_marks(ax, x, y)
+    unread += axis_unread
     twin = _twin(ax)
     y2 = None
     if twin is not None:
-        y2 = _axis(twin.yaxis, "y2", twin.get_ylim(), twin.get_ylabel())
+        y2 = _axis(twin.yaxis, "y2", twin.get_ylim(), twin.get_ylabel(), unread)
         twin_marks, twin_unread = _read_marks(twin, x, y2)
         marks += [_on_y2(mark) for mark in twin_marks]
         unread += twin_unread
@@ -823,7 +825,9 @@ def _is_dodge(bars: list[ir.Bar]) -> bool:
     return bool(np.allclose(np.diff(sorted(moves)), width))
 
 
-def _axis(axis: MplAxis, name: str, limits: tuple[float, float], label: str) -> ir.Axis:
+def _axis(
+    axis: MplAxis, name: str, limits: tuple[float, float], label: str, unread: list[str]
+) -> ir.Axis:
     converter = _converter(axis)
     if isinstance(converter, StrCategoryConverter):
         # private API: UnitData keeps the names by position only in `_mapping`
@@ -833,7 +837,80 @@ def _axis(axis: MplAxis, name: str, limits: tuple[float, float], label: str) -> 
     if converter is not None and type(converter).__module__ == "matplotlib.dates":
         low, high = _dates(list(limits))
         return ir.Axis(name, "date", (low, high), label=label)
-    return ir.Axis(name, "number", _floats(limits), label=label)
+    ticks, names = _tick_names(axis)
+    result = ir.Axis(
+        name,
+        "number",
+        _floats(limits),
+        label=label,
+        scale=axis.get_scale(),
+        format=None if names else _number_format(axis, unread),
+        ticks=ticks,
+        tick_labels=names,
+    )
+    return result
+
+
+def _tick_names(axis: MplAxis) -> tuple[tuple[float, ...], tuple[str, ...]]:
+    """Return fixed ticks whose labels name them, e.g. `set_yticks(ticks, labels)`.
+
+    Labels that show their position as a number are not names.
+    """
+    from matplotlib.ticker import FixedLocator, ScalarFormatter
+
+    locator, formatter = axis.get_major_locator(), axis.get_major_formatter()
+    if not isinstance(locator, FixedLocator) or isinstance(formatter, ScalarFormatter):
+        return (), ()
+    ticks = [float(t) for t in locator()]
+    names = [str(name) for name in formatter.format_ticks(ticks)]
+
+    def shows_position(position: float, name: str) -> bool:
+        try:
+            return bool(np.isclose(float(name.replace("\u2212", "-")), position))
+        except ValueError:
+            return False
+
+    if all(shows_position(t, n) for t, n in zip(ticks, names, strict=True)):
+        return (), ()
+    return tuple(ticks), tuple(names)
+
+
+def _number_format(axis: MplAxis, unread: list[str]) -> str | None:
+    """Return how the tick labels show the values as a Python format string.
+
+    Reads `StrMethodFormatter`, `FormatStrFormatter` ("%.1f", "%d") and
+    `PercentFormatter` with fixed decimals; the automatic formats give None.
+    """
+    import re
+
+    from matplotlib.ticker import (
+        FormatStrFormatter,
+        LogFormatter,
+        PercentFormatter,
+        ScalarFormatter,
+        StrMethodFormatter,
+    )
+
+    formatter = axis.get_major_formatter()
+    if isinstance(formatter, (ScalarFormatter, LogFormatter)):
+        return None
+    if isinstance(formatter, StrMethodFormatter):
+        return formatter.fmt
+    if isinstance(formatter, FormatStrFormatter):
+        if formatter.fmt in ("%d", "%i"):
+            return "{x:.0f}"
+        match = re.fullmatch(r"%([,]?\.\d+f)", formatter.fmt)
+        if match:
+            return "{x:" + match.group(1) + "}"
+    if isinstance(formatter, PercentFormatter) and formatter.decimals is not None:
+        symbol = formatter.symbol or ""
+        if formatter.xmax == 1:
+            return "{x:." + str(formatter.decimals) + "%}" if symbol == "%" else None
+        if formatter.xmax == 100:
+            return "{x:." + str(formatter.decimals) + "f}" + symbol
+    name = "x" if axis is axis.axes.xaxis else "y"
+    unread.append(f"tick labels of the {name} axis by {type(formatter).__name__}")
+    return None
 
 
 def _converter(axis: MplAxis) -> Any:

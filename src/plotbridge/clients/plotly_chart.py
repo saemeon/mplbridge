@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import datetime
+import math
+import re
 from typing import TYPE_CHECKING, Any
 
 from plotbridge.client import ChartClient, Unsupported
@@ -336,14 +338,52 @@ class PlotlyChart(ChartClient):
 
     def set_xlim(self, left: Any, right: Any) -> Self:
         """Set `layout.xaxis.range`; on a category axis, in positions."""
-        self._layout.setdefault("xaxis", {})["range"] = _values([left, right])
+        axis = self._layout.setdefault("xaxis", {})
+        axis["range"] = _range(axis, _values([left, right]))
         return self
 
     def set_ylim(self, bottom: Any, top: Any, yaxis: str = "y") -> Self:
         """Set `layout.yaxis.range`, or `layout.yaxis2` for the twin."""
-        key = "yaxis" + self._yid({"yaxis": yaxis})[1:]
-        self._layout.setdefault(key, {})["range"] = [bottom, top]
+        axis = self._axis(yaxis)
+        axis["range"] = _range(axis, [bottom, top])
         return self
+
+    def set_xscale(self, value: str) -> Self:
+        """Set `layout.xaxis.type`: Plotly knows "log" only."""
+        self._layout.setdefault("xaxis", {})["type"] = _scale(value)
+        return self
+
+    def set_yscale(self, value: str, yaxis: str = "y") -> Self:
+        """Set `layout.yaxis.type`: Plotly knows "log" only."""
+        self._axis(yaxis)["type"] = _scale(value)
+        return self
+
+    def set_xformat(self, template: str) -> Self:
+        """Set `tickformat` (d3 follows Python's format spec), prefix and suffix."""
+        self._layout.setdefault("xaxis", {}).update(_tickformat(template))
+        return self
+
+    def set_yformat(self, template: str, yaxis: str = "y") -> Self:
+        """Set `tickformat` (d3 follows Python's format spec), prefix and suffix."""
+        self._axis(yaxis).update(_tickformat(template))
+        return self
+
+    def set_xticks(self, ticks: Sequence[float], labels: Sequence[str]) -> Self:
+        """Set `tickvals` and `ticktext`."""
+        axis = self._layout.setdefault("xaxis", {})
+        axis.update(tickvals=list(ticks), ticktext=list(labels))
+        return self
+
+    def set_yticks(
+        self, ticks: Sequence[float], labels: Sequence[str], yaxis: str = "y"
+    ) -> Self:
+        """Set `tickvals` and `ticktext`."""
+        self._axis(yaxis).update(tickvals=list(ticks), ticktext=list(labels))
+        return self
+
+    def _axis(self, yaxis: str) -> dict[str, Any]:
+        """Return the layout dict of a y axis: `yaxis`, or `yaxis2` for the twin."""
+        return self._layout.setdefault("yaxis" + self._yid({"yaxis": yaxis})[1:], {})
 
     def legend(self, labels: Sequence[str] = ()) -> Self:
         """Show the legend; with labels, only those, ranked in their order."""
@@ -428,6 +468,33 @@ def _error_dicts(errors: dict[str, Any]) -> dict[str, Any]:
                 **style,
             }
     return dicts
+
+
+def _scale(value: str) -> str:
+    if value != "log":
+        raise Unsupported(f"PlotlyChart cannot show a {value!r} axis")
+    return "log"
+
+
+def _range(axis: dict[str, Any], ends: list[Any]) -> list[Any]:
+    """Return a Plotly range: a log axis takes the exponents (base 10) of the ends."""
+    if axis.get("type") == "log":
+        return [round(math.log10(end), 9) for end in ends]
+    return ends
+
+
+def _tickformat(template: str) -> dict[str, str]:
+    """Return Plotly's tickformat, tickprefix and ticksuffix of "{x:SPEC}" in text."""
+    match = re.fullmatch(r"(.*?)\{x:([^{}]*)\}(.*)", template)
+    if match is None:
+        raise Unsupported(f"PlotlyChart cannot show tick labels like {template!r}")
+    prefix, spec, suffix = match.groups()
+    found = {"tickformat": spec}
+    if prefix:
+        found["tickprefix"] = prefix
+    if suffix:
+        found["ticksuffix"] = suffix
+    return found
 
 
 def _hex_rgba(color: str) -> str:

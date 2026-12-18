@@ -41,6 +41,12 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
                 raise ValueError(str(error)) from error
             problems.append(str(error))
 
+    axes = [("x", chart.x, {}), ("y", chart.y, {})]
+    if chart.y2 is not None:
+        axes.append(("y", chart.y2, {"yaxis": "y2"}))
+    for name, axis, which in axes:  # before the marks and limits: they depend on it
+        if axis.scale != "linear":
+            attempt(f"set_{name}scale", axis.scale, **which)
     for mark in chart.marks:
         _write_mark(mark, target, attempt)
     if chart.x.limits is not None:
@@ -58,6 +64,11 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
             attempt("set_ylim", *_limits(chart.y2), yaxis="y2")
         if chart.y2.label:
             attempt("set_ylabel", chart.y2.label, yaxis="y2")
+    for name, axis, which in axes:
+        if axis.format is not None:
+            attempt(f"set_{name}format", axis.format, **which)
+        if axis.ticks:
+            attempt(f"set_{name}ticks", axis.ticks, axis.tick_labels, **which)
     if chart.legend and chart.legend_order:
         attempt("legend", chart.legend_order)
     elif chart.legend:

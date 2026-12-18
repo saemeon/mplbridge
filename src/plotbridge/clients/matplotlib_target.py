@@ -330,6 +330,38 @@ class MatplotlibTarget(Target):
         self._on({"yaxis": yaxis}).set_ylim(bottom, top)
         return self
 
+    def set_xscale(self, value: str) -> Self:
+        """Set the x scale; see `Target.set_xscale`."""
+        self.ax.set_xscale(value)
+        return self
+
+    def set_yscale(self, value: str, yaxis: str = "y") -> Self:
+        """Set a y scale; see `Target.set_yscale`."""
+        self._on({"yaxis": yaxis}).set_yscale(value)
+        return self
+
+    def set_xformat(self, template: str) -> Self:
+        """Format x tick labels with `StrMethodFormatter`."""
+        self.ax.xaxis.set_major_formatter(template)
+        return self
+
+    def set_yformat(self, template: str, yaxis: str = "y") -> Self:
+        """Format y tick labels with `StrMethodFormatter`."""
+        self._on({"yaxis": yaxis}).yaxis.set_major_formatter(template)
+        return self
+
+    def set_xticks(self, ticks: Sequence[float], labels: Sequence[str]) -> Self:
+        """Set named x ticks; see `Target.set_xticks`."""
+        self.ax.set_xticks(list(ticks), list(labels))
+        return self
+
+    def set_yticks(
+        self, ticks: Sequence[float], labels: Sequence[str], yaxis: str = "y"
+    ) -> Self:
+        """Set named y ticks; see `Target.set_yticks`."""
+        self._on({"yaxis": yaxis}).set_yticks(list(ticks), list(labels))
+        return self
+
     def legend(self, labels: Sequence[str] = ()) -> Self:
         """Show a legend on the main Axes, with the marks of the twin too."""
         handles: dict[str, Any] = {}

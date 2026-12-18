@@ -20,6 +20,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Line.step` from `step` and `drawstyle`; `stairs` as a step `Line` or `Area`; stems as `Group("stem")` of `Point` heads and `Rule` stems; `Target.stem`.
 - `Arc` mark from `Wedge` patches; slices with one centre become `Group("pie")`; `Target.arc` and `Target.pie`.
 - `Heatmap` mark with a Vega-Lite-named colour `Scale` ("threshold" classes or "linear"), from `pcolormesh`, `pcolor` and `imshow`; colour bars are not read as charts; `Target.heatmap`.
+- `Axis.scale`, `Axis.format` (a Python format string such as "{x:.1f}%"), `Axis.ticks` and `Axis.tick_labels`; `Target.set_xscale`, `set_yscale`, `set_xformat`, `set_yformat`, `set_xticks`, `set_yticks`. Inverted axes keep their limits in drawn order.
 - `MatplotlibTarget` (round trip) and `PlotlyChart` clients (`plotbridge.clients`).
 
 ### Changed

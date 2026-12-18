@@ -45,10 +45,22 @@ class Axis:
     limits : tuple, optional
         Ends of the axis as drawn, in data units: floats, `datetime.datetime` on
         a date axis, positions (0, 1, ...) on a category axis. None if not read.
+        The first end is at the left or bottom, so an inverted axis has the
+        higher value first.
     categories : tuple of str
         Category axis: the names in the order of their positions.
     label : str
         Text of the axis label.
+    scale : str
+        matplotlib's scale name: "linear", "log", "symlog", "logit", ...
+    format : str, optional
+        How tick labels show a value x, as a Python format string, e.g.
+        "{x:,.2f}", "{x:.0%}", "{x:.1f}%". None for matplotlib's automatic labels.
+    ticks : tuple of float
+        Number axis with names at fixed ticks (e.g. `set_yticks(ticks, labels)`):
+        the tick positions; else empty.
+    tick_labels : tuple of str
+        The names at `ticks`, in the same order.
     """
 
     id: str
@@ -56,6 +68,10 @@ class Axis:
     limits: tuple[Any, Any] | None = None
     categories: tuple[str, ...] = ()
     label: str = ""
+    scale: str = "linear"
+    format: str | None = None
+    ticks: tuple[float, ...] = ()
+    tick_labels: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
