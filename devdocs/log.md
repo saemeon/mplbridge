@@ -70,3 +70,6 @@ Closed: a failing artist becomes a note; hidden and empty artists are left out; 
 
 ## [2026-12-18] decision | The name stays chartbridge with tables in scope
 Owner's choice ("keep chartbridge"), asked in a side chat once tables came into scope. A chartir Figure holds both charts and tables, so the names chartbridge and chartir still fit. figbridge/figir was considered and turned down.
+
+## [2026-12-18] finding | Legends and colour classes: design proposal
+`devdocs/design-legends.md`: a `Legend` node (entries with symbol, colour, dash, shape; title, orient, columns, an optional colour scale for colourbars), `Chart.legends` and `Figure.legends` in place of `legend` and `legend_order`, names and classes matched from legend entries by label and then by colour (`Point.classes`), and `Point.values` with a `Scale`. Would be chartir 0.3. Waits for the owner's review.
