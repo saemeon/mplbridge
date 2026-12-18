@@ -6,9 +6,10 @@ import dataclasses
 import datetime
 import json
 import math
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal, Union
+from typing import Any, Literal, NamedTuple, Union
 
 __all__ = [
     "VERSION",
@@ -30,6 +31,7 @@ __all__ = [
     "Edges",
     "ErrorBar",
     "Figure",
+    "Format",
     "Group",
     "Heatmap",
     "Inline",
@@ -52,6 +54,7 @@ __all__ = [
     "UnitKind",
     "from_dict",
     "from_json",
+    "parse_format",
     "to_dict",
     "to_json",
 ]
@@ -154,6 +157,103 @@ class Axis:
     grid: bool = False
     labels: bool = True
     tick_step: float | None = None
+
+
+class Format(NamedTuple):
+    """What a format string of `Axis.format` or `Cell.format` shows; see `parse_format`.
+
+    Parameters
+    ----------
+    kind : {"fixed", "percent", "integer", "exponent", "general", "date", "other"}
+        How the value is written: Python's format types "f", "%", "d", "e",
+        "g" (or none), a strftime date format, or another type.
+    decimals : int, optional
+        Digits after the decimal point; None where the format chooses them
+        ("general", whose precision counts significant digits, "date",
+        "other").
+    scale : float
+        The factor the value is shown times: 100 for "percent", else 1. An
+        axis's `format_factor` comes on top.
+    grouping : str
+        The thousands separator: "," or "_", or "" for none.
+    prefix, suffix : str
+        Text before and after the value.
+    spec : str
+        The format spec inside the braces, e.g. ",.1f"; the whole strftime
+        format for "date".
+    """
+
+    kind: str
+    decimals: int | None
+    scale: float = 1.0
+    grouping: str = ""
+    prefix: str = ""
+    suffix: str = ""
+    spec: str = ""
+
+
+_KINDS = {"f": "fixed", "F": "fixed", "%": "percent", "d": "integer", "n": "integer"}
+_KINDS |= {
+    "e": "exponent",
+    "E": "exponent",
+    "g": "general",
+    "G": "general",
+    "": "general",
+}
+_SPEC = re.compile(
+    r"(?:.?[<>=^])?[+\- ]?z?#?0?\d*(?P<grouping>[,_])?(?:\.(?P<decimals>\d+))?"
+    r"(?P<type>[bcdeEfFgGnosxX%]?)"
+)
+
+
+def parse_format(template: str) -> Format:
+    """Return what a format string shows: kind, decimals, scale, and text around.
+
+    "{x:,.1f}" is fixed with 1 decimal and grouping; "{x:.0%}" percent with 0
+    decimals and scale 100; "{x:d} kg" integer with the suffix " kg";
+    "%Y-%m" and "{x:%Y-%m}" a date. Without a precision, "f", "%" and "e" show
+    6 decimals.
+
+    Parameters
+    ----------
+    template : str
+        A format string with the value as x, as `Axis.format` and `Cell.format`
+        hold it, or a strftime format of a date axis.
+
+    Raises
+    ------
+    ValueError
+        If the text is neither "{x:SPEC}" with text around nor a date format.
+    """
+    match = re.fullmatch(r"([^{}]*)\{x(?::([^{}]*))?\}([^{}]*)", template)
+    if match is None:
+        if "{" not in template and "%" in template:
+            return Format("date", None, spec=template)
+        msg = f"format {template!r}: use '{{x:SPEC}}' or a strftime format"
+        raise ValueError(msg)
+    prefix, spec, suffix = match.group(1), match.group(2) or "", match.group(3)
+    if re.search(r"%[a-zA-Z]", spec):
+        return Format("date", None, 1.0, "", prefix, suffix, spec)
+    parts = _SPEC.fullmatch(spec)
+    if parts is None:
+        msg = f"format {template!r}: {spec!r} is not a Python format spec"
+        raise ValueError(msg)
+    kind = _KINDS.get(parts["type"], "other")
+    decimals: int | None = None
+    if kind in ("fixed", "percent", "exponent"):
+        decimals = 6 if parts["decimals"] is None else int(parts["decimals"])
+    elif kind == "integer":
+        decimals = 0
+    found = Format(
+        kind,
+        decimals,
+        100.0 if kind == "percent" else 1.0,
+        parts["grouping"] or "",
+        prefix,
+        suffix,
+        spec,
+    )
+    return found
 
 
 @dataclass(frozen=True)

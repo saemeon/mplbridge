@@ -142,3 +142,29 @@ def test_group_attrs_keep_lists_as_tuples_and_default_to_empty():
     assert ir.Group("stack", ()).attrs == {}
     assert ir.to_dict(group)["attrs"] == {"steps": [1, [2, 3]]}
     assert ir.from_dict(ir.to_dict(group)) == group
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        ("{x:,.1f}", ir.Format("fixed", 1, 1.0, ",", "", "", ",.1f")),
+        ("{x:.0%}", ir.Format("percent", 0, 100.0, "", "", "", ".0%")),
+        ("{x:%}", ir.Format("percent", 6, 100.0, "", "", "", "%")),
+        ("{x:d} kg", ir.Format("integer", 0, 1.0, "", "", " kg", "d")),
+        ("CHF {x:_.2f}", ir.Format("fixed", 2, 1.0, "_", "CHF ", "", "_.2f")),
+        ("{x:+.3e}", ir.Format("exponent", 3, 1.0, "", "", "", "+.3e")),
+        ("{x:.3g}", ir.Format("general", None, 1.0, "", "", "", ".3g")),
+        ("{x}", ir.Format("general", None, 1.0, "", "", "", "")),
+        ("{x:x}", ir.Format("other", None, 1.0, "", "", "", "x")),
+        ("%Y-%m", ir.Format("date", None, 1.0, "", "", "", "%Y-%m")),
+        ("Q {x:%Y}", ir.Format("date", None, 1.0, "", "Q ", "", "%Y")),
+    ],
+)
+def test_parse_format(template, expected):
+    assert ir.parse_format(template) == expected
+
+
+@pytest.mark.parametrize("template", ["{y:.1f}", "{x:.1f} {x:.2f}", "{x:.1q}", "plain"])
+def test_parse_format_refuses_other_texts(template):
+    with pytest.raises(ValueError, match="format"):
+        ir.parse_format(template)

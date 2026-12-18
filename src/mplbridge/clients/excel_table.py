@@ -66,16 +66,22 @@ def number_format(template: str) -> str | None:
     template : str
         A format string with the value as x, as `ir.Cell.format`.
     """
-    match = re.fullmatch(r"([^{}]*)\{x:([^{}]*)\}([^{}]*)", template)
-    if match is None:
+    try:
+        found = ir.parse_format(template)
+    except ValueError:
         return None
-    before, spec, after = match.groups()
-    dates = re.search(r"%[a-zA-Z]", spec) is not None
-    core = _date_format(spec) if dates else _number_spec(spec)
+    if found.kind == "date":
+        core = _date_format(found.spec)
+    elif found.kind in ("fixed", "percent", "integer") and found.grouping != "_":
+        places = found.decimals or 0
+        digits = "." + "0" * places if places else ""
+        core = ("#,##0" if found.grouping else "0") + digits
+        core += "%" if found.kind == "percent" else ""
+    else:
+        return None
     if core is None:
         return None
-    found = _quoted(before) + core + _quoted(after)
-    return found
+    return _quoted(found.prefix) + core + _quoted(found.suffix)
 
 
 class ExcelWriter(CellWriter):
@@ -279,20 +285,6 @@ def _line(width: float) -> str:
     if width < 2:
         return "medium"
     return "thick"
-
-
-def _number_spec(spec: str) -> str | None:
-    match = re.fullmatch(r"(,)?(?:\.(\d+))?([fd%])?", spec)
-    if match is None:
-        return None
-    comma, digits, kind = match.groups()
-    if kind == "d" and digits:
-        return None
-    if kind is None and digits is None:
-        return None
-    places = int(digits) if digits is not None else (0 if kind == "d" else 6)
-    found = ("#,##0" if comma else "0") + ("." + "0" * places if places else "")
-    return found + ("%" if kind == "%" else "")
 
 
 def _date_format(spec: str) -> str | None:

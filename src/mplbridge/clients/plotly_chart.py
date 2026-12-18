@@ -738,17 +738,17 @@ def _tickformat(template: str) -> dict[str, str]:
     d3's "d" rounds where "{x:d}" cuts off; they differ only on ticks that are
     not whole numbers.
     """
-    if "{" not in template:
-        return {"tickformat": _time_format(template)}
-    match = re.fullmatch(r"(.*?)\{x:([^{}]*)\}(.*)", template)
-    if match is None:
-        raise Unsupported(f"PlotlyChart cannot show tick labels like {template!r}")
-    prefix, spec, suffix = match.groups()
+    try:
+        parsed = ir.parse_format(template)
+    except ValueError as error:
+        msg = f"PlotlyChart cannot show tick labels like {template!r}"
+        raise Unsupported(msg) from error
+    spec = _time_format(parsed.spec) if parsed.kind == "date" else parsed.spec
     found = {"tickformat": spec}
-    if prefix:
-        found["tickprefix"] = prefix
-    if suffix:
-        found["ticksuffix"] = suffix
+    if parsed.prefix:
+        found["tickprefix"] = parsed.prefix
+    if parsed.suffix:
+        found["ticksuffix"] = parsed.suffix
     return found
 
 
