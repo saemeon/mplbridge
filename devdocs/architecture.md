@@ -12,7 +12,7 @@ matplotlib figure
   → reader (chartbridge.read)       artists → matplotlib calls → chartir
   → chartir (chartbridge.ir)         the neutral chart format
   → write(chartir, client)          dispatch by mark kind, one problems channel
-  → client (chartbridge.client)     ChartClient, RestChartClient, and their subclasses
+  → client (chartbridge.client)     ChartClient and its subclasses
 ```
 
 ### 1. chartir (`chartbridge.ir`)
@@ -47,10 +47,7 @@ The Pandoc pattern: readers → one small neutral format → writers.
 - Builder methods return the client itself, so calls chain (as in plotly, dygraphs, datawrapper).
 - It inherits the target protocol; a subclass overrides the methods its client supports. A missing one is a problem, not a crash. More methods (`area`, `scatter`, `errorbar`, `axhline`, `axvspan`, `text`, `annotate`) come with the reader coverage.
 
-**`RestChartClient(ChartClient)`**: adds a chart service.
-- `chart_id`, and the REST verbs of datawrapper's `BaseChart`: `get(chart_id)` (classmethod), `create()`, `update()` (sends the full config and data), `publish()`, `delete()`, `duplicate()`, `export_png()`, `export_svg()`, `export_pdf()`.
-- One transport hook, the classmethod `_send(action, chart_id, config, data, **options)`, which a subclass fills with the calls of its raw client. `create` and `update` raise when `check()` finds problems, unless `strict=False`.
-- Local edits never touch the service; only these calls do.
+A client of a chart service is a `ChartClient` subclass that implements its own service calls (decision 2026-12-18: `RestChartClient` removed).
 
 **Tables** (`devdocs/design-tables.md`): `write_table(table, target)` hands the whole node to `TableTarget.table`. `TableClient` builds a table for a service on cell blocks of the drawn grid (`chartbridge.table.grid`) and dispatches each style property to whole rows, whole columns, header levels or single cells (`style_rows`, `style_columns`, `style_levels`, `style_cells`), never widening a selection. `write_figure(figure, target)` writes the charts and the tables.
 
@@ -60,7 +57,7 @@ The Pandoc pattern: readers → one small neutral format → writers.
 - matplotlib target: replays chartir on a new figure. This is the round-trip test.
 - `PlotlyChart(ChartClient)`: thin, wraps `go.Figure`, `to_config()` is `to_dict()`. It proves that the base class is generic. matplotlylib (`renderer.py`, `mpltools.py`) shows how matplotlib style and layout map to Plotly.
 - dygraphs: later, a thin `ChartClient` over `Dygraph`.
-- The in-house client lives in the in-house library as a `RestChartClient` subclass.
+- The in-house client lives in the in-house library as a `ChartClient` subclass with its own service calls.
 
 ## Checks
 - Round trip: replay on a new figure and compare the pixels.

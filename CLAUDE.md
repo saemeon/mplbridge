@@ -5,7 +5,7 @@ kind: library
 stage: alpha
 naming reference: Vega-Lite for the IR, matplotlib (Axes API) for reader calls and client plotting methods, datawrapper (REST verbs) for client server calls, Pandoc for document structure; Python verbs (`to_`, `from_`) first; plain English where none of them has a term
 
-Reads a matplotlib figure into chartir, a neutral, versioned chart format (an intermediate representation, IR), and writes chartir to chart clients: matplotlib (round trip), Plotly, dygraphs, and clients of REST chart services (`ChartClient`, `RestChartClient`).
+Reads a matplotlib figure into chartir, a neutral, versioned chart format (an intermediate representation, IR), and writes chartir to chart clients: matplotlib (round trip), Plotly, dygraphs, and clients of chart services (`ChartClient`).
 
 ## Commands
 - Setup: `uv sync --group dev`

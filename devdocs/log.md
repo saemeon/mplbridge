@@ -124,3 +124,6 @@ The first in-house client needs these four facts of an axis, and they are generi
 
 ## [2026-12-18] decision | Axes are announced before the marks
 The first in-house client turns marks into positions and needs each axis's unit, category names and side before the marks; `write` gave them only after (limits, labels) or not at all. Owner chose an additive setter over moving all axis calls first, because the matplotlib and Plotly targets depend on today's order (limits after the marks). `set_xunit` and `set_yunit` come first and default to doing nothing; a target that is not a `Target` subclass is not asked.
+
+## [2026-12-18] decision | Remove `RestChartClient`
+Owner's decision. `RestChartClient` had one user, and that user keeps its own service calls. `ChartClient` stays; a client of a REST service implements its own service calls. Replaces the REST layer of "Two client base classes". The test client `FakeClient` now subclasses `ChartClient` and tests config, data and problems without a service.

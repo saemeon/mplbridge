@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Callable, Mapping, Sequence
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from typing_extensions import Self
@@ -15,7 +15,6 @@ if TYPE_CHECKING:
 __all__ = [
     "Change",
     "ChartClient",
-    "RestChartClient",
     "TableClient",
     "TableTarget",
     "Target",
@@ -968,124 +967,6 @@ class ChartClient(Target):
     def _check(self) -> list[str]:
         """Return the client's own problems with the config and the data."""
         return []
-
-
-class RestChartClient(ChartClient):
-    """Base of a client of a chart service, with REST verbs.
-
-    A subclass implements `_send`, the one call to its service. Local edits never
-    touch the service; only `get`, `create`, `update`, `publish`, `delete`,
-    `duplicate` and the exports do.
-    """
-
-    #: Actions `_send` receives.
-    ACTIONS: ClassVar[tuple[str, ...]] = (
-        "get",
-        "create",
-        "update",
-        "publish",
-        "delete",
-        "duplicate",
-        "export",
-    )
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.chart_id: str | None = None
-
-    @classmethod
-    def get(cls, chart_id: str) -> Self:
-        """Return the client of a chart on the service.
-
-        Parameters
-        ----------
-        chart_id : str
-            The chart's ID on the service.
-        """
-        config, data = cls._send("get", chart_id)
-        client = cls.from_config(config, data)
-        client.chart_id = chart_id
-        return client
-
-    def create(self, *, strict: bool = True) -> Self:
-        """Create the chart on the service and keep its new ID.
-
-        Parameters
-        ----------
-        strict : bool
-            If True, raise `ValueError` when `check` finds problems.
-        """
-        self._before_sending(strict)
-        self.chart_id = self._send("create", None, self.to_config(), self.to_data())
-        return self
-
-    def update(self, *, strict: bool = True) -> Self:
-        """Send the whole config and data to the chart on the service.
-
-        Parameters
-        ----------
-        strict : bool
-            If True, raise `ValueError` when `check` finds problems.
-        """
-        self._before_sending(strict)
-        self._send("update", self._id(), self.to_config(), self.to_data())
-        return self
-
-    def publish(self) -> Self:
-        """Publish the chart on the service."""
-        self._send("publish", self._id())
-        return self
-
-    def delete(self) -> None:
-        """Delete the chart on the service and forget its ID."""
-        self._send("delete", self._id())
-        self.chart_id = None
-
-    def duplicate(self) -> Self:
-        """Copy the chart on the service and return the client of the copy."""
-        new_id = self._send("duplicate", self._id())
-        return type(self).get(new_id)
-
-    def export_png(self) -> bytes:
-        """Return the service's PNG image of the chart."""
-        return self._send("export", self._id(), format="png")
-
-    def export_svg(self) -> bytes:
-        """Return the service's SVG image of the chart."""
-        return self._send("export", self._id(), format="svg")
-
-    def export_pdf(self) -> bytes:
-        """Return the service's PDF of the chart."""
-        return self._send("export", self._id(), format="pdf")
-
-    @classmethod
-    def _send(
-        cls,
-        action: str,
-        chart_id: str | None,
-        config: dict[str, Any] | None = None,
-        data: Any = None,
-        **options: Any,
-    ) -> Any:
-        """Call the service; a subclass implements it with its raw client.
-
-        Returns, by action: "get" (config, data); "create" and "duplicate" the
-        new chart ID; "export" bytes; the others anything.
-        """
-        msg = f"{cls.__name__} has no transport: implement _send"
-        raise NotImplementedError(msg)
-
-    def _id(self) -> str:
-        if self.chart_id is None:
-            msg = "the chart has no ID on the service: create() or get() first"
-            raise ValueError(msg)
-        return self.chart_id
-
-    def _before_sending(self, strict: bool) -> None:
-        problems = self.check()
-        if strict and problems:
-            msg = "the chart has problems: " + "; ".join(problems)
-            raise ValueError(msg)
 
 
 def merge(base: Mapping[str, Any], change: Mapping[str, Any]) -> dict[str, Any]:

@@ -10,7 +10,7 @@ from matplotlib.collections import EllipseCollection
 from matplotlib.figure import Figure
 
 from chartbridge import ir
-from chartbridge.client import RestChartClient, Target, Unsupported, merge
+from chartbridge.client import ChartClient, Target, Unsupported, merge
 from chartbridge.clients.matplotlib_target import MatplotlibTarget
 from chartbridge.clients.plotly_chart import PlotlyChart
 from chartbridge.read import read_axes
@@ -225,13 +225,11 @@ def test_strict_raises_on_the_first_problem():
         write(chart, LinesOnly(), strict=True)
 
 
-# REST client with a fake service -----------------------------------------------------
+# Chart client with a fake config -----------------------------------------------------
 
 
-class FakeService(RestChartClient):
-    """A client of an in-memory chart service: series entries plus a row table."""
-
-    store: dict = {}  # noqa: RUF012
+class FakeClient(ChartClient):
+    """A client whose config has series entries and whose data is a row table."""
 
     def __init__(self):
         super().__init__()
@@ -262,25 +260,6 @@ class FakeService(RestChartClient):
     def _data(self):
         return (self._raw_data or []) + self._rows
 
-    @classmethod
-    def _send(cls, action, chart_id, config=None, data=None, **options):
-        if action == "get":
-            return cls.store[chart_id]
-        if action == "create":
-            new_id = str(len(cls.store) + 1)
-            cls.store[new_id] = (config, data)
-            return new_id
-        if action == "update":
-            cls.store[chart_id] = (config, data)
-            return None
-        if action == "duplicate":
-            new_id = str(len(cls.store) + 1)
-            cls.store[new_id] = cls.store[chart_id]
-            return new_id
-        if action == "export":
-            return f"{options['format']}:{chart_id}".encode()
-        return None
-
 
 def test_loaded_config_keeps_unknown_keys_through_changes():
     config = {
@@ -289,7 +268,7 @@ def test_loaded_config_keeps_unknown_keys_through_changes():
         "series": [{"key": "a", "type": "line", "custom": 7}],
         "vendor_option": [1, 2],
     }
-    client = FakeService.from_config(config, [{"series": "a", "x": "1", "y": 1.0}])
+    client = FakeClient.from_config(config, [{"series": "a", "x": "1", "y": 1.0}])
     client.update_config(
         {"theme": {"dark": None}, "series": [{"key": "a", "color": "red"}]}
     )
@@ -303,27 +282,17 @@ def test_loaded_config_keeps_unknown_keys_through_changes():
     assert config["theme"] == {"dark": True, "font": "serif"}  # the input is unchanged
 
 
-def test_written_chart_goes_to_the_service_and_back():
-    FakeService.store = {}
+def test_written_chart_keeps_problems_and_loads_back():
     chart = read_axes(line_figure().axes[0])
-    client = FakeService.from_chart(chart)
-    assert "FakeService cannot set y limits" in client.problems
-    with pytest.raises(ValueError, match="has problems"):
-        client.create()  # strict by default
-    client.create(strict=False)
-    assert client.chart_id == "1"
-    loaded = FakeService.get("1")
+    client = FakeClient.from_chart(chart)
+    assert "FakeClient cannot set y limits" in client.problems
+    loaded = FakeClient.from_config(client.to_config(), client.to_data())
     assert loaded.to_config() == client.to_config()
     assert loaded.to_data() == client.to_data()
-    loaded.update_config({"title": "new"}).update(strict=False)
-    assert FakeService.store["1"][0]["title"] == "new"
-    copy = loaded.duplicate()
-    assert copy.chart_id == "2"
-    assert loaded.export_png() == b"png:1"
 
 
 def test_update_config_takes_a_function_and_overwrite():
-    client = FakeService.from_config({"theme": {"dark": True, "font": "serif"}})
+    client = FakeClient.from_config({"theme": {"dark": True, "font": "serif"}})
     client.update_config({"theme": {"font": "sans"}}, overwrite=True)
     client.update_config(lambda c: {**c, "extra": 1})
     assert client.to_config() == {"theme": {"font": "sans"}, "extra": 1}
