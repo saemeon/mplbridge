@@ -1885,6 +1885,9 @@ def _axis(
             ir.Axis(name, orient, "date", (low, high), label=label), axis
         )
     ticks, names = _tick_names(axis)
+    template, factor, auto = (
+        (None, 1.0, False) if names else _number_format(axis, unread)
+    )
     result = ir.Axis(
         name,
         orient,
@@ -1892,7 +1895,9 @@ def _axis(
         _floats(limits),
         label=label,
         scale=axis.get_scale(),
-        format=None if names else _number_format(axis, unread),
+        format=template,
+        format_factor=factor,
+        format_auto=auto,
         ticks=ticks,
         tick_labels=names,
     )
@@ -1973,11 +1978,12 @@ def _tick_names(axis: MplAxis) -> tuple[tuple[float, ...], tuple[str, ...]]:
     return tuple(t for t, _ in pairs), tuple(n for _, n in pairs)
 
 
-def _number_format(axis: MplAxis, unread: list[str]) -> str | None:
-    """Return how the tick labels show the values as a Python format string.
+def _number_format(axis: MplAxis, unread: list[str]) -> tuple[str | None, float, bool]:
+    """Return how the tick labels show the values: format string, factor, auto.
 
     Reads `StrMethodFormatter`, `FormatStrFormatter` ("%.1f", "%d") and
-    `PercentFormatter` with fixed decimals; the automatic formats give None.
+    `PercentFormatter` with any `xmax`, `decimals` and `symbol`; the automatic
+    formats give None.
     """
     from matplotlib.ticker import (
         FormatStrFormatter,
@@ -1989,30 +1995,37 @@ def _number_format(axis: MplAxis, unread: list[str]) -> str | None:
 
     formatter = axis.get_major_formatter()
     if isinstance(formatter, (ScalarFormatter, LogFormatter)):
-        return None
+        return None, 1.0, False
     if isinstance(formatter, StrMethodFormatter):
-        return formatter.fmt
+        return formatter.fmt, 1.0, False
     if isinstance(formatter, FormatStrFormatter):
-        if formatter.fmt in ("%d", "%i"):
-            return "{x:d}"
-        match = re.fullmatch(r"%([,]?\.\d+f)", formatter.fmt)
-        if match:
-            return "{x:" + match.group(1) + "}"
+        match = re.fullmatch(r"(.*?)%(,?)([di]|\.\d+f)(.*)", formatter.fmt)
+        if match and "%" not in match.group(1) + match.group(4).replace("%%", ""):
+            prefix, comma, kind, suffix = match.groups()
+            spec = comma + ("d" if kind in "di" else kind)
+            text = "{x:" + spec + "}"
+            return _brace(prefix) + text + _brace(suffix.replace("%%", "%")), 1.0, False
     if isinstance(formatter, PercentFormatter):
         decimals = formatter.decimals
-        if decimals is None:  # as matplotlib chooses them for the current view
+        auto = decimals is None
+        if auto:  # as matplotlib chooses them for the current view
             low, high = axis.get_view_interval()
             shown = formatter.format_pct(0.0, abs(float(high) - float(low)))
             found = re.search(r"\.(\d+)", shown)
             decimals = len(found.group(1)) if found else 0
         symbol = formatter.symbol or ""
         if formatter.xmax == 1 and symbol == "%":
-            return "{x:." + str(decimals) + "%}"
-        if formatter.xmax == 100:
-            return "{x:." + str(decimals) + "f}" + symbol
+            return "{x:." + str(decimals) + "%}", 1.0, auto
+        factor = 100.0 / float(formatter.xmax)
+        return "{x:." + str(decimals) + "f}" + _brace(symbol), factor, auto
     name = "x" if axis is axis.axes.xaxis else "y"
     unread.append(f"tick labels of the {name} axis by {type(formatter).__name__}")
-    return None
+    return None, 1.0, False
+
+
+def _brace(text: str) -> str:
+    """Return text with its braces doubled, for a Python format string."""
+    return text.replace("{", "{{").replace("}", "}}")
 
 
 def _converter(axis: MplAxis) -> Any:

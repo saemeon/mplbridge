@@ -17,6 +17,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - `write` returns the problems and no longer adds them to `target.problems`; `ChartClient.from_chart(chart)` keeps them.
 
 ### Added
+- `Axis.format_factor` and `Axis.format_auto`: tick labels that show the value times a factor (`PercentFormatter` with any `xmax`, also without a symbol) and decimals that follow the view. `FormatStrFormatter` with text around the number is read. `set_xformat` and `set_yformat` take `factor` and `auto`; `PlotlyChart` refuses a factor.
 - The reader names unlabelled series after the legend entry of their colour, when the entry's symbol fits the mark (seaborn labels only its handles), with a note when one entry names several marks. A scatter with one colour per class gets `Point.classes`. Seaborn's subtitles become entry groups. Figure legends, legends added with `add_artist` and colour bars are read.
 - `Point.values` and `Point.scale` keep the values of `scatter(c=values)` and their colour scale.
 - `MatplotlibTarget` and `PlotlyChart` draw legends with groups, places and entries without marks; `MatplotlibTarget` draws colour bars, `PlotlyChart` those of heatmaps.

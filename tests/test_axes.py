@@ -114,3 +114,67 @@ def test_named_ticks_plotly(to_plotly):
     axis = to_plotly(named_ticks())["layout"]["yaxis"]
     assert axis["tickvals"] == [0.0, 1.0, 2.0]
     assert axis["ticktext"] == ["low", "middle", "high"]
+
+
+@pytest.mark.parametrize(
+    ("formatter", "expected"),
+    [
+        # fractions shown as numbers: 0.012 shows "1.2", next to a "%" label
+        (PercentFormatter(xmax=1, decimals=1, symbol=""), ("{x:.1f}", 100.0, False)),
+        # per mille as numbers: 25 shows "2.5"
+        (PercentFormatter(xmax=1000, decimals=0, symbol=""), ("{x:.0f}", 0.1, False)),
+        (PercentFormatter(xmax=1, decimals=None), ("{x:.0%}", 1.0, True)),
+        (
+            PercentFormatter(xmax=100, decimals=2, symbol=" pc"),
+            ("{x:.2f} pc", 1.0, False),
+        ),
+        (FormatStrFormatter("CHF %.2f"), ("CHF {x:.2f}", 1.0, False)),
+        (FormatStrFormatter("%d%%"), ("{x:d}%", 1.0, False)),
+    ],
+)
+def test_read_scaled_and_automatic_formats(formatter, expected):
+    _fig, ax = small_figure()
+    ax.plot([0, 1], [0, 1])
+    ax.yaxis.set_major_formatter(formatter)
+    y = read_axes(ax).y
+    assert (y.format, y.format_factor, y.format_auto) == expected
+
+
+@pytest.mark.parametrize(
+    "formatter",
+    [
+        PercentFormatter(xmax=1, decimals=1, symbol=""),
+        PercentFormatter(xmax=1000, decimals=0, symbol=""),
+        PercentFormatter(xmax=1, decimals=None),
+    ],
+)
+def test_scaled_and_automatic_formats_round_trip(round_trip, formatter):
+    fig, ax = small_figure()
+    ax.plot([0, 1], [0.01, 0.03])
+    ax.yaxis.set_major_formatter(formatter)
+    assert round_trip(fig) == []
+
+
+def test_automatic_decimals_follow_the_view_in_the_replay():
+    from chartbridge.clients.matplotlib_target import MatplotlibTarget
+    from chartbridge.write import write
+
+    _fig, ax = small_figure()
+    ax.plot([0, 1], [0.01, 0.03])
+    ax.yaxis.set_major_formatter(PercentFormatter(xmax=1))
+    target = MatplotlibTarget()
+    write(read_axes(ax), target)
+    formatter = target.ax.yaxis.get_major_formatter()
+    assert isinstance(formatter, PercentFormatter)
+    assert formatter.decimals is None
+
+
+def test_plotly_refuses_a_format_factor():
+    from chartbridge.clients.plotly_chart import PlotlyChart
+    from chartbridge.write import write
+
+    _fig, ax = small_figure()
+    ax.plot([0, 1], [0.01, 0.03])
+    ax.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=1, symbol=""))
+    problems = write(read_axes(ax), PlotlyChart())
+    assert problems == ["PlotlyChart cannot scale tick labels by 100"]

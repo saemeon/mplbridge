@@ -86,3 +86,6 @@ A block is (row_start, row_stop, col_start, col_stop), 0-based and half-open, on
 
 ## [2026-12-18] decision | The grid interface between table hosts and the selection engine
 Agreed with the mpltablelayers coordinator, pending the owner's review: `host.table_spec()` returns any object of the shape `GridLike`: `index` and `columns` (pandas Index, levels and names), `drawn_rows` and `drawn_cols` (tracks with `region` and `pos`), `title_labels`. The engine defines it as a structural Protocol and derives every lookup from it; chartbridge satisfies it by shape, builds it from the Table node, and imports pandas only inside `table_spec()`.
+
+## [2026-12-18] decision | A format factor next to the format string
+A Python format string can scale only by 100, and only with "%". Tick labels of `PercentFormatter(xmax=1, symbol="")` show 0.012 as "1.2", and those of `xmax=1000` show 25 as "2.5". So `Axis` gets `format_factor` (the labels show the value times it) and `format_auto` (the decimals follow the view; `format` holds the current choice). Neither Vega-Lite nor d3 scales in a format, so `PlotlyChart` refuses a factor. Seen in the second shim run: 13 of 56 failures.

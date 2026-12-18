@@ -537,14 +537,30 @@ class MatplotlibTarget(Target):
         self._on(yaxis=yaxis).set_yscale(value)
         return self
 
-    def set_xformat(self, template: str, xaxis: str = "x") -> Self:
-        """Format x tick labels with `StrMethodFormatter`."""
-        self._on(xaxis=xaxis).xaxis.set_major_formatter(_formatter(template))
+    def set_xformat(
+        self,
+        template: str,
+        xaxis: str = "x",
+        *,
+        factor: float = 1.0,
+        auto: bool = False,
+    ) -> Self:
+        """Format x tick labels; see `Target.set_xformat`."""
+        formatter = _formatter(template, factor, auto)
+        self._on(xaxis=xaxis).xaxis.set_major_formatter(formatter)
         return self
 
-    def set_yformat(self, template: str, yaxis: str = "y") -> Self:
-        """Format y tick labels with `StrMethodFormatter`."""
-        self._on(yaxis=yaxis).yaxis.set_major_formatter(_formatter(template))
+    def set_yformat(
+        self,
+        template: str,
+        yaxis: str = "y",
+        *,
+        factor: float = 1.0,
+        auto: bool = False,
+    ) -> Self:
+        """Format y tick labels; see `Target.set_yformat`."""
+        formatter = _formatter(template, factor, auto)
+        self._on(yaxis=yaxis).yaxis.set_major_formatter(formatter)
         return self
 
     def set_xticks(
@@ -660,12 +676,23 @@ def _colormap(scale: ir.Scale) -> dict[str, Any]:
     return {"cmap": cmap, "norm": Normalize(low, high)}
 
 
-def _formatter(template: str) -> Any:
-    """Return a tick formatter: "{x:d}" cuts values off to integers, as "%d"."""
+def _formatter(template: str, factor: float = 1.0, auto: bool = False) -> Any:
+    """Return a tick formatter: "{x:d}" cuts values off to integers, as "%d".
+
+    A factor or automatic decimals of a percent give back a `PercentFormatter`.
+    """
     import re
 
-    from matplotlib.ticker import FuncFormatter
+    from matplotlib.ticker import FuncFormatter, PercentFormatter
 
+    percent = re.fullmatch(r"\{x:\.(\d+)([f%])\}(.*)", template)
+    if percent is not None and (factor != 1 or auto):
+        decimals, kind, symbol = percent.groups()
+        xmax = 1.0 if kind == "%" else 100.0 / factor
+        symbol = "%" if kind == "%" else symbol.replace("{{", "{").replace("}}", "}")
+        return PercentFormatter(xmax, None if auto else int(decimals), symbol)
+    if factor != 1:
+        return FuncFormatter(lambda value, _: template.format(x=value * factor))
     match = re.fullmatch(r"(.*?)\{x:(,?)d\}(.*)", template)
     if match is None:
         return template

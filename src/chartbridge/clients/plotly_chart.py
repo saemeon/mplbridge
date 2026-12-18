@@ -420,13 +420,35 @@ class PlotlyChart(ChartClient):
         self._axis(yaxis)["type"] = _scale(value)
         return self
 
-    def set_xformat(self, template: str, xaxis: str = "x") -> Self:
-        """Set `tickformat` (d3 follows Python's format spec), prefix and suffix."""
+    def set_xformat(
+        self,
+        template: str,
+        xaxis: str = "x",
+        *,
+        factor: float = 1.0,
+        auto: bool = False,
+    ) -> Self:
+        """Set `tickformat` (d3 follows Python's format spec), prefix and suffix.
+
+        d3 cannot scale values, so a factor other than 1 is refused; automatic
+        decimals keep the current choice.
+        """
+        if factor != 1:
+            raise Unsupported(f"PlotlyChart cannot scale tick labels by {factor:g}")
         self._axis(xaxis).update(_tickformat(template))
         return self
 
-    def set_yformat(self, template: str, yaxis: str = "y") -> Self:
-        """Set `tickformat` (d3 follows Python's format spec), prefix and suffix."""
+    def set_yformat(
+        self,
+        template: str,
+        yaxis: str = "y",
+        *,
+        factor: float = 1.0,
+        auto: bool = False,
+    ) -> Self:
+        """Set `tickformat`; see `set_xformat`."""
+        if factor != 1:
+            raise Unsupported(f"PlotlyChart cannot scale tick labels by {factor:g}")
         self._axis(yaxis).update(_tickformat(template))
         return self
 

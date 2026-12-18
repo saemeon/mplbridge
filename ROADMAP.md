@@ -58,7 +58,7 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] empty artists (legend handles only) are not marks; hidden artists are skipped; blank texts give no unread note
 - [x] points coloured by value keep their classes and names; a colourbar as their legend
 - [x] number formats: "%d" keeps the integer kind (`{x:d}`); `PercentFormatter` with automatic decimals
-- [ ] `PercentFormatter(xmax=1)` without a symbol: a Python format cannot scale by 100 without "%"
+- [x] `PercentFormatter(xmax=1)` without a symbol, or with any `xmax`: `Axis.format_factor`; automatic decimals: `Axis.format_auto`
 - [x] tick names drop empty labels
 - [x] transforms compared by identity, not by value (a text in figure coordinates passed as axes coordinates); `axhline` on an empty Axes reads as a line
 - [x] marker "." in `plot` and `scatter` read the same way

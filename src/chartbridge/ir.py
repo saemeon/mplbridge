@@ -91,6 +91,12 @@ class Axis:
         How tick labels show a value x, as a Python format string, e.g.
         "{x:,.2f}", "{x:.0%}", "{x:.1f}%"; "{x:d}" shows the value as an
         integer (cut off, as "%d" does). None for matplotlib's automatic labels.
+    format_factor : float
+        The tick labels show the value times this factor with `format`, e.g. 100
+        for fractions shown as numbers next to a "%" in the axis label.
+    format_auto : bool
+        If True, the number of decimals follows the view (matplotlib chooses
+        them); `format` holds the current choice.
     ticks : tuple of float
         Number axis with names at fixed ticks (e.g. `set_yticks(ticks, labels)`):
         the tick positions; else empty.
@@ -113,6 +119,8 @@ class Axis:
     label: str = ""
     scale: str = "linear"
     format: str | None = None
+    format_factor: float = 1.0
+    format_auto: bool = False
     ticks: tuple[float, ...] = ()
     tick_labels: tuple[str, ...] = ()
     time_unit: str | None = None

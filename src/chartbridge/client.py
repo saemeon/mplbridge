@@ -329,25 +329,47 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot show a y scale {value!r}")
 
-    def set_xformat(self, template: str, xaxis: str = "x") -> Self:
+    def set_xformat(
+        self,
+        template: str,
+        xaxis: str = "x",
+        *,
+        factor: float = 1.0,
+        auto: bool = False,
+    ) -> Self:
         """Set how the tick labels of an x axis show the values.
 
         Parameters
         ----------
         template : str
             Python format string with the value as x, e.g. "{x:,.2f}", "{x:.0%}".
+        factor : float
+            The labels show the value times this factor, as `ir.Axis.format_factor`.
+        auto : bool
+            If True, the decimals follow the view, as `ir.Axis.format_auto`.
         xaxis : str
             ID of the x axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot format x tick labels")
 
-    def set_yformat(self, template: str, yaxis: str = "y") -> Self:
+    def set_yformat(
+        self,
+        template: str,
+        yaxis: str = "y",
+        *,
+        factor: float = 1.0,
+        auto: bool = False,
+    ) -> Self:
         """Set how the tick labels of a y axis show the values.
 
         Parameters
         ----------
         template : str
             Python format string with the value as x, e.g. "{x:,.2f}", "{x:.0%}".
+        factor : float
+            The labels show the value times this factor, as `ir.Axis.format_factor`.
+        auto : bool
+            If True, the decimals follow the view, as `ir.Axis.format_auto`.
         yaxis : str
             ID of the y axis, as in `ir.Axis.id`.
         """

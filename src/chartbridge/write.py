@@ -61,6 +61,12 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
         if axis.time_unit is not None:
             attempt(f"set_{name}timeunit", axis.time_unit, **which)
         if axis.format is not None:
+            if axis.format_factor != 1 or axis.format_auto:
+                which = {
+                    **which,
+                    "factor": axis.format_factor,
+                    "auto": axis.format_auto,
+                }
             attempt(f"set_{name}format", axis.format, **which)
         if axis.ticks:
             attempt(f"set_{name}ticks", axis.ticks, axis.tick_labels, **which)
