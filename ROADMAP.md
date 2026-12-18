@@ -46,7 +46,7 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] limits do not go through the inverse (a limit at a period position snapped to the period start)
 - [x] set or automatic limits: keep whether the user set them (`get_autoscale*_on`)
 - [x] style fields: `Line` marker size and alpha; RGBA rect colours (API cut)
-- [ ] style fields: marker face colour (hollow markers); hatches; per-bar colours
+- [x] style fields: marker face colour (hollow markers); hatches (`pattern`, `patterncolor`); per-bar colours
 - [ ] annotations: arrows with more arrowprops, a lone `FancyArrowPatch`, a text at x in data and y in axes fractions, offset annotations and `bar_label`
 - [ ] `LineCollection` (vlines, hlines, eventplot, network edges), `broken_barh`, `axline`, `quiver`
 - [ ] error bars: `errorevery` (fewer ends than centres breaks `ErrorBar`), limits (`lolims` and the like)
@@ -54,11 +54,12 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [ ] a stack with one positive and one negative part per position
 - [x] empty artists (legend handles only) are not marks; hidden artists are skipped; blank texts give no unread note
 - [ ] points coloured by value keep their classes and names; a colourbar as their legend
-- [ ] number formats: "%d" keeps the integer kind; `PercentFormatter` without symbol or with automatic decimals
+- [x] number formats: "%d" keeps the integer kind (`{x:d}`); `PercentFormatter` with automatic decimals
+- [ ] `PercentFormatter(xmax=1)` without a symbol: a Python format cannot scale by 100 without "%"
 - [x] tick names drop empty labels
 - [x] transforms compared by identity, not by value (a text in figure coordinates passed as axes coordinates); `axhline` on an empty Axes reads as a line
 - [x] marker "." in `plot` and `scatter` read the same way
-- [ ] an artist id (`gid`) on marks, for series keys
+- [x] an artist id (`gid`) on marks, for series keys (`key`)
 - [x] a line with category or date y values crashes the read
 - [x] one artist that fails must become an `unread` note, not an exception
 - [x] silent drops: `Table`, inset and child axes, secondary axes, figure legends (`Figure.unread`), polar and 3D projections land in `unread`

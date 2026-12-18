@@ -90,9 +90,10 @@ class PlotlyChart(ChartClient):
             trace["line"]["shape"] = SHAPES[mark.interpolate]
         if mark.shape is not None:
             trace["mode"] = "markers" if mark.dash is None else "lines+markers"
+            symbol = mark.shape if mark.filled else f"{mark.shape}-open"
             trace["marker"] = {
-                "symbol": mark.shape,
-                "color": _hex_rgba(mark.color),
+                "symbol": symbol,
+                "color": _hex_rgba(mark.markerfill or mark.color),
                 "size": _px(mark.size**0.5),
             }
         self._add(trace, mark)
@@ -100,11 +101,18 @@ class PlotlyChart(ChartClient):
 
     def bar(self, mark: ir.Bar, x: Sequence[Any] | None = None) -> Self:
         """Add a bar trace; see `Target.bar`."""
+        marker: dict[str, Any] = {
+            "color": [_hex_rgba(c) for c in mark.colors]
+            if mark.colors
+            else _hex_rgba(mark.color)
+        }
+        if mark.pattern:
+            marker["pattern"] = _pattern(mark)
         trace: dict[str, Any] = {
             "type": "bar",
             "x": _values(mark.x if x is None else x),
             "y": list(mark.height),
-            "marker": {"color": _hex_rgba(mark.color)},
+            "marker": marker,
         }
         if any(b != 0 for b in mark.bottom):
             trace["base"] = list(mark.bottom)
@@ -187,7 +195,9 @@ class PlotlyChart(ChartClient):
         return self
 
     def rect(self, mark: ir.Rect) -> Self:
-        """Add a rectangle shape to the layout."""
+        """Add a rectangle shape to the layout; shapes have no fill pattern."""
+        if mark.pattern:
+            raise Unsupported("PlotlyChart cannot fill a rectangle with a pattern")
         shape = self._shape("rect", mark)
         shape["fillcolor"] = _hex_rgba(mark.color or "#00000000")
         width = mark.linewidth if mark.edgecolor else 0
@@ -535,6 +545,8 @@ def _area_trace(mark: ir.Area, y: list[float]) -> dict[str, Any]:
         },
         "fillcolor": _hex_rgba(mark.color),
     }
+    if mark.pattern:
+        trace["fillpattern"] = _pattern(mark)
     return trace
 
 
@@ -593,7 +605,11 @@ def _range(axis: dict[str, Any], ends: list[Any]) -> list[Any]:
 
 
 def _tickformat(template: str) -> dict[str, str]:
-    """Return Plotly's tickformat, tickprefix and ticksuffix of "{x:SPEC}" in text."""
+    """Return Plotly's tickformat, tickprefix and ticksuffix of "{x:SPEC}" in text.
+
+    d3's "d" rounds where "{x:d}" cuts off; they differ only on ticks that are
+    not whole numbers.
+    """
     match = re.fullmatch(r"(.*?)\{x:([^{}]*)\}(.*)", template)
     if match is None:
         raise Unsupported(f"PlotlyChart cannot show tick labels like {template!r}")
@@ -604,6 +620,15 @@ def _tickformat(template: str) -> dict[str, str]:
     if suffix:
         found["ticksuffix"] = suffix
     return found
+
+
+def _pattern(mark: ir.Bar | ir.Area) -> dict[str, Any]:
+    """Return a Plotly pattern: its shape, and the colour of its lines if read."""
+    assert mark.pattern is not None
+    pattern: dict[str, Any] = {"shape": mark.pattern[0]}
+    if mark.patterncolor is not None:
+        pattern["fgcolor"] = _hex_rgba(mark.patterncolor)
+    return pattern
 
 
 def _hex_rgba(color: str) -> str:

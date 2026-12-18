@@ -46,8 +46,11 @@
           "linewidth": 2.0,
           "shape": "circle",
           "size": 16.0,
+          "filled": true,
+          "markerfill": null,
           "interpolate": "linear",
           "zorder": 2.0,
+          "key": null,
           "xaxis": "x",
           "yaxis": "y"
         }

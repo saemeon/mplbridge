@@ -53,7 +53,7 @@ def test_log_and_inverted_plotly(to_plotly):
     ("formatter", "expected"),
     [
         (FormatStrFormatter("%.1f"), "{x:.1f}"),
-        (FormatStrFormatter("%d"), "{x:.0f}"),
+        (FormatStrFormatter("%d"), "{x:d}"),
         ("{x:,.2f}", "{x:,.2f}"),
         (PercentFormatter(xmax=1, decimals=0), "{x:.0%}"),
         (PercentFormatter(xmax=100, decimals=1), "{x:.1f}%"),

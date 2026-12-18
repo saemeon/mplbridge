@@ -111,8 +111,10 @@ class MatplotlibTarget(Target):
         ax = self._of(mark)
         kwargs = _without_none(
             {
-                "color": mark.color,
+                "color": list(mark.colors) if mark.colors else mark.color,
                 "edgecolor": mark.edgecolor,
+                "hatch": mark.pattern,
+                "hatchcolor": mark.patterncolor,
                 "linewidth": mark.linewidth,
                 "label": mark.label,
                 "zorder": mark.zorder,
@@ -145,6 +147,8 @@ class MatplotlibTarget(Target):
             {
                 "facecolor": mark.color,
                 "edgecolor": mark.edgecolor or "none",
+                "hatch": mark.pattern,
+                "hatchcolor": mark.patterncolor,
                 "linewidth": mark.linewidth,
                 "label": mark.label,
                 "zorder": mark.zorder,
@@ -223,6 +227,8 @@ class MatplotlibTarget(Target):
             {
                 "facecolor": mark.color or "none",
                 "edgecolor": mark.edgecolor or "none",
+                "hatch": mark.pattern,
+                "hatchcolor": mark.patterncolor,
                 "linewidth": mark.linewidth,
                 "label": mark.label,
                 "zorder": mark.zorder,
@@ -492,12 +498,12 @@ class MatplotlibTarget(Target):
 
     def set_xformat(self, template: str, xaxis: str = "x") -> Self:
         """Format x tick labels with `StrMethodFormatter`."""
-        self._on(xaxis=xaxis).xaxis.set_major_formatter(template)
+        self._on(xaxis=xaxis).xaxis.set_major_formatter(_formatter(template))
         return self
 
     def set_yformat(self, template: str, yaxis: str = "y") -> Self:
         """Format y tick labels with `StrMethodFormatter`."""
-        self._on(yaxis=yaxis).yaxis.set_major_formatter(template)
+        self._on(yaxis=yaxis).yaxis.set_major_formatter(_formatter(template))
         return self
 
     def set_xticks(
@@ -525,6 +531,20 @@ class MatplotlibTarget(Target):
         return self
 
 
+def _formatter(template: str) -> Any:
+    """Return a tick formatter: "{x:d}" cuts values off to integers, as "%d"."""
+    import re
+
+    from matplotlib.ticker import FuncFormatter
+
+    match = re.fullmatch(r"(.*?)\{x:(,?)d\}(.*)", template)
+    if match is None:
+        return template
+    prefix, separator, suffix = match.groups()
+    spec = separator + "d"
+    return FuncFormatter(lambda value, _: f"{prefix}{int(value):{spec}}{suffix}")
+
+
 def _linestyle(dash: ir.Dash | None, linewidth: float) -> Any:
     """Return matplotlib's line style of a dash; a pattern is in points."""
     if dash is None:
@@ -549,6 +569,10 @@ def _line_kwargs(mark: ir.Line) -> dict[str, Any]:
     if mark.shape is not None:
         kwargs["marker"] = MARKERS.get(mark.shape, "o")
         kwargs["markersize"] = mark.size**0.5
+        if not mark.filled:
+            kwargs["markerfacecolor"] = "none"
+        elif mark.markerfill is not None:
+            kwargs["markerfacecolor"] = mark.markerfill
     return _without_none(kwargs)
 
 

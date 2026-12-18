@@ -84,7 +84,8 @@ class Axis:
         Scale type: "linear", "log", "symlog" (as Vega-Lite), or "logit".
     format : str, optional
         How tick labels show a value x, as a Python format string, e.g.
-        "{x:,.2f}", "{x:.0%}", "{x:.1f}%". None for matplotlib's automatic labels.
+        "{x:,.2f}", "{x:.0%}", "{x:.1f}%"; "{x:d}" shows the value as an
+        integer (cut off, as "%d" does). None for matplotlib's automatic labels.
     ticks : tuple of float
         Number axis with names at fixed ticks (e.g. `set_yticks(ticks, labels)`):
         the tick positions; else empty.
@@ -135,11 +136,18 @@ class Line:
         Marker shape, as in `Point`; None for no markers.
     size : float
         Marker area in points squared.
+    filled : bool
+        If False, the markers are hollow (as Vega-Lite's `filled`).
+    markerfill : str, optional
+        Fill colour of the markers as hex with alpha, if not the line's colour.
     interpolate : {"linear", "step-before", "step", "step-after"}
         How the line runs between points, as Vega-Lite's `interpolate`:
         "step-after" holds each value until the next x.
     zorder : float
         Drawing order; higher is drawn on top.
+    key : str, optional
+        The series' own ID, from the artist's `gid`; clients may use it as the
+        series key. None if the artist has none.
     xaxis, yaxis : str
         IDs of the axes the mark uses, as in `Axis.id`.
     """
@@ -152,8 +160,11 @@ class Line:
     linewidth: float = 1.5
     shape: str | None = None
     size: float = 36.0
+    filled: bool = True
+    markerfill: str | None = None
     interpolate: Interpolate = "linear"
     zorder: float = 2.0
+    key: str | None = None
     xaxis: str = "x"
     yaxis: str = "y"
 
@@ -178,6 +189,16 @@ class Bar:
         Legend text. None if the bars are not in the legend.
     color : str
         Fill colour as hex with alpha, "#rrggbbaa".
+    colors : tuple of str
+        Per-bar fill colours as hex with alpha, if they differ; else empty.
+    pattern : str, optional
+        Fill pattern, as matplotlib's `hatch` and Plotly's pattern shape write
+        it: "/", a backslash, "x", "-", "|", "+", ".", repeated for a denser
+        pattern.
+        None for a plain fill.
+    patterncolor : str, optional
+        Colour of the pattern's lines as hex with alpha; None for the default
+        or for no pattern.
     edgecolor : str
         Edge colour as hex with alpha.
     linewidth : float
@@ -186,6 +207,9 @@ class Bar:
         Direction of the bars.
     zorder : float
         Drawing order; higher is drawn on top.
+    key : str, optional
+        The series' own ID, from the artist's `gid`; clients may use it as the
+        series key. None if the artist has none.
     xaxis, yaxis : str
         IDs of the axes the mark uses, as in `Axis.id`.
     """
@@ -196,10 +220,14 @@ class Bar:
     width: float = 0.8
     label: str | None = None
     color: str = "#000000ff"
+    colors: tuple[str, ...] = ()
+    pattern: str | None = None
+    patterncolor: str | None = None
     edgecolor: str = "#00000000"
     linewidth: float = 0.0
     orient: Direction = "vertical"
     zorder: float = 1.0
+    key: str | None = None
     xaxis: str = "x"
     yaxis: str = "y"
 
@@ -221,6 +249,10 @@ class Area:
         Legend text. None if the area is not in the legend.
     color : str
         Fill colour as hex with alpha, "#rrggbbaa".
+    pattern : str, optional
+        Fill pattern, as in `Bar`.
+    patterncolor : str, optional
+        Colour of the pattern's lines, as in `Bar`.
     edgecolor : str, optional
         Edge colour as hex with alpha, None for no edge.
     linewidth : float
@@ -229,6 +261,9 @@ class Area:
         "step-after": each value holds until the next position.
     zorder : float
         Drawing order; higher is drawn on top.
+    key : str, optional
+        The series' own ID, from the artist's `gid`; clients may use it as the
+        series key. None if the artist has none.
     xaxis, yaxis : str
         IDs of the axes the mark uses, as in `Axis.id`.
     """
@@ -238,10 +273,13 @@ class Area:
     bottom: tuple[float, ...]
     label: str | None = None
     color: str = "#000000ff"
+    pattern: str | None = None
+    patterncolor: str | None = None
     edgecolor: str | None = None
     linewidth: float = 1.0
     interpolate: Literal["linear", "step-after"] = "linear"
     zorder: float = 1.0
+    key: str | None = None
     xaxis: str = "x"
     yaxis: str = "y"
 
@@ -277,6 +315,9 @@ class Point:
         Legend text. None if the points are not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
+    key : str, optional
+        The series' own ID, from the artist's `gid`; clients may use it as the
+        series key. None if the artist has none.
     xaxis, yaxis : str
         IDs of the axes the mark uses, as in `Axis.id`.
     """
@@ -292,6 +333,7 @@ class Point:
     linewidth: float = 1.0
     label: str | None = None
     zorder: float = 1.0
+    key: str | None = None
     xaxis: str = "x"
     yaxis: str = "y"
 
@@ -324,6 +366,9 @@ class ErrorBar:
         Legend text. None if the error bars are not in the legend on their own.
     zorder : float
         Drawing order; higher is drawn on top.
+    key : str, optional
+        The series' own ID, from the artist's `gid`; clients may use it as the
+        series key. None if the artist has none.
     xaxis, yaxis : str
         IDs of the axes the mark uses, as in `Axis.id`.
     """
@@ -340,6 +385,7 @@ class ErrorBar:
     capthick: float = 1.0
     label: str | None = None
     zorder: float = 2.0
+    key: str | None = None
     xaxis: str = "x"
     yaxis: str = "y"
 
@@ -371,6 +417,9 @@ class Rule:
         Legend text. None if the rule is not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
+    key : str, optional
+        The series' own ID, from the artist's `gid`; clients may use it as the
+        series key. None if the artist has none.
     xaxis, yaxis : str
         IDs of the axes the mark uses, as in `Axis.id`.
     """
@@ -386,6 +435,7 @@ class Rule:
     linewidth: float = 1.5
     label: str | None = None
     zorder: float = 2.0
+    key: str | None = None
     xaxis: str = "x"
     yaxis: str = "y"
 
@@ -402,6 +452,10 @@ class Rect:
         As in `Rule`.
     color : str, optional
         Fill colour as hex with alpha, "#rrggbbaa"; None for no fill.
+    pattern : str, optional
+        Fill pattern, as in `Bar`.
+    patterncolor : str, optional
+        Colour of the pattern's lines, as in `Bar`.
     edgecolor : str, optional
         Edge colour as hex with alpha; None for no edge.
     linewidth : float
@@ -410,6 +464,9 @@ class Rect:
         Legend text. None if the rectangle is not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
+    key : str, optional
+        The series' own ID, from the artist's `gid`; clients may use it as the
+        series key. None if the artist has none.
     xaxis, yaxis : str
         IDs of the axes the mark uses, as in `Axis.id`.
     """
@@ -421,10 +478,13 @@ class Rect:
     xref: Ref = "data"
     yref: Ref = "data"
     color: str | None = "#000000ff"
+    pattern: str | None = None
+    patterncolor: str | None = None
     edgecolor: str | None = None
     linewidth: float = 1.0
     label: str | None = None
     zorder: float = 1.0
+    key: str | None = None
     xaxis: str = "x"
     yaxis: str = "y"
 
@@ -460,6 +520,9 @@ class Text:
         Colour of the arrow as hex with alpha.
     zorder : float
         Drawing order; higher is drawn on top.
+    key : str, optional
+        The series' own ID, from the artist's `gid`; clients may use it as the
+        series key. None if the artist has none.
     xaxis, yaxis : str
         IDs of the axes the mark uses, as in `Axis.id`.
     """
@@ -480,6 +543,7 @@ class Text:
     arrowtail: Literal["none", "open", "filled"] = "none"
     arrowcolor: str | None = None
     zorder: float = 3.0
+    key: str | None = None
     xaxis: str = "x"
     yaxis: str = "y"
 
@@ -509,6 +573,9 @@ class Arc:
         Legend text. None if the slice is not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
+    key : str, optional
+        The series' own ID, from the artist's `gid`; clients may use it as the
+        series key. None if the artist has none.
     xaxis, yaxis : str
         IDs of the axes the mark uses, as in `Axis.id`.
     """
@@ -524,6 +591,7 @@ class Arc:
     linewidth: float = 1.0
     label: str | None = None
     zorder: float = 1.0
+    key: str | None = None
     xaxis: str = "x"
     yaxis: str = "y"
 
@@ -557,6 +625,9 @@ class Box:
         Legend text. None if the boxes are not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
+    key : str, optional
+        The series' own ID, from the artist's `gid`; clients may use it as the
+        series key. None if the artist has none.
     xaxis, yaxis : str
         IDs of the axes the mark uses, as in `Axis.id`.
     """
@@ -575,6 +646,7 @@ class Box:
     edgecolor: str = "#000000ff"
     label: str | None = None
     zorder: float = 2.0
+    key: str | None = None
     xaxis: str = "x"
     yaxis: str = "y"
 
@@ -631,6 +703,9 @@ class Heatmap:
         Legend text. None if the cells are not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
+    key : str, optional
+        The series' own ID, from the artist's `gid`; clients may use it as the
+        series key. None if the artist has none.
     xaxis, yaxis : str
         IDs of the axes the mark uses, as in `Axis.id`.
     """
@@ -646,6 +721,7 @@ class Heatmap:
     linewidth: float = 0.0
     label: str | None = None
     zorder: float = 1.0
+    key: str | None = None
     xaxis: str = "x"
     yaxis: str = "y"
 

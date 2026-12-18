@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import datetime
 import itertools
+import re
 import typing
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -177,7 +178,7 @@ def _read_marks(
         if isinstance(mark, str):
             unread.append(mark)
         elif mark is not None:
-            found.append((artist, mark))
+            found.append((artist, _keyed(mark, artist)))
 
     of_bars = {
         id(c.errorbar)
@@ -253,6 +254,40 @@ def _read_marks(
     found.sort(key=lambda pair: (_zorder(pair[1]), position.get(id(pair[0]), 0)))
     marks = relate([mark for _, mark in found])
     return marks, unread
+
+
+def _keyed(mark: ir.Mark, artist: Any) -> ir.Mark:
+    """Return a mark with the artist's `gid` as its key, if it has one."""
+    gid = artist.get_gid() if hasattr(artist, "get_gid") else None
+    if gid is None:
+        return mark
+    if isinstance(mark, ir.Group):
+        return dataclasses.replace(
+            mark, marks=tuple(_keyed(m, artist) for m in mark.marks)
+        )
+    if mark.key is not None:
+        return mark
+    return dataclasses.replace(mark, key=str(gid))
+
+
+class _Pattern(typing.TypedDict):
+    pattern: str | None
+    patterncolor: str | None
+
+
+def _pattern(artist: Any) -> _Pattern:
+    """Return the fill pattern of an artist and the colour of its lines."""
+    hatch = artist.get_hatch()
+    if not hatch:
+        return {"pattern": None, "patterncolor": None}
+    get = getattr(artist, "get_hatchcolor", None)  # matplotlib >= 3.10
+    color = get() if get is not None else None
+    if color is not None and np.ndim(color) == 2:  # a collection gives one per path
+        color = color[0] if len(color) else None
+    return {
+        "pattern": str(hatch),
+        "patterncolor": None if color is None else _hex(color),
+    }
 
 
 def _name(artist: Any) -> str:
@@ -506,6 +541,7 @@ def _rect(patch: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Rect | s
         xref=xref,
         yref=yref,
         color=None if not patch.get_fill() or face[3] == 0 else _hex(face),
+        **_pattern(patch),
         edgecolor=_edge(patch.get_edgecolor()),
         linewidth=float(patch.get_linewidth()),
         label=_label(patch.get_label()),
@@ -772,6 +808,7 @@ def _stairs(patch: Any, ax: Axes, x: _AxisReading) -> ir.Line | ir.Area | str:
         bottom=tuple(bottom),
         label=label,
         color=_hex(patch.get_facecolor()),
+        **_pattern(patch),
         edgecolor=_edge(patch.get_edgecolor()),
         linewidth=float(patch.get_linewidth()),
         interpolate="step-after",
@@ -1192,8 +1229,6 @@ def _number_format(axis: MplAxis, unread: list[str]) -> str | None:
     Reads `StrMethodFormatter`, `FormatStrFormatter` ("%.1f", "%d") and
     `PercentFormatter` with fixed decimals; the automatic formats give None.
     """
-    import re
-
     from matplotlib.ticker import (
         FormatStrFormatter,
         LogFormatter,
@@ -1209,16 +1244,22 @@ def _number_format(axis: MplAxis, unread: list[str]) -> str | None:
         return formatter.fmt
     if isinstance(formatter, FormatStrFormatter):
         if formatter.fmt in ("%d", "%i"):
-            return "{x:.0f}"
+            return "{x:d}"
         match = re.fullmatch(r"%([,]?\.\d+f)", formatter.fmt)
         if match:
             return "{x:" + match.group(1) + "}"
-    if isinstance(formatter, PercentFormatter) and formatter.decimals is not None:
+    if isinstance(formatter, PercentFormatter):
+        decimals = formatter.decimals
+        if decimals is None:  # as matplotlib chooses them for the current view
+            low, high = axis.get_view_interval()
+            shown = formatter.format_pct(0.0, abs(float(high) - float(low)))
+            found = re.search(r"\.(\d+)", shown)
+            decimals = len(found.group(1)) if found else 0
         symbol = formatter.symbol or ""
-        if formatter.xmax == 1:
-            return "{x:." + str(formatter.decimals) + "%}" if symbol == "%" else None
+        if formatter.xmax == 1 and symbol == "%":
+            return "{x:." + str(decimals) + "%}"
         if formatter.xmax == 100:
-            return "{x:." + str(formatter.decimals) + "f}" + symbol
+            return "{x:." + str(decimals) + "f}" + symbol
     name = "x" if axis is axis.axes.xaxis else "y"
     unread.append(f"tick labels of the {name} axis by {type(formatter).__name__}")
     return None
@@ -1259,17 +1300,23 @@ def _label(label: str | None) -> str | None:
 
 def _line(line: Any, x: _AxisReading, y: _AxisReading) -> ir.Line:
     shape = _shape(line.get_marker(), float(line.get_markersize()) ** 2)
+    color = _hex(line.get_color(), line.get_alpha())
+    face = line.get_markerfacecolor()
+    filled = shape is None or str(face).lower() != "none"
+    fill = _hex(face, line.get_alpha()) if shape is not None and filled else color
     mark = ir.Line(
         x=_values(line.get_xdata(orig=True), x),
         y=_values(line.get_ydata(orig=True), y)
         if y.unit != "number"
         else tuple(float(v) for v in np.asarray(line.get_ydata(), dtype=float)),
         label=_label(line.get_label()),
-        color=_hex(line.get_color(), line.get_alpha()),
+        color=color,
         dash=_dash(line.get_linestyle()),
         linewidth=float(line.get_linewidth()),
         shape=None if shape is None else shape[0],
         size=36.0 if shape is None else shape[1],
+        filled=filled,
+        markerfill=None if fill == color else fill,
         interpolate=INTERPOLATIONS.get(line.get_drawstyle(), "linear"),
         zorder=float(line.get_zorder()),
     )
@@ -1330,6 +1377,7 @@ def _bar(container: BarContainer, x: _AxisReading, y: _AxisReading) -> ir.Bar | 
     if positions is None:
         return f"bars between category positions ({container.get_label()})"
     first = patches[0]
+    faces = [_hex(p.get_facecolor()) for p in patches]
     mark = ir.Bar(
         x=positions,
         height=tuple(float(v) for v in np.asarray(container.datavalues, dtype=float)),
@@ -1337,6 +1385,8 @@ def _bar(container: BarContainer, x: _AxisReading, y: _AxisReading) -> ir.Bar | 
         width=float(width),
         label=_label(container.get_label()),
         color=_hex(first.get_facecolor()),
+        colors=() if len(set(faces)) == 1 else tuple(faces),
+        **_pattern(first),
         edgecolor=_hex(first.get_edgecolor()),
         linewidth=float(first.get_linewidth()),
         orient="horizontal" if horizontal else "vertical",
@@ -1395,6 +1445,7 @@ def _area(collection: Any, x: _AxisReading) -> ir.Area | str | None:
         bottom=tuple(float(v) for v in low),
         label=_label(label),
         color=_hex(collection.get_facecolor()[0]),
+        **_pattern(collection),
         edgecolor=_hex(edges[0]) if len(edges) else None,
         linewidth=float(collection.get_linewidth()[0]),
         interpolate="linear" if step is None else "step-after",
