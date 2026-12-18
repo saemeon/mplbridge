@@ -200,3 +200,64 @@ def test_latex_rowspans_caption_escapes_and_problems():
     assert writer.problems == [
         "cannot set fontsize=8.0 on [(0, 1, 1, 2)]: LaTeX cannot show fontsize"
     ]
+
+
+# Typst -------------------------------------------------------------------------------
+
+EMISSIONS_TYPST = """\
+#table(
+  columns: (50%, 25%, 25%,),
+  align: (left, right, right,),
+  rows: (auto, auto, auto, auto, 14pt, auto,),
+  table.header(
+    [], table.cell(colspan: 2, align: center, stroke: (bottom: 0.5pt + rgb("#000000")))[#strong[2024]],
+    [], [Q1], [Q2],
+  ),
+  table.cell(colspan: 3)[#emph[Emissions]],
+  [CO#sub[2]], [1.2], table.cell(fill: rgb("#ffeecc"))[#strong[2.50]#super[1]],
+  [#pad(left: 1em)[Food]], [0.5], [\u2013],
+  [], [], [],
+)
+
+#super[1] Provisional.
+"""  # noqa: E501
+
+
+def test_typst_of_the_emissions_table():
+    from mplbridge.clients.typst_table import TypstWriter, to_typst
+
+    assert to_typst(emissions_table()) == EMISSIONS_TYPST
+    problems = TypstWriter.from_table(emissions_table()).problems
+    assert problems == ["table emissions: not read: CellEllipse"]
+
+
+def test_typst_rowspans_fonts_caption_and_escapes():
+    from mplbridge.clients.typst_table import to_typst
+
+    style = ir.CellStyle(
+        color="#ff000080", fontsize=8.0, fontfamily="Fira Sans", baseline="middle"
+    )
+    rows = (
+        ir.Row((ir.Cell("A", rowspan=2), ir.Cell("#1 *x*", style=style))),
+        ir.Row((ir.Cell(".5\n(b)"),)),
+    )
+    table = ir.Table(
+        colspecs=(ir.ColSpec(), ir.ColSpec(align="right")),
+        bodies=(ir.Body(rows=rows),),
+        foot=(ir.Row((ir.Cell("Sum"), ir.Cell("2"))),),
+        caption=(ir.Inline("Shares"),),
+    )
+    assert to_typst(table) == (
+        "#figure(\n"
+        "  table(\n"
+        "    columns: 2,\n"
+        "    align: (auto, right,),\n"
+        '    table.cell(rowspan: 2)[A], table.cell(align: right + horizon)[#text(fill: rgb("#ff000080"), size: 8pt, font: "Fira Sans")[\\#1 \\*x\\*]],\n'  # noqa: E501
+        "    [\\.5#linebreak()\\(b)],\n"
+        "    table.footer(\n"
+        "      [Sum], [2],\n"
+        "    ),\n"
+        "  ),\n"
+        "  caption: [Shares],\n"
+        ")\n"
+    )
