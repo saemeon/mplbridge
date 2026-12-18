@@ -36,14 +36,14 @@ def test_read_scatter():
     firms, banks = read_axes(scatter().axes[0]).marks
     assert isinstance(firms, ir.Point)
     assert firms.x == (0.5, 1.0, 2.0)
-    assert (firms.marker, firms.size, firms.sizes, firms.label) == (
-        "s",
+    assert (firms.shape, firms.size, firms.sizes, firms.label) == (
+        "square",
         36.0,
         (),
         "firms",
     )
     assert firms.edgecolor == "face"
-    assert (banks.marker, banks.color, banks.alpha) == ("^", "#d62728", 0.5)
+    assert (banks.shape, banks.color) == ("triangle-up", "#d6272880")  # 0.5 = 128/255
 
 
 def test_scatter_round_trip(round_trip):
@@ -87,4 +87,22 @@ def test_custom_marker_is_named_custom():
     _fig, ax = small_figure()
     ax.scatter([0, 1], [0, 1], marker=[(0, 0), (1, 0), (0.5, 1)])
     (point,) = read_axes(ax).marks
-    assert point.marker == "custom"
+    assert point.shape == "custom"
+
+
+def dots():
+    fig, ax = small_figure()
+    ax.plot([0, 1, 2], [1.0, 2.0, 1.5], ".", markersize=10)
+    ax.scatter([0.5, 1.5], [1.2, 1.8], marker=".", s=100)
+    return fig
+
+
+def test_point_marker_is_a_small_circle():
+    points, line = read_axes(dots().axes[0]).marks  # scatter has zorder 1
+    # "." is a circle of half the diameter: a quarter of the area
+    assert (line.shape, line.size, line.dash) == ("circle", 25.0, None)
+    assert (points.shape, points.size) == ("circle", 25.0)
+
+
+def test_point_markers_round_trip(round_trip):
+    assert round_trip(dots()) == []

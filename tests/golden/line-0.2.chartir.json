@@ -1,0 +1,62 @@
+{
+  "node": "Figure",
+  "charts": [
+    {
+      "node": "Chart",
+      "axes": [
+        {
+          "node": "Axis",
+          "id": "x",
+          "orient": "bottom",
+          "unit": "date",
+          "limits": [{"date": "2024-01-01T00:00:00"}, {"date": "2024-03-01T00:00:00"}],
+          "categories": [],
+          "label": "",
+          "scale": "linear",
+          "format": null,
+          "ticks": [],
+          "tick_labels": [],
+          "time_unit": null
+        },
+        {
+          "node": "Axis",
+          "id": "y",
+          "orient": "left",
+          "unit": "number",
+          "limits": [0.0, 5.0],
+          "categories": [],
+          "label": "index",
+          "scale": "linear",
+          "format": null,
+          "ticks": [],
+          "tick_labels": [],
+          "time_unit": null
+        }
+      ],
+      "marks": [
+        {
+          "node": "Line",
+          "x": [{"date": "2024-01-01T00:00:00"}, {"date": "2024-02-01T00:00:00"}, {"date": "2024-03-01T00:00:00"}],
+          "y": [1.0, null, 4.0],
+          "label": "prices",
+          "color": "#ff000080",
+          "dash": "dashed",
+          "linewidth": 2.0,
+          "shape": "circle",
+          "size": 16.0,
+          "interpolate": "linear",
+          "zorder": 2.0,
+          "xaxis": "x",
+          "yaxis": "y"
+        }
+      ],
+      "title": "Prices",
+      "legend": false,
+      "legend_order": [],
+      "unread": []
+    }
+  ],
+  "size": [4.0, 3.0],
+  "meta": {},
+  "version": "0.2"
+}

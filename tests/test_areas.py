@@ -38,7 +38,7 @@ def test_read_band():
     assert area.x == (0.0, 1.0, 2.0, 3.0)
     assert area.bottom == (1.0, 0.5, 1.0, 0.0)
     assert area.height == (1.0, 2.5, 1.5, 1.0)
-    assert area.alpha == 0.4
+    assert area.color == "#1f77b466"  # alpha 0.4 = 102/255
     assert area.label == "range"
     assert isinstance(line, ir.Line)
 
@@ -81,7 +81,7 @@ def test_step_post_area(round_trip):
     fig, ax = small_figure()
     ax.fill_between([0, 1, 2], [0, 0, 0], [1.0, 3.0, 2.0], step="post")
     (area,) = read_axes(ax).marks
-    assert area.step == "post"
+    assert area.interpolate == "step-after"
     assert area.x == (0.0, 1.0, 2.0)
     assert area.height == (1.0, 3.0, 2.0)
     assert round_trip(fig) == []

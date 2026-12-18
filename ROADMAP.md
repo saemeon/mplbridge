@@ -45,7 +45,8 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [ ] dates without an inverse: use the drawn numbers (`convert_units`, `num2date`), not `astype` of the data (pandas Periods became period ends)
 - [ ] limits do not go through the inverse (a limit at a period position snapped to the period start)
 - [ ] set or automatic limits: keep whether the user set them (`get_autoscale*_on`)
-- [ ] style fields: `Line` marker size, alpha and marker face colour (hollow markers); hatches; per-bar colours; RGBA rect colours
+- [x] style fields: `Line` marker size and alpha; RGBA rect colours (API cut)
+- [ ] style fields: marker face colour (hollow markers); hatches; per-bar colours
 - [ ] annotations: arrows with more arrowprops, a lone `FancyArrowPatch`, a text at x in data and y in axes fractions, offset annotations and `bar_label`
 - [ ] `LineCollection` (vlines, hlines, eventplot, network edges), `broken_barh`, `axline`, `quiver`
 - [ ] error bars: `errorevery` (fewer ends than centres breaks `ErrorBar`), limits (`lolims` and the like)
@@ -56,9 +57,10 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [ ] number formats: "%d" keeps the integer kind; `PercentFormatter` without symbol or with automatic decimals
 - [ ] tick names drop empty labels
 - [ ] transforms compared by identity, not by value (a text in figure coordinates passed as axes coordinates); `axhline` on an empty Axes reads as a line
-- [ ] marker "." in `plot` and `scatter` read the same way
+- [x] marker "." in `plot` and `scatter` read the same way
 - [ ] an artist id (`gid`) on marks, for series keys
-- [ ] a line with category or date y values crashes the read; one artist that fails must become an `unread` note, not an exception
+- [x] a line with category or date y values crashes the read
+- [ ] one artist that fails must become an `unread` note, not an exception
 - [ ] silent drops: `Table`, inset and child axes, secondary axes, figure legends, polar and 3D projections land in `unread`
 - [ ] boxplot lines read as `Box`, not as plain lines
 - [ ] legend on the twin axes, figure legends

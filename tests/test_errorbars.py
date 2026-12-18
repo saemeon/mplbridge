@@ -40,7 +40,7 @@ def test_read_errors_on_a_line():
     assert group.kind == "with_errors"
     line, errors = group.marks
     assert line.label == "estimate"
-    assert line.marker == "o"
+    assert line.shape == "circle"
     assert errors.x == (1.0, 2.0, 3.0)
     assert errors.y == (2.0, 3.0, 2.5)
     assert errors.ylow == pytest.approx((1.5, 2.8, 2.2))

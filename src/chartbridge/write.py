@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 from typing import Any
 
 from chartbridge import ir
@@ -14,10 +13,10 @@ __all__ = ["write"]
 def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]:
     """Write one chart to a target and return what it could not show.
 
-    Each mark becomes a call of the target's matplotlib-shaped methods. A group
-    goes to the target's method of its kind (e.g. `stack`) if the target has
-    one, else its parts are written one by one. The problems are also added to
-    the target's `problems` list, if it has one.
+    Each mark goes to the target's method of its kind (e.g. `line`). A group goes
+    to the method of its kind (e.g. `stack`), or to `group` for a kind with no
+    method of its own; if the target cannot show it as a whole, its parts are
+    written one by one. The target is not asked to keep the problems.
 
     Parameters
     ----------
@@ -41,112 +40,70 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
                 raise ValueError(str(error)) from error
             problems.append(str(error))
 
-    axes = [("x", chart.x, {}), ("y", chart.y, {})]
-    if chart.y2 is not None:
-        axes.append(("y", chart.y2, {"yaxis": "y2"}))
-    for name, axis, which in axes:  # before the marks and limits: they depend on it
+    for axis in chart.axes:  # before the marks and limits: they depend on it
         if axis.scale != "linear":
-            attempt(f"set_{name}scale", axis.scale, **which)
+            attempt(f"set_{_direction(axis)}scale", axis.scale, **_which(axis))
     for mark in chart.marks:
         _write_mark(mark, target, attempt)
-    if chart.x.limits is not None:
-        attempt("set_xlim", *_limits(chart.x))
-    if chart.y.limits is not None:
-        attempt("set_ylim", *_limits(chart.y))
     if chart.title:
         attempt("set_title", chart.title)
-    if chart.x.label:
-        attempt("set_xlabel", chart.x.label)
-    if chart.y.label:
-        attempt("set_ylabel", chart.y.label)
-    if chart.y2 is not None:
-        if chart.y2.limits is not None:
-            attempt("set_ylim", *_limits(chart.y2), yaxis="y2")
-        if chart.y2.label:
-            attempt("set_ylabel", chart.y2.label, yaxis="y2")
-    if chart.x.time_unit is not None:
-        attempt("set_xtimeunit", chart.x.time_unit)
-    for name, axis, which in axes:
+    for axis in chart.axes:
+        name, which = _direction(axis), _which(axis)
+        if axis.limits is not None:
+            attempt(f"set_{name}lim", *axis.limits, **which)
+        if axis.label:
+            attempt(f"set_{name}label", axis.label, **which)
+        if axis.time_unit is not None:
+            attempt(f"set_{name}timeunit", axis.time_unit, **which)
         if axis.format is not None:
             attempt(f"set_{name}format", axis.format, **which)
         if axis.ticks:
             attempt(f"set_{name}ticks", axis.ticks, axis.tick_labels, **which)
-    if chart.legend and chart.legend_order:
+    if chart.legend:
         attempt("legend", chart.legend_order)
-    elif chart.legend:
-        attempt("legend")
     problems += [f"not read: {what}" for what in chart.unread]
-    found = getattr(target, "problems", None)
-    if isinstance(found, list):
-        found.extend(problems)
     return problems
 
 
-#: Groups a target may draw as a whole, and the arguments their parts drop.
-GROUPS = {"stack": ("bottom",), "dodge": (), "with_errors": (), "stem": (), "pie": ()}
-#: Mark class -> target method and the fields passed as positional data.
-CALLS: dict[type, tuple[str, tuple[str, ...]]] = {
-    ir.Line: ("line", ("x", "y")),
-    ir.Bar: ("bar", ("x", "height")),
-    ir.Area: ("area", ("x", "height")),
-    ir.Point: ("point", ("x", "y")),
-    ir.ErrorBar: ("errorbar", ("x", "y")),
-    ir.Rule: ("rule", ("x", "x2", "y", "y2")),
-    ir.Rect: ("rect", ("x", "x2", "y", "y2")),
-    ir.Text: ("text", ("x", "y", "text")),
-    ir.Arc: ("arc", ("x", "y", "radius", "theta", "theta2")),
-    ir.Heatmap: ("heatmap", ("x", "y", "values")),
-    ir.Box: ("box", ("x",)),
+#: Group kinds with a target method of their own.
+GROUPS = ("stack", "dodge", "with_errors", "stem", "pie")
+#: Mark class -> target method.
+CALLS: dict[type, str] = {
+    ir.Line: "line",
+    ir.Bar: "bar",
+    ir.Area: "area",
+    ir.Point: "point",
+    ir.ErrorBar: "errorbar",
+    ir.Rule: "rule",
+    ir.Rect: "rect",
+    ir.Text: "text",
+    ir.Arc: "arc",
+    ir.Heatmap: "heatmap",
+    ir.Box: "box",
 }
-
-#: A part of a group call: (method, keyword arguments) for a mark, or (group kind,
-#: list of parts) for a nested group.
-Part = tuple[str, Any]
 
 
 def _write_mark(mark: ir.Mark, target: Target, attempt: Any) -> None:
     if isinstance(mark, ir.Group):
-        if mark.kind in GROUPS and _callable(mark):
-            parts = _parts(mark, GROUPS[mark.kind])
+        method = getattr(target, mark.kind if mark.kind in GROUPS else "group", None)
+        if method is not None:
             try:
-                getattr(target, mark.kind)(parts)
+                method(mark)
                 return
             except Unsupported:
                 pass  # the target draws the parts instead
         for part in mark.marks:
             _write_mark(part, target, attempt)
         return
-    if type(mark) not in CALLS:
-        attempt(type(mark).__name__.lower())
-        return
-    method, data = CALLS[type(mark)]
-    attempt(method, *(getattr(mark, f) for f in data), **_style(mark, data))
+    attempt(CALLS.get(type(mark), type(mark).__name__.lower()), mark)
 
 
-def _callable(group: ir.Group) -> bool:
-    return all(
-        type(m) in CALLS
-        or (isinstance(m, ir.Group) and m.kind in GROUPS and _callable(m))
-        for m in group.marks
-    )
+def _direction(axis: ir.Axis) -> str:
+    return axis.id[0]
 
 
-def _parts(group: ir.Group, drop: tuple[str, ...]) -> list[Part]:
-    parts: list[Part] = []
-    for mark in group.marks:
-        if isinstance(mark, ir.Group):
-            parts.append((mark.kind, _parts(mark, drop)))
-        else:
-            method, _ = CALLS[type(mark)]
-            call = {k: v for k, v in dataclasses.asdict(mark).items() if k not in drop}
-            parts.append((method, call))
-    return parts
-
-
-def _style(mark: Any, data: tuple[str, ...]) -> dict[str, Any]:
-    return {k: v for k, v in dataclasses.asdict(mark).items() if k not in data}
-
-
-def _limits(axis: ir.Axis) -> tuple[Any, Any]:
-    assert axis.limits is not None
-    return axis.limits
+def _which(axis: ir.Axis) -> dict[str, str]:
+    """Return the keyword that names a non-main axis, e.g. {"yaxis": "y2"}."""
+    if axis.id in ("x", "y"):
+        return {}
+    return {f"{_direction(axis)}axis": axis.id}

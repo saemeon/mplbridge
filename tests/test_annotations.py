@@ -46,15 +46,15 @@ def test_read_annotations():
     rules = [m for m in chart.marks if isinstance(m, ir.Rule)]
     horizontal = next(r for r in rules if r.label == "target")
     assert (horizontal.xref, horizontal.x, horizontal.x2) == ("axes", 0.1, 0.9)
-    assert (horizontal.y, horizontal.linestyle) == (2.0, "--")
+    assert (horizontal.y, horizontal.dash) == (2.0, "dashed")
     vertical = next(r for r in rules if r.label is None)
     assert vertical.x == datetime.datetime(2024, 3, 1)
     span = next(m for m in chart.marks if isinstance(m, ir.Rect) and m.yref == "axes")
     assert span.x == datetime.datetime(2024, 2, 1)
-    assert span.alpha == 0.2
+    assert span.color == "#00800033"  # green, alpha 0.2 = 51/255
     peak = next(m for m in chart.marks if isinstance(m, ir.Text) and m.text == "peak")
     assert peak.arrow_x == datetime.datetime(2024, 6, 1)
-    assert peak.arrowstyle == "->"
+    assert (peak.arrowtail, peak.arrowhead) == ("none", "open")
     corner = next(
         m for m in chart.marks if isinstance(m, ir.Text) and m.text == "corner"
     )
@@ -93,3 +93,11 @@ def test_other_patches_and_offset_annotations_are_unread():
     chart = read_axes(ax)
     assert chart.marks == ()
     assert len(chart.unread) == 2
+
+
+def test_alpha_is_rounded_as_agg_draws_it(round_trip):
+    fig, ax = small_figure()
+    ax.axhspan(2.5, 2.8, xmax=0.5, color="orange", alpha=0.3)
+    (span,) = read_axes(ax).marks
+    assert span.color == "#ffa5004d"  # 0.3 * 255 = 76.5, rounded up to 77
+    assert round_trip(fig) == []

@@ -6,7 +6,19 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- chartir 0.2, a hard cut of the alpha API (owner's decision, 2026-12-18):
+  - every colour is "#rrggbbaa", rounded half up as Agg draws; the `alpha` fields are gone; `Box.color` is the fill and `Box.edgecolor` the outline;
+  - neutral style values: `dash` replaces `linestyle`, `shape` and `Line.size` replace `marker`, `interpolate` replaces `step`, `Text.align` and `Text.baseline` replace `ha` and `va`, `Text.arrowhead` and `Text.arrowtail` replace `arrowstyle`;
+  - `Chart.axes` (axes by ID, each with `orient`) replaces `Chart.x`, `Chart.y` and `Chart.y2`; `Chart.x` and `Chart.y` remain as properties, with `Chart.axis(id)` and `Chart.replace_axis(axis)`; every mark has `xaxis`;
+  - target methods get the typed mark (`line(mark)`) and group methods the `ir.Group`; axis setters take `xaxis` or `yaxis`; `set_ytimeunit`;
+  - `write` returns the problems and no longer adds them to `target.problems`; `ChartClient.from_chart(chart)` keeps them.
+
 ### Added
+- JSON form of chartir: `ir.to_dict`, `ir.from_dict`, `ir.to_json`, `ir.from_json`, with a version check and golden fixtures.
+- `Target.group` for a library's own group kinds.
+- `twiny` is read as the axis "x2".
+- The point marker "." is read as a circle of a quarter of the area; a `Line` keeps its alpha and marker size; a line with names or dates on y is read instead of failing.
 - chartir nodes `Figure`, `Chart`, `Axis` (unit kinds number, date, category), `Line`, `Bar`, `Group` (`chartbridge.ir`).
 - Reader for lines and bars, with stacked bars as `Group("stack")` (`chartbridge.read`).
 - `write(chart, target)` with one problems channel (`chartbridge.write`).

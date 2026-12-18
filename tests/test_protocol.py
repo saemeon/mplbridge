@@ -6,7 +6,10 @@ from conftest import small_figure
 from matplotlib.lines import Line2D
 
 from chartbridge import ir
+from chartbridge.client import Target
+from chartbridge.clients.plotly_chart import PlotlyChart
 from chartbridge.read import read_axes, read_figure
+from chartbridge.write import write
 
 DATA = [[1.0, 2.0, 3.0, 4.0, 5.0, 20.0], [2.0, 3.0, 3.5, 4.0, 6.0]]
 
@@ -73,11 +76,8 @@ def test_filters_run_in_order():
     fig.axes[0].boxlib_unit = "CHF"
 
     def shout(ax, chart):
-        return ir.Chart(
-            **{
-                **chart.__dict__,
-                "y": ir.Axis(**{**chart.y.__dict__, "label": chart.y.label.upper()}),
-            }
+        return chart.replace_axis(
+            ir.Axis(**{**chart.y.__dict__, "label": chart.y.label.upper()})
         )
 
     chart = read_axes(fig.axes[0], filters=[add_unit, shout])
@@ -85,3 +85,46 @@ def test_filters_run_in_order():
     (chart,) = read_figure(fig, filters=[add_unit]).charts
     assert chart.y.label == "CHF"
     assert np.isclose(chart.marks[0].median[0], 3.5)
+
+
+class Recorder(Target):
+    """A target that records the calls it gets."""
+
+    def __init__(self):
+        self.calls = []
+
+    def line(self, mark):
+        self.calls.append(("line", mark))
+        return self
+
+    def group(self, group):
+        self.calls.append(("group", group.kind))
+        return self
+
+
+def test_library_group_kinds_reach_the_group_method():
+    line = ir.Line(x=(0.0, 1.0), y=(1.0, 2.0))
+    chart = ir.Chart(
+        axes=(ir.Axis("x"), ir.Axis("y", "left")),
+        marks=(ir.Group("mylib.waterfall", (line,)), ir.Group("stack", (line,))),
+    )
+    target = Recorder()
+    assert write(chart, target) == []
+    # no `stack` method: the parts of the stack are written one by one
+    assert target.calls == [("group", "mylib.waterfall"), ("line", line)]
+
+
+def test_writing_twice_does_not_double_the_problems():
+    chart = ir.Chart(
+        axes=(ir.Axis("x"), ir.Axis("y", "left")),
+        marks=(ir.Bar(x=(0.0,), height=(1.0,), bottom=(0.0,)),),
+        title="t",
+    )
+    client = PlotlyChart.from_chart(chart)
+    assert client.problems == []
+    target = Recorder()
+    first, second = write(chart, target), write(chart, target)
+    assert (
+        first == second == ["Recorder cannot show bars", "Recorder cannot show a title"]
+    )
+    assert not hasattr(target, "problems")

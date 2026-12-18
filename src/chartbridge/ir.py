@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import dataclasses
+import datetime
+import json
+import math
 from dataclasses import dataclass, field
 from typing import Any, Literal, Union
 
@@ -13,24 +17,44 @@ __all__ = [
     "Bar",
     "Box",
     "Chart",
+    "Dash",
+    "Direction",
     "ErrorBar",
     "Figure",
     "Group",
     "Heatmap",
+    "Interpolate",
     "Line",
     "Mark",
+    "Orient",
     "Point",
     "Rect",
+    "Ref",
     "Rule",
     "Scale",
     "Text",
+    "UnitKind",
+    "from_dict",
+    "from_json",
+    "to_dict",
+    "to_json",
 ]
 
 #: Version of the chartir format.
-VERSION = "0.1"
+VERSION = "0.2"
 
 #: Unit kind of an axis: what its values are.
 UnitKind = Literal["number", "date", "category"]
+#: Side of the plot an axis is drawn on, as Vega-Lite's axis `orient`.
+Orient = Literal["bottom", "top", "left", "right"]
+#: Dash pattern of a line: a name, or the lengths of dashes and gaps in points.
+Dash = Union[  # noqa: UP007 - a runtime alias on Python 3.10
+    Literal["solid", "dashed", "dotted", "dashdot"], tuple[float, ...]
+]
+#: How a line runs between points, as Vega-Lite's `interpolate`.
+Interpolate = Literal["linear", "step-before", "step", "step-after"]
+#: Direction of bars and boxes.
+Direction = Literal["vertical", "horizontal"]
 
 
 @dataclass(frozen=True)
@@ -40,7 +64,11 @@ class Axis:
     Parameters
     ----------
     id : str
-        Name the marks use for the axis: "x", "y", or "y2" for the twin axis.
+        Name the marks use for the axis (their `xaxis` or `yaxis`): "x" and "y",
+        "x2" and "y2" for twin axes (`twiny`, `twinx`). It starts with the
+        direction, "x" or "y".
+    orient : {"bottom", "top", "left", "right"}
+        Side of the plot the axis is drawn on.
     unit : {"number", "date", "category"}
         What the values on the axis are.
     limits : tuple, optional
@@ -53,7 +81,7 @@ class Axis:
     label : str
         Text of the axis label.
     scale : str
-        matplotlib's scale name: "linear", "log", "symlog", "logit", ...
+        Scale type: "linear", "log", "symlog" (as Vega-Lite), or "logit".
     format : str, optional
         How tick labels show a value x, as a Python format string, e.g.
         "{x:,.2f}", "{x:.0%}", "{x:.1f}%". None for matplotlib's automatic labels.
@@ -69,6 +97,7 @@ class Axis:
     """
 
     id: str
+    orient: Orient = "bottom"
     unit: UnitKind = "number"
     limits: tuple[Any, Any] | None = None
     categories: tuple[str, ...] = ()
@@ -92,31 +121,36 @@ class Line:
     label : str, optional
         Legend text. None if the line is not in the legend.
     color : str
-        Colour as hex, "#rrggbb".
-    linestyle : str
-        matplotlib's line style: "-", "--", ":", "-." or "None".
+        Colour as hex with alpha, "#rrggbbaa".
+    dash : str or tuple of float, optional
+        "solid", "dashed", "dotted", "dashdot", or the lengths of dashes and gaps
+        in points; None for no line (markers only).
     linewidth : float
         Line width in points.
-    marker : str, optional
-        matplotlib's marker code, None for no marker.
-    step : {"pre", "mid", "post"}, optional
-        Where the steps are, as matplotlib's `drawstyle="steps-..."`: "post"
-        holds each value until the next x. None for straight lines.
+    shape : str, optional
+        Marker shape, as in `Point`; None for no markers.
+    size : float
+        Marker area in points squared.
+    interpolate : {"linear", "step-before", "step", "step-after"}
+        How the line runs between points, as Vega-Lite's `interpolate`:
+        "step-after" holds each value until the next x.
     zorder : float
         Drawing order; higher is drawn on top.
-    yaxis : str
-        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    xaxis, yaxis : str
+        IDs of the axes the mark uses, as in `Axis.id`.
     """
 
     x: tuple[Any, ...]
     y: tuple[Any, ...]
     label: str | None = None
-    color: str = "#000000"
-    linestyle: str = "-"
+    color: str = "#000000ff"
+    dash: Dash | None = "solid"
     linewidth: float = 1.5
-    marker: str | None = None
-    step: str | None = None
+    shape: str | None = None
+    size: float = 36.0
+    interpolate: Interpolate = "linear"
     zorder: float = 2.0
+    xaxis: str = "x"
     yaxis: str = "y"
 
 
@@ -139,17 +173,17 @@ class Bar:
     label : str, optional
         Legend text. None if the bars are not in the legend.
     color : str
-        Fill colour as hex.
+        Fill colour as hex with alpha, "#rrggbbaa".
     edgecolor : str
-        Edge colour as hex, with alpha: "#rrggbbaa".
+        Edge colour as hex with alpha.
     linewidth : float
         Edge width in points.
     orient : {"vertical", "horizontal"}
         Direction of the bars.
     zorder : float
         Drawing order; higher is drawn on top.
-    yaxis : str
-        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    xaxis, yaxis : str
+        IDs of the axes the mark uses, as in `Axis.id`.
     """
 
     x: tuple[Any, ...]
@@ -157,11 +191,12 @@ class Bar:
     bottom: tuple[float, ...]
     width: float = 0.8
     label: str | None = None
-    color: str = "#000000"
+    color: str = "#000000ff"
     edgecolor: str = "#00000000"
     linewidth: float = 0.0
-    orient: Literal["vertical", "horizontal"] = "vertical"
+    orient: Direction = "vertical"
     zorder: float = 1.0
+    xaxis: str = "x"
     yaxis: str = "y"
 
 
@@ -181,31 +216,29 @@ class Area:
     label : str, optional
         Legend text. None if the area is not in the legend.
     color : str
-        Fill colour as hex, "#rrggbb".
-    alpha : float, optional
-        Opacity of the fill, from 0 to 1. None for opaque.
+        Fill colour as hex with alpha, "#rrggbbaa".
     edgecolor : str, optional
         Edge colour as hex with alpha, None for no edge.
     linewidth : float
         Edge width in points.
-    step : {"post"}, optional
-        "post": each value holds until the next position. None: straight lines.
+    interpolate : {"linear", "step-after"}
+        "step-after": each value holds until the next position.
     zorder : float
         Drawing order; higher is drawn on top.
-    yaxis : str
-        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    xaxis, yaxis : str
+        IDs of the axes the mark uses, as in `Axis.id`.
     """
 
     x: tuple[Any, ...]
     height: tuple[float, ...]
     bottom: tuple[float, ...]
     label: str | None = None
-    color: str = "#000000"
-    alpha: float | None = None
+    color: str = "#000000ff"
     edgecolor: str | None = None
     linewidth: float = 1.0
-    step: Literal["post"] | None = None
+    interpolate: Literal["linear", "step-after"] = "linear"
     zorder: float = 1.0
+    xaxis: str = "x"
     yaxis: str = "y"
 
 
@@ -222,14 +255,16 @@ class Point:
     sizes : tuple of float
         Per-point areas in points squared, if they differ; else empty.
     color : str
-        Fill colour as hex, "#rrggbb".
+        Fill colour as hex with alpha, "#rrggbbaa".
     colors : tuple of str
-        Per-point fill colours as hex with alpha, "#rrggbbaa", if they differ
-        (also when coloured by value); else empty.
-    alpha : float, optional
-        Opacity of the fill, from 0 to 1. None for opaque.
-    marker : str
-        matplotlib's marker code, e.g. "o", "s", "^"; "custom" for another shape.
+        Per-point fill colours as hex with alpha, if they differ (also when
+        coloured by value); else empty.
+    shape : str
+        Marker shape, with Vega-Lite's names: "circle", "square", "diamond",
+        "triangle-up", "triangle-down", "triangle-left", "triangle-right",
+        "cross"; and Plotly's for shapes Vega-Lite lacks: "diamond-tall", "x",
+        "cross-thin", "x-thin", "pentagon", "hexagon", "star". "custom" for
+        another shape.
     edgecolor : str, optional
         Edge colour as hex with alpha; "face" for the fill colour; None for none.
     linewidth : float
@@ -238,22 +273,22 @@ class Point:
         Legend text. None if the points are not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
-    yaxis : str
-        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    xaxis, yaxis : str
+        IDs of the axes the mark uses, as in `Axis.id`.
     """
 
     x: tuple[Any, ...]
     y: tuple[Any, ...]
     size: float = 36.0
     sizes: tuple[float, ...] = ()
-    color: str = "#000000"
+    color: str = "#000000ff"
     colors: tuple[str, ...] = ()
-    alpha: float | None = None
-    marker: str = "o"
+    shape: str = "circle"
     edgecolor: str | None = "face"
     linewidth: float = 1.0
     label: str | None = None
     zorder: float = 1.0
+    xaxis: str = "x"
     yaxis: str = "y"
 
 
@@ -285,8 +320,8 @@ class ErrorBar:
         Legend text. None if the error bars are not in the legend on their own.
     zorder : float
         Drawing order; higher is drawn on top.
-    yaxis : str
-        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    xaxis, yaxis : str
+        IDs of the axes the mark uses, as in `Axis.id`.
     """
 
     x: tuple[Any, ...]
@@ -301,6 +336,7 @@ class ErrorBar:
     capthick: float = 1.0
     label: str | None = None
     zorder: float = 2.0
+    xaxis: str = "x"
     yaxis: str = "y"
 
 
@@ -322,19 +358,17 @@ class Rule:
         "data": data units; "axes": a fraction of the plot area, 0 to 1. A
         horizontal line across the plot has `xref="axes"`, x 0 and x2 1.
     color : str
-        Colour as hex, "#rrggbb".
-    alpha : float, optional
-        Opacity, from 0 to 1. None for opaque.
-    linestyle : str
-        matplotlib's line style: "-", "--", ":" or "-.".
+        Colour as hex with alpha, "#rrggbbaa".
+    dash : str or tuple of float
+        As in `Line`.
     linewidth : float
         Line width in points.
     label : str, optional
         Legend text. None if the rule is not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
-    yaxis : str
-        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    xaxis, yaxis : str
+        IDs of the axes the mark uses, as in `Axis.id`.
     """
 
     x: Any
@@ -343,12 +377,12 @@ class Rule:
     y2: Any
     xref: Ref = "data"
     yref: Ref = "data"
-    color: str = "#000000"
-    alpha: float | None = None
-    linestyle: str = "-"
+    color: str = "#000000ff"
+    dash: Dash = "solid"
     linewidth: float = 1.5
     label: str | None = None
     zorder: float = 2.0
+    xaxis: str = "x"
     yaxis: str = "y"
 
 
@@ -363,9 +397,7 @@ class Rect:
     xref, yref : {"data", "axes"}
         As in `Rule`.
     color : str, optional
-        Fill colour as hex, "#rrggbb"; None for no fill.
-    alpha : float, optional
-        Opacity of the fill, from 0 to 1. None for opaque.
+        Fill colour as hex with alpha, "#rrggbbaa"; None for no fill.
     edgecolor : str, optional
         Edge colour as hex with alpha; None for no edge.
     linewidth : float
@@ -374,8 +406,8 @@ class Rect:
         Legend text. None if the rectangle is not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
-    yaxis : str
-        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    xaxis, yaxis : str
+        IDs of the axes the mark uses, as in `Axis.id`.
     """
 
     x: Any
@@ -384,12 +416,12 @@ class Rect:
     y2: Any
     xref: Ref = "data"
     yref: Ref = "data"
-    color: str | None = "#000000"
-    alpha: float | None = None
+    color: str | None = "#000000ff"
     edgecolor: str | None = None
     linewidth: float = 1.0
     label: str | None = None
     zorder: float = 1.0
+    xaxis: str = "x"
     yaxis: str = "y"
 
 
@@ -409,22 +441,23 @@ class Text:
         Colour as hex with alpha, "#rrggbbaa".
     fontsize : float
         Font size in points.
-    ha : {"left", "center", "right"}
-        Horizontal alignment at the anchor.
-    va : {"top", "center", "bottom", "baseline", "center_baseline"}
-        Vertical alignment at the anchor.
+    align : {"left", "center", "right"}
+        Horizontal alignment at the anchor, as Vega-Lite's `align`.
+    baseline : {"top", "middle", "bottom", "alphabetic"}
+        Vertical alignment at the anchor, as Vega-Lite's `baseline`.
     rotation : float
         Angle in degrees, counter-clockwise.
     arrow_x, arrow_y : float or datetime.datetime, optional
         The point the arrow points to, in data units; None for no arrow.
-    arrowstyle : str, optional
-        matplotlib's arrow style, e.g. "->", "-|>"; None for no arrow.
+    arrowhead, arrowtail : {"none", "open", "filled"}
+        The arrow's end at the point and at the text: no head, an open head
+        (lines), or a filled head.
     arrowcolor : str, optional
         Colour of the arrow as hex with alpha.
     zorder : float
         Drawing order; higher is drawn on top.
-    yaxis : str
-        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    xaxis, yaxis : str
+        IDs of the axes the mark uses, as in `Axis.id`.
     """
 
     x: Any
@@ -434,14 +467,16 @@ class Text:
     yref: Ref = "data"
     color: str = "#000000ff"
     fontsize: float = 10.0
-    ha: str = "left"
-    va: str = "baseline"
+    align: Literal["left", "center", "right"] = "left"
+    baseline: Literal["top", "middle", "bottom", "alphabetic"] = "alphabetic"
     rotation: float = 0.0
     arrow_x: Any = None
     arrow_y: Any = None
-    arrowstyle: str | None = None
+    arrowhead: Literal["none", "open", "filled"] = "none"
+    arrowtail: Literal["none", "open", "filled"] = "none"
     arrowcolor: str | None = None
     zorder: float = 3.0
+    xaxis: str = "x"
     yaxis: str = "y"
 
 
@@ -461,9 +496,7 @@ class Arc:
     inner_radius : float
         Inner radius in data units; 0 for a full slice, more for a ring.
     color : str
-        Fill colour as hex, "#rrggbb".
-    alpha : float, optional
-        Opacity of the fill, from 0 to 1. None for opaque.
+        Fill colour as hex with alpha, "#rrggbbaa".
     edgecolor : str, optional
         Edge colour as hex with alpha; None for no edge.
     linewidth : float
@@ -472,8 +505,8 @@ class Arc:
         Legend text. None if the slice is not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
-    yaxis : str
-        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    xaxis, yaxis : str
+        IDs of the axes the mark uses, as in `Axis.id`.
     """
 
     x: float
@@ -482,12 +515,12 @@ class Arc:
     theta: float
     theta2: float
     inner_radius: float = 0.0
-    color: str = "#000000"
-    alpha: float | None = None
+    color: str = "#000000ff"
     edgecolor: str | None = None
     linewidth: float = 1.0
     label: str | None = None
     zorder: float = 1.0
+    xaxis: str = "x"
     yaxis: str = "y"
 
 
@@ -512,16 +545,16 @@ class Box:
         Box width in data units of the position axis.
     orient : {"vertical", "horizontal"}
         "horizontal": the positions are on the y axis, the values on the x axis.
-    color : str
-        Colour of the box outline and whiskers as hex, "#rrggbb".
-    facecolor : str, optional
-        Fill colour as hex with alpha; None for no fill.
+    color : str, optional
+        Fill colour of the boxes as hex with alpha, "#rrggbbaa"; None for no fill.
+    edgecolor : str
+        Colour of the box outlines, whiskers and caps as hex with alpha.
     label : str, optional
         Legend text. None if the boxes are not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
-    yaxis : str
-        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    xaxis, yaxis : str
+        IDs of the axes the mark uses, as in `Axis.id`.
     """
 
     x: tuple[Any, ...]
@@ -533,11 +566,12 @@ class Box:
     outliers: tuple[tuple[float, ...], ...] = ()
     mean: tuple[float, ...] = ()
     width: float = 0.5
-    orient: str = "vertical"
-    color: str = "#000000"
-    facecolor: str | None = None
+    orient: Direction = "vertical"
+    color: str | None = None
+    edgecolor: str = "#000000ff"
     label: str | None = None
     zorder: float = 2.0
+    xaxis: str = "x"
     yaxis: str = "y"
 
 
@@ -593,8 +627,8 @@ class Heatmap:
         Legend text. None if the cells are not in the legend.
     zorder : float
         Drawing order; higher is drawn on top.
-    yaxis : str
-        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    xaxis, yaxis : str
+        IDs of the axes the mark uses, as in `Axis.id`.
     """
 
     x: tuple[Any, ...]
@@ -608,6 +642,7 @@ class Heatmap:
     linewidth: float = 0.0
     label: str | None = None
     zorder: float = 1.0
+    xaxis: str = "x"
     yaxis: str = "y"
 
 
@@ -642,12 +677,11 @@ class Chart:
 
     Parameters
     ----------
-    x, y : Axis
-        The x and y axes.
-    y2 : Axis, optional
-        The twin y axis on the right (`twinx`); None if there is none.
+    axes : tuple of Axis
+        The axes: "x" and "y" first, then twin axes such as "y2".
     marks : tuple of Mark
-        The marks in drawing order: first those on y, then those on y2.
+        The marks in drawing order: first those on the main axes, then those on
+        twin axes.
     title : str
         Text of the axes title.
     legend : bool
@@ -658,14 +692,51 @@ class Chart:
         Artists the reader could not read, one description each.
     """
 
-    x: Axis
-    y: Axis
-    y2: Axis | None = None
+    axes: tuple[Axis, ...]
     marks: tuple[Mark, ...] = ()
     title: str = ""
     legend: bool = False
     legend_order: tuple[str, ...] = ()
     unread: tuple[str, ...] = ()
+
+    def axis(self, id: str) -> Axis | None:
+        """Return the axis with this ID, or None if the chart has none.
+
+        Parameters
+        ----------
+        id : str
+            The axis ID, e.g. "x", "y2".
+        """
+        found = next((axis for axis in self.axes if axis.id == id), None)
+        return found
+
+    def replace_axis(self, axis: Axis) -> Chart:
+        """Return the chart with `axis` in place of the axis that has its ID.
+
+        Parameters
+        ----------
+        axis : Axis
+            The new axis.
+        """
+        if self.axis(axis.id) is None:
+            msg = f"the chart has no axis {axis.id!r}"
+            raise ValueError(msg)
+        axes = tuple(axis if a.id == axis.id else a for a in self.axes)
+        return dataclasses.replace(self, axes=axes)
+
+    @property
+    def x(self) -> Axis:
+        """The main x axis."""
+        axis = self.axis("x")
+        assert axis is not None, "a chart has an x axis"
+        return axis
+
+    @property
+    def y(self) -> Axis:
+        """The main y axis."""
+        axis = self.axis("y")
+        assert axis is not None, "a chart has a y axis"
+        return axis
 
 
 @dataclass(frozen=True)
@@ -686,5 +757,141 @@ class Figure:
 
     charts: tuple[Chart, ...]
     size: tuple[float, float] = (6.4, 4.8)
-    meta: dict[str, Any] = field(default_factory=dict)
+    meta: dict[str, Any] = field(default_factory=dict, hash=False)
     version: str = VERSION
+
+
+# JSON form ---------------------------------------------------------------------------
+
+#: The chartir classes by name, as the JSON form's "node" names them.
+CLASSES: dict[str, Any] = {
+    cls.__name__: cls
+    for cls in (
+        Axis,
+        Line,
+        Bar,
+        Area,
+        Point,
+        ErrorBar,
+        Rule,
+        Rect,
+        Text,
+        Arc,
+        Box,
+        Scale,
+        Heatmap,
+        Group,
+        Chart,
+        Figure,
+    )
+}
+
+
+def to_dict(node: Any) -> Any:
+    """Return the JSON form of a chartir node: dicts, lists, str, numbers and null.
+
+    Each node is a dict with its class name under "node". A date is
+    ``{"date": "2024-01-31T00:00:00"}``; a missing number (NaN) is null.
+
+    Parameters
+    ----------
+    node : object
+        A `Figure`, `Chart`, mark or `Axis`, or a value inside one.
+    """
+    if dataclasses.is_dataclass(node) and not isinstance(node, type):
+        found = {"node": type(node).__name__}
+        found.update(
+            {f.name: to_dict(getattr(node, f.name)) for f in dataclasses.fields(node)}
+        )
+        return found
+    if isinstance(node, (tuple, list)):
+        return [to_dict(item) for item in node]
+    if isinstance(node, dict):
+        return {str(key): to_dict(value) for key, value in node.items()}
+    if isinstance(node, datetime.datetime):
+        return {"date": node.isoformat()}
+    if isinstance(node, float) and math.isnan(node):
+        return None
+    return node
+
+
+def from_dict(data: Any) -> Any:
+    """Return the chartir node of a JSON form that `to_dict` made.
+
+    A `Figure` of another major version than this package's raises `ValueError`.
+    A null in a list of numbers becomes NaN; elsewhere it is None.
+
+    Parameters
+    ----------
+    data : dict
+        The JSON form.
+    """
+    if isinstance(data, dict) and data.get("node") == "Figure":
+        version = str(data.get("version", ""))
+        if version.split(".")[0] != VERSION.split(".")[0] or not version:
+            msg = f"chartir {version!r} cannot be read by chartir {VERSION}"
+            raise ValueError(msg)
+    node = _decode(data, "Any")
+    return node
+
+
+def to_json(node: Any, **options: Any) -> str:
+    """Return the JSON form of a chartir node as text.
+
+    Parameters
+    ----------
+    node : object
+        As in `to_dict`.
+    **options
+        Passed to `json.dumps`, e.g. ``indent=2``.
+    """
+    text = json.dumps(to_dict(node), allow_nan=False, **options)
+    return text
+
+
+def from_json(text: str) -> Any:
+    """Return the chartir node of a JSON text that `to_json` made.
+
+    Parameters
+    ----------
+    text : str
+        The JSON text.
+    """
+    return from_dict(json.loads(text))
+
+
+def _decode(data: Any, annotation: str) -> Any:
+    """Return a value of the JSON form as chartir holds it, given its type hint."""
+    if isinstance(data, dict) and set(data) == {"date"}:
+        return datetime.datetime.fromisoformat(data["date"])
+    if isinstance(data, dict) and data.get("node") in CLASSES:
+        cls = CLASSES[data["node"]]
+        hints = {f.name: str(f.type) for f in dataclasses.fields(cls)}
+        values = {
+            name: _decode(value, hints[name])
+            for name, value in data.items()
+            if name in hints
+        }
+        return cls(**values)
+    if isinstance(data, dict):
+        return {key: _decode(value, "Any") for key, value in data.items()}
+    if isinstance(data, list):
+        inner = _element(annotation)
+        items = tuple(_decode(item, inner) for item in data)
+        if annotation.startswith("tuple") or annotation == "Any":
+            return items
+        return list(items)
+    if data is None and annotation in ("float", "Any_number"):
+        return math.nan
+    return data
+
+
+def _element(annotation: str) -> str:
+    """Return the type hint of the items of a tuple type hint."""
+    if not annotation.startswith("tuple["):
+        return "Any"
+    inner = annotation[len("tuple[") : -1]
+    inner = inner.removesuffix(", ...")
+    if inner in ("Any", "float"):
+        return "Any_number" if inner == "Any" else "float"
+    return inner

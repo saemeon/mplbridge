@@ -1,0 +1,86 @@
+"""The JSON form of chartir: golden fixtures and the version check."""
+
+import datetime
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+from matplotlib.figure import Figure
+
+from chartbridge import ir
+from chartbridge.read import read_figure
+
+GOLDEN = Path(__file__).parent / "golden"
+
+
+def line_figure():
+    """The figure of `golden/line-0.2.chartir.json`, which was written by hand."""
+    fig = Figure(figsize=(4, 3))
+    ax = fig.add_subplot()
+    dates = np.array(["2024-01-01", "2024-02-01", "2024-03-01"], dtype="datetime64[D]")
+    ax.plot(
+        dates,
+        [1.0, np.nan, 4.0],
+        "--o",
+        color="red",
+        alpha=0.5,
+        linewidth=2,
+        markersize=4,
+        label="prices",
+    )
+    ax.set_xlim(datetime.datetime(2024, 1, 1), datetime.datetime(2024, 3, 1))
+    ax.set_ylim(0, 5)
+    ax.set_ylabel("index")
+    ax.set_title("Prices")
+    return fig
+
+
+def test_reader_gives_the_golden_fixture():
+    expected = json.loads((GOLDEN / "line-0.2.chartir.json").read_text())
+    assert ir.to_dict(read_figure(line_figure())) == expected
+
+
+def test_golden_fixture_reads_back():
+    text = (GOLDEN / "line-0.2.chartir.json").read_text()
+    figure = ir.from_json(text)
+    (chart,) = figure.charts
+    (line,) = chart.marks
+    assert chart.x.limits == (
+        datetime.datetime(2024, 1, 1),
+        datetime.datetime(2024, 3, 1),
+    )
+    assert line.x[1] == datetime.datetime(2024, 2, 1)
+    assert math.isnan(line.y[1])  # a missing number is null in JSON, NaN in chartir
+    assert (line.dash, line.shape, line.size) == ("dashed", "circle", 16.0)
+    assert ir.to_dict(figure) == json.loads(text)
+
+
+def test_json_keeps_empty_cells_and_groups():
+    heatmap = ir.Heatmap(
+        x=(0.5,),
+        y=(0.5, 1.5),
+        values=((1.0,), (None,)),
+        xedges=(0.0, 1.0),
+        yedges=(0.0, 1.0, 2.0),
+        colors=(("#ff0000ff",), (None,)),
+        scale=ir.Scale("threshold", (0.0, 2.0), ("#ff0000ff",), ("0 to 2",)),
+    )
+    chart = ir.Chart(
+        axes=(ir.Axis("x"), ir.Axis("y", "left")),
+        marks=(ir.Group("mylib.waterfall", (heatmap,)),),
+    )
+    assert ir.from_json(ir.to_json(chart)) == chart
+
+
+def test_other_major_version_is_refused():
+    data = json.loads((GOLDEN / "line-0.2.chartir.json").read_text())
+    data["version"] = "1.0"
+    with pytest.raises(ValueError, match="cannot be read"):
+        ir.from_dict(data)
+
+
+def test_json_text_is_standard():
+    text = ir.to_json(read_figure(line_figure()))
+    assert "NaN" not in text  # JavaScript's JSON.parse refuses NaN

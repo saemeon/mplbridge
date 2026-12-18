@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
 import datetime
 import math
 import re
 from typing import TYPE_CHECKING, Any
 
+from chartbridge import ir
 from chartbridge.client import ChartClient, Unsupported
 
 if TYPE_CHECKING:
@@ -16,19 +18,28 @@ if TYPE_CHECKING:
 
 __all__ = ["PlotlyChart"]
 
-#: matplotlib line style -> Plotly dash.
-DASHES = {"-": "solid", "--": "dash", ":": "dot", "-.": "dashdot"}
-#: matplotlib marker -> Plotly marker symbol.
-SYMBOLS = {
-    "o": "circle",
-    "s": "square",
-    "D": "diamond",
-    "^": "triangle-up",
-    "v": "triangle-down",
-    "+": "cross",
-}
-#: `ir.Line.step` -> Plotly line shape.
-SHAPES = {"pre": "vh", "mid": "hvh", "post": "hv"}
+#: `ir.Dash` name -> Plotly dash.
+DASHES = {"solid": "solid", "dashed": "dash", "dotted": "dot", "dashdot": "dashdot"}
+#: `ir.Point.shape` values Plotly draws under the same name.
+SYMBOLS = (
+    "circle",
+    "square",
+    "diamond",
+    "diamond-tall",
+    "triangle-up",
+    "triangle-down",
+    "triangle-left",
+    "triangle-right",
+    "cross",
+    "cross-thin",
+    "x",
+    "x-thin",
+    "pentagon",
+    "hexagon",
+    "star",
+)
+#: `ir.Line.interpolate` -> Plotly line shape.
+SHAPES = {"linear": "linear", "step-before": "vh", "step": "hvh", "step-after": "hv"}
 #: `ir.Axis.time_unit` -> Plotly `xperiod`: months as "M<n>", else milliseconds.
 XPERIODS = {
     "year": "M12",
@@ -37,6 +48,13 @@ XPERIODS = {
     "week": 7 * 86_400_000,
     "day": 86_400_000,
 }
+#: `ir.Text.baseline` -> Plotly `yanchor`.
+VANCHORS = {
+    "top": "top",
+    "middle": "middle",
+    "bottom": "bottom",
+    "alphabetic": "bottom",
+}
 #: Points to CSS pixels.
 PX_PER_PT = 96 / 72
 
@@ -44,7 +62,8 @@ PX_PER_PT = 96 / 72
 class PlotlyChart(ChartClient):
     """Build a Plotly figure dict: `to_config()` is what `go.Figure.to_dict()` gives.
 
-    The data is inside the config (in the traces), so `to_data()` is None.
+    The data is inside the config (in the traces), so `to_data()` is None. The
+    axis IDs of chartir ("x", "y2", ...) are Plotly's own.
     """
 
     def __init__(self) -> None:
@@ -52,216 +71,215 @@ class PlotlyChart(ChartClient):
         self._traces: list[dict[str, Any]] = []
         self._layout: dict[str, Any] = {}
 
-    def line(self, x: Any, y: Any, **style: Any) -> Self:
+    def line(self, mark: ir.Line) -> Self:
         """Add a scatter trace with lines; see `Target.line`."""
-        linestyle = style.get("linestyle", "-")
-        if linestyle not in DASHES:
-            raise Unsupported(f"PlotlyChart cannot show line style {linestyle!r}")
+        if mark.shape is not None and mark.shape not in SYMBOLS:
+            raise Unsupported(f"PlotlyChart cannot show marker {mark.shape!r}")
         trace: dict[str, Any] = {
             "type": "scatter",
             "mode": "lines",
-            "x": _values(x),
-            "y": list(y),
+            "x": _values(mark.x),
+            "y": _values(mark.y),
             "line": {
-                "color": style.get("color"),
-                "width": round(style.get("linewidth", 1.5) * PX_PER_PT, 3),
-                "dash": DASHES[linestyle],
+                "color": _hex_rgba(mark.color),
+                "width": _px(mark.linewidth),
+                "dash": _dash(mark.dash or "solid"),
             },
         }
-        if style.get("step") is not None:
-            trace["line"]["shape"] = SHAPES[style["step"]]
-        marker = style.get("marker")
-        if marker is not None:
-            if marker not in SYMBOLS:
-                raise Unsupported(f"PlotlyChart cannot show marker {marker!r}")
-            trace["mode"] = "lines+markers"
-            trace["marker"] = {"symbol": SYMBOLS[marker], "color": style.get("color")}
-        self._add(trace, style)
+        if mark.interpolate != "linear":
+            trace["line"]["shape"] = SHAPES[mark.interpolate]
+        if mark.shape is not None:
+            trace["mode"] = "markers" if mark.dash is None else "lines+markers"
+            trace["marker"] = {
+                "symbol": mark.shape,
+                "color": _hex_rgba(mark.color),
+                "size": _px(mark.size**0.5),
+            }
+        self._add(trace, mark)
         return self
 
-    def bar(self, x: Any, height: Any, **style: Any) -> Self:
+    def bar(self, mark: ir.Bar, x: Sequence[Any] | None = None) -> Self:
         """Add a bar trace; see `Target.bar`."""
         trace: dict[str, Any] = {
             "type": "bar",
-            "x": _values(x),
-            "y": list(height),
-            "marker": {"color": style.get("color")},
+            "x": _values(mark.x if x is None else x),
+            "y": list(mark.height),
+            "marker": {"color": _hex_rgba(mark.color)},
         }
-        bottom = style.get("bottom")
-        if bottom is not None and any(b != 0 for b in bottom):
-            trace["base"] = list(bottom)
-        if style.get("orient", "vertical") == "horizontal":
+        if any(b != 0 for b in mark.bottom):
+            trace["base"] = list(mark.bottom)
+        if mark.orient == "horizontal":
             trace["orientation"] = "h"
             trace["x"], trace["y"] = trace["y"], trace["x"]
-        self._add(trace, style)
+        self._add(trace, mark)
         return self
 
-    def area(self, x: Any, height: Any, **style: Any) -> Self:
+    def area(self, mark: ir.Area) -> Self:
         """Add a filled scatter trace; a bottom edge not at 0 gets its own trace."""
-        bottom = list(style.get("bottom", [0.0] * len(height)))
-        top = [b + h for b, h in zip(bottom, height, strict=True)]
-        trace = self._area_trace(x, top, style)
+        bottom = list(mark.bottom)
+        top = [b + h for b, h in zip(bottom, mark.height, strict=True)]
+        trace = _area_trace(mark, top)
         if any(b != 0 for b in bottom):
-            edge = {"type": "scatter", "mode": "lines", "x": _values(x), "y": bottom}
-            edge.update(line={"width": 0}, showlegend=False, hoverinfo="skip")
-            self._add(edge, {**style, "label": None})
+            edge = {"type": "scatter", "mode": "lines", "x": _values(mark.x)}
+            edge.update(y=bottom, line={"width": 0}, showlegend=False, hoverinfo="skip")
+            self._add(edge, dataclasses.replace(mark, label=None))
             trace["fill"] = "tonexty"
         else:
             trace["fill"] = "tozeroy"
-        self._add(trace, style)
+        self._add(trace, mark)
         return self
 
-    def point(self, x: Any, y: Any, **style: Any) -> Self:
+    def point(self, mark: ir.Point) -> Self:
         """Add a scatter trace with markers; sizes become diameters in pixels."""
-        marker_code = style.get("marker", "o")
-        if marker_code not in SYMBOLS:
-            raise Unsupported(f"PlotlyChart cannot show marker {marker_code!r}")
-        sizes = style.get("sizes") or [style.get("size", 36.0)]
-        diameters = [round(s**0.5 * PX_PER_PT, 3) for s in sizes]
-        colors = style.get("colors") or ()
+        if mark.shape not in SYMBOLS:
+            raise Unsupported(f"PlotlyChart cannot show marker {mark.shape!r}")
+        diameters = [_px(s**0.5) for s in (mark.sizes or (mark.size,))]
         marker: dict[str, Any] = {
-            "symbol": SYMBOLS[marker_code],
+            "symbol": mark.shape,
             "size": diameters if len(diameters) > 1 else diameters[0],
-            "color": [_rgba(c[:7], int(c[7:9], 16) / 255) for c in colors]
-            if colors
-            else _rgba(style.get("color", "#000000"), style.get("alpha")),
+            "color": [_hex_rgba(c) for c in mark.colors]
+            if mark.colors
+            else _hex_rgba(mark.color),
         }
-        trace = {"type": "scatter", "mode": "markers", "x": _values(x), "y": _values(y)}
-        trace["marker"] = marker
-        self._add(trace, style)
+        trace = {
+            "type": "scatter",
+            "mode": "markers",
+            "x": _values(mark.x),
+            "y": _values(mark.y),
+            "marker": marker,
+        }
+        self._add(trace, mark)
         return self
 
-    def errorbar(self, x: Any, y: Any, **style: Any) -> Self:
+    def errorbar(self, mark: ir.ErrorBar) -> Self:
         """Add error bars as a trace with hidden markers at the centres."""
-        trace = {"type": "scatter", "mode": "markers", "x": _values(x), "y": list(y)}
-        trace["marker"] = {"opacity": 0}
-        trace.update(_error_dicts(style))
-        self._add(trace, style)
+        trace = {
+            "type": "scatter",
+            "mode": "markers",
+            "x": _values(mark.x),
+            "y": _values(mark.y),
+            "marker": {"opacity": 0},
+        }
+        trace.update(_error_dicts(mark))
+        self._add(trace, mark)
         return self
 
-    def with_errors(self, parts: list[tuple[str, Any]]) -> Self:
+    def with_errors(self, group: ir.Group, x: Sequence[Any] | None = None) -> Self:
         """Add the mark, then put the error bars on its trace."""
-        (host, call), (_, errors) = parts
-        getattr(self, host)(**call)
+        host, errors = group.marks
+        if not isinstance(errors, ir.ErrorBar) or isinstance(host, ir.Group):
+            raise Unsupported("PlotlyChart attaches error bars to one mark only")
+        if x is not None and isinstance(host, ir.Bar):
+            self.bar(host, x=x)
+        else:
+            getattr(self, _method(host))(host)
         self._traces[-1].update(_error_dicts(errors))
         return self
 
-    def rule(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
+    def rule(self, mark: ir.Rule) -> Self:
         """Add a line shape to the layout."""
-        dash = DASHES.get(style.get("linestyle", "-"), "solid")
-        shape = self._shape("line", x, x2, y, y2, style)
+        shape = self._shape("line", mark)
         shape["line"] = {
-            "color": _rgba(style.get("color", "#000000"), style.get("alpha")),
-            "width": round(style.get("linewidth", 1.5) * PX_PER_PT, 3),
-            "dash": dash,
+            "color": _hex_rgba(mark.color),
+            "width": _px(mark.linewidth),
+            "dash": _dash(mark.dash),
         }
         return self
 
-    def rect(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
+    def rect(self, mark: ir.Rect) -> Self:
         """Add a rectangle shape to the layout."""
-        shape = self._shape("rect", x, x2, y, y2, style)
-        color = style.get("color")
-        shape["fillcolor"] = (
-            _rgba(color, style.get("alpha")) if color else "rgba(0,0,0,0)"
-        )
-        edge = style.get("edgecolor")
-        width = style.get("linewidth", 1.0) if edge else 0
-        line: dict[str, Any] = {"width": round(width * PX_PER_PT, 3)}
+        shape = self._shape("rect", mark)
+        shape["fillcolor"] = _hex_rgba(mark.color or "#00000000")
+        width = mark.linewidth if mark.edgecolor else 0
+        line: dict[str, Any] = {"width": _px(width)}
+        if mark.edgecolor:
+            line["color"] = _hex_rgba(mark.edgecolor)
         shape["line"] = line
-        if edge:
-            line["color"] = _rgba(edge[:7], int(edge[7:9], 16) / 255)
         return self
 
-    def text(self, x: Any, y: Any, text: str, **style: Any) -> Self:
+    def text(self, mark: ir.Text) -> Self:
         """Add an annotation to the layout; an arrow points to (arrow_x, arrow_y)."""
-        color = style.get("color", "#000000ff")
         note: dict[str, Any] = {
-            "text": text,
-            "xref": _ref("x", style.get("xref", "data")),
-            "yref": _ref(self._yid(style), style.get("yref", "data")),
-            "font": {
-                "color": _rgba(color[:7], int(color[7:9], 16) / 255),
-                "size": round(style.get("fontsize", 10.0) * PX_PER_PT, 3),
-            },
-            "xanchor": style.get("ha", "left"),
-            "yanchor": VANCHORS.get(style.get("va", "baseline"), "bottom"),
-            "textangle": -style.get("rotation", 0.0),
+            "text": mark.text,
+            "xref": _ref(mark.xaxis, mark.xref),
+            "yref": _ref(self._axis_id(mark.yaxis), mark.yref),
+            "font": {"color": _hex_rgba(mark.color), "size": _px(mark.fontsize)},
+            "xanchor": mark.align,
+            "yanchor": VANCHORS[mark.baseline],
+            "textangle": -mark.rotation,
             "showarrow": False,
         }
-        if style.get("arrowstyle"):
-            note.update(x=_value(style["arrow_x"]), y=_value(style["arrow_y"]))
-            note.update(ax=_value(x), ay=_value(y), axref="x", ayref=self._yid(style))
-            note.update(showarrow=True, arrowcolor=style.get("arrowcolor"))
+        if mark.arrow_x is not None:
+            if mark.arrowtail != "none":
+                raise Unsupported("PlotlyChart cannot show an arrow at the text")
+            note.update(x=_value(mark.arrow_x), y=_value(mark.arrow_y))
+            note.update(ax=_value(mark.x), ay=_value(mark.y))
+            note.update(axref=mark.xaxis, ayref=self._axis_id(mark.yaxis))
+            note.update(showarrow=True, arrowhead=0 if mark.arrowhead == "none" else 2)
+            if mark.arrowcolor is not None:
+                note["arrowcolor"] = _hex_rgba(mark.arrowcolor)
         else:
-            note.update(x=_value(x), y=_value(y))
+            note.update(x=_value(mark.x), y=_value(mark.y))
         self._layout.setdefault("annotations", []).append(note)
         return self
 
-    def _yid(self, style: dict[str, Any]) -> str:
-        return "y" if style.get("yaxis", "y") == "y" else self._twin()
-
-    def _shape(
-        self, kind: str, x: Any, x2: Any, y: Any, y2: Any, style: dict[str, Any]
-    ) -> dict[str, Any]:
+    def _shape(self, kind: str, mark: ir.Rule | ir.Rect) -> dict[str, Any]:
         shape: dict[str, Any] = {
             "type": kind,
-            "xref": _ref("x", style.get("xref", "data")),
-            "yref": _ref(self._yid(style), style.get("yref", "data")),
-            "x0": _value(x),
-            "x1": _value(x2),
-            "y0": _value(y),
-            "y1": _value(y2),
-            "layer": "above" if style.get("zorder", 2.0) >= 2 else "below",
+            "xref": _ref(mark.xaxis, mark.xref),
+            "yref": _ref(self._axis_id(mark.yaxis), mark.yref),
+            "x0": _value(mark.x),
+            "x1": _value(mark.x2),
+            "y0": _value(mark.y),
+            "y1": _value(mark.y2),
+            "layer": "above" if mark.zorder >= 2 else "below",
         }
-        if style.get("label") is not None:
-            shape.update(showlegend=True, name=style["label"])
+        if mark.label is not None:
+            shape.update(showlegend=True, name=mark.label)
         self._layout.setdefault("shapes", []).append(shape)
         return shape
 
-    def box(self, x: Any, **style: Any) -> Self:
+    def box(self, mark: ir.Box) -> Self:
         """Add a box trace from the numbers, and the outliers as markers."""
-        horizontal = style.get("orient", "vertical") == "horizontal"
+        horizontal = mark.orient == "horizontal"
         trace: dict[str, Any] = {
             "type": "box",
-            "y" if horizontal else "x": _values(x),
-            "q1": list(style["q1"]),
-            "median": list(style["median"]),
-            "q3": list(style["q3"]),
-            "lowerfence": list(style["lowerfence"]),
-            "upperfence": list(style["upperfence"]),
-            "line": {"color": style.get("color", "#000000")},
-            "fillcolor": _hex_rgba(style["facecolor"])
-            if style.get("facecolor")
-            else "rgba(0, 0, 0, 0)",
+            "y" if horizontal else "x": _values(mark.x),
+            "q1": list(mark.q1),
+            "median": list(mark.median),
+            "q3": list(mark.q3),
+            "lowerfence": list(mark.lowerfence),
+            "upperfence": list(mark.upperfence),
+            "line": {"color": _hex_rgba(mark.edgecolor)},
+            "fillcolor": _hex_rgba(mark.color or "#00000000"),
             "boxpoints": False,
         }
         if horizontal:
             trace["orientation"] = "h"
-        if style.get("mean"):
-            trace["mean"] = list(style["mean"])
-        self._add(trace, style)
-        outliers = style.get("outliers") or ()
-        if any(outliers):
-            at = [p for p, values in zip(x, outliers, strict=True) for _ in values]
-            values = [v for row in outliers for v in row]
-            points = {"type": "scatter", "mode": "markers"}
+        if mark.mean:
+            trace["mean"] = list(mark.mean)
+        self._add(trace, mark)
+        if any(mark.outliers):
+            at = [p for p, row in zip(mark.x, mark.outliers, strict=True) for _ in row]
+            values = [v for row in mark.outliers for v in row]
+            points: dict[str, Any] = {"type": "scatter", "mode": "markers"}
             points.update(
                 {"x": values, "y": at} if horizontal else {"x": at, "y": values}
             )
             points["marker"] = {
-                "color": style.get("color", "#000000"),
+                "color": _hex_rgba(mark.edgecolor),
                 "symbol": "circle-open",
             }
-            self._add(points, {**style, "label": None})
+            self._add(points, dataclasses.replace(mark, label=None))
         return self
 
-    def heatmap(self, x: Any, y: Any, values: Any, **style: Any) -> Self:
+    def heatmap(self, mark: ir.Heatmap) -> Self:
         """Add a heatmap trace; classes become a colour scale with steps."""
-        scale = style.get("scale")
+        scale = mark.scale
         if scale is None:
             raise Unsupported("PlotlyChart needs the colour scale of a heatmap")
-        domain, colors = list(scale["domain"]), [_hex_rgba(c) for c in scale["range"]]
-        if scale["type"] == "threshold":
+        domain, colors = list(scale.domain), [_hex_rgba(c) for c in scale.range]
+        if scale.type == "threshold":
             low, high = domain[0], domain[-1]
             stops = [(d - low) / (high - low) for d in domain]
             colorscale = [
@@ -275,28 +293,30 @@ class PlotlyChart(ChartClient):
             colorscale = [[round(i / n, 9), color] for i, color in enumerate(colors)]
         trace = {
             "type": "heatmap",
-            "x": _values(x),
-            "y": _values(y),
-            "z": [list(row) for row in values],
+            "x": _values(mark.x),
+            "y": _values(mark.y),
+            "z": [list(row) for row in mark.values],
             "colorscale": colorscale,
             "zmin": low,
             "zmax": high,
         }
-        self._add(trace, style)
+        self._add(trace, mark)
         return self
 
-    def pie(self, parts: list[tuple[str, Any]]) -> Self:
+    def pie(self, group: ir.Group) -> Self:
         """Add a pie trace over the whole plot area, and hide the axes."""
-        arcs = [call for _, call in parts]
+        arcs = [m for m in group.marks if isinstance(m, ir.Arc)]
+        if len(arcs) != len(group.marks):
+            raise Unsupported("PlotlyChart shows a pie of arcs only")
         first = arcs[0]
-        clockwise = len(arcs) > 1 and abs(arcs[1]["theta2"] - first["theta"]) < 1e-9
-        start = first["theta2"] if clockwise else first["theta"]
+        clockwise = len(arcs) > 1 and abs(arcs[1].theta2 - first.theta) < 1e-9
+        start = first.theta2 if clockwise else first.theta
         trace = {
             "type": "pie",
-            "values": [round((a["theta2"] - a["theta"]) / 360, 9) for a in arcs],
-            "labels": [a["label"] or "" for a in arcs],
-            "marker": {"colors": [_rgba(a["color"], a["alpha"]) for a in arcs]},
-            "hole": round(first.get("inner_radius", 0.0) / first["radius"], 9),
+            "values": [round((a.theta2 - a.theta) / 360, 9) for a in arcs],
+            "labels": [a.label or "" for a in arcs],
+            "marker": {"colors": [_hex_rgba(a.color) for a in arcs]},
+            "hole": round(first.inner_radius / first.radius, 9),
             "sort": False,
             "direction": "clockwise" if clockwise else "counterclockwise",
             "rotation": round((90 - start + 180) % 360 - 180, 9),  # 0 is 12 o'clock
@@ -307,104 +327,88 @@ class PlotlyChart(ChartClient):
             self._layout.setdefault(axis, {})["visible"] = False
         return self
 
-    def stack(self, parts: list[tuple[str, Any]]) -> Self:
+    def stack(self, group: ir.Group) -> Self:
         """Add bars that Plotly stacks (`barmode="relative"`), or stacked areas."""
-        methods = {_host(part) for part in parts}
-        if methods == {"bar"}:
-            for part in parts:
-                self._draw(part)
+        hosts = [_host(part) for part in group.marks]
+        if all(isinstance(h, ir.Bar) for h in hosts):
+            for part in group.marks:  # Plotly stacks itself: the bottoms go
+                if isinstance(part, ir.Group):
+                    self.with_errors(_on_zero(part))
+                else:
+                    self.bar(_on_zero(part))
             self._layout["barmode"] = "relative"
-        elif methods == {"area"} and all(method == "area" for method, _ in parts):
-            group = f"stack{len(self._traces)}"
-            for _, call in parts:
-                trace = self._area_trace(call["x"], list(call["height"]), call)
-                trace["stackgroup"] = group
-                self._add(trace, call)
+        elif all(isinstance(part, ir.Area) for part in group.marks):
+            name = f"stack{len(self._traces)}"
+            for area in group.marks:
+                assert isinstance(area, ir.Area)
+                trace = _area_trace(area, list(area.height))
+                trace["stackgroup"] = name
+                self._add(trace, area)
         else:
             raise Unsupported("PlotlyChart cannot stack these series")
         return self
 
-    def dodge(self, parts: list[tuple[str, Any]]) -> Self:
+    def dodge(self, group: ir.Group) -> Self:
         """Add bar traces that Plotly sets side by side (`barmode="group"`).
 
         Each trace gets the middle of its group as x, so Plotly places the bars.
         """
-        hosts = [part if part[0] == "bar" else part[1][0] for part in parts]
+        hosts = [_host(part) for part in group.marks]
         try:
-            xs = zip(*(call["x"] for _, call in hosts), strict=True)
-            middle = [sum(x) / len(x) for x in xs]
+            columns = zip(*(h.x for h in hosts), strict=True)
+            middle = [sum(column) / len(column) for column in columns]
         except TypeError as error:  # names or dates have no middle
             msg = "PlotlyChart cannot dodge bars without numeric x"
             raise Unsupported(msg) from error
-        for part in parts:
-            self._draw(part, x=middle)
+        for part in group.marks:
+            if isinstance(part, ir.Group):
+                self.with_errors(part, x=middle)
+            else:
+                assert isinstance(part, ir.Bar)
+                self.bar(part, x=middle)
         self._layout["barmode"] = "group"
         return self
-
-    def _draw(self, part: tuple[str, Any], **override: Any) -> None:
-        method, call = part
-        if method == "with_errors":
-            (host, host_call), errors = call
-            self.with_errors([(host, {**host_call, **override}), errors])
-        else:
-            getattr(self, method)(**{**call, **override})
-
-    def _area_trace(
-        self, x: Any, y: list[float], style: dict[str, Any]
-    ) -> dict[str, Any]:
-        trace: dict[str, Any] = {
-            "type": "scatter",
-            "mode": "lines",
-            "x": _values(x),
-            "y": y,
-            "line": {
-                "width": 0,
-                "shape": "hv" if style.get("step") == "post" else "linear",
-            },
-            "fillcolor": _rgba(style.get("color", "#000000"), style.get("alpha")),
-        }
-        return trace
 
     def set_title(self, title: str) -> Self:
         """Set `layout.title.text`."""
         self._layout.setdefault("title", {})["text"] = title
         return self
 
-    def set_xlabel(self, label: str) -> Self:
-        """Set `layout.xaxis.title.text`."""
-        self._layout.setdefault("xaxis", {}).setdefault("title", {})["text"] = label
+    def set_xlabel(self, label: str, xaxis: str = "x") -> Self:
+        """Set `layout.xaxis.title.text`, or the axis of another ID."""
+        self._axis(xaxis).setdefault("title", {})["text"] = label
         return self
 
     def set_ylabel(self, label: str, yaxis: str = "y") -> Self:
-        """Set `layout.yaxis.title.text`, or `layout.yaxis2` for the twin."""
-        key = "yaxis" + self._yid({"yaxis": yaxis})[1:]
-        self._layout.setdefault(key, {}).setdefault("title", {})["text"] = label
+        """Set `layout.yaxis.title.text`, or the axis of another ID."""
+        self._axis(yaxis).setdefault("title", {})["text"] = label
         return self
 
-    def set_xlim(self, left: Any, right: Any) -> Self:
+    def set_xlim(self, left: Any, right: Any, xaxis: str = "x") -> Self:
         """Set `layout.xaxis.range`; on a category axis, in positions."""
-        axis = self._layout.setdefault("xaxis", {})
+        axis = self._axis(xaxis)
         axis["range"] = _range(axis, _values([left, right]))
         return self
 
     def set_ylim(self, bottom: Any, top: Any, yaxis: str = "y") -> Self:
-        """Set `layout.yaxis.range`, or `layout.yaxis2` for the twin."""
+        """Set `layout.yaxis.range`, or the range of another y axis."""
         axis = self._axis(yaxis)
-        axis["range"] = _range(axis, [bottom, top])
+        axis["range"] = _range(axis, _values([bottom, top]))
         return self
 
-    def set_xtimeunit(self, unit: str) -> Self:
+    def set_xtimeunit(self, unit: str, xaxis: str = "x") -> Self:
         """Set `xperiod` on the traces of the marks, aligned at the period start."""
         if unit not in XPERIODS:
             raise Unsupported(f"PlotlyChart cannot show {unit!r} periods")
         for trace in self._traces:
-            if trace.get("type") in ("scatter", "bar") and "x" in trace:
+            on_axis = trace.get("xaxis", "x") == xaxis
+            if on_axis and trace.get("type") in ("scatter", "bar") and "x" in trace:
                 trace.update(xperiod=XPERIODS[unit], xperiodalignment="start")
         return self
 
-    def set_xscale(self, value: str) -> Self:
+    def set_xscale(self, value: str, xaxis: str = "x") -> Self:
         """Set `layout.xaxis.type`: Plotly knows "log" only."""
-        self._layout.setdefault("xaxis", {})["type"] = _scale(value)
+        self._axis(xaxis)["type"] = _scale(value)
         return self
 
     def set_yscale(self, value: str, yaxis: str = "y") -> Self:
@@ -412,9 +416,9 @@ class PlotlyChart(ChartClient):
         self._axis(yaxis)["type"] = _scale(value)
         return self
 
-    def set_xformat(self, template: str) -> Self:
+    def set_xformat(self, template: str, xaxis: str = "x") -> Self:
         """Set `tickformat` (d3 follows Python's format spec), prefix and suffix."""
-        self._layout.setdefault("xaxis", {}).update(_tickformat(template))
+        self._axis(xaxis).update(_tickformat(template))
         return self
 
     def set_yformat(self, template: str, yaxis: str = "y") -> Self:
@@ -422,10 +426,11 @@ class PlotlyChart(ChartClient):
         self._axis(yaxis).update(_tickformat(template))
         return self
 
-    def set_xticks(self, ticks: Sequence[float], labels: Sequence[str]) -> Self:
+    def set_xticks(
+        self, ticks: Sequence[float], labels: Sequence[str], xaxis: str = "x"
+    ) -> Self:
         """Set `tickvals` and `ticktext`."""
-        axis = self._layout.setdefault("xaxis", {})
-        axis.update(tickvals=list(ticks), ticktext=list(labels))
+        self._axis(xaxis).update(tickvals=list(ticks), ticktext=list(labels))
         return self
 
     def set_yticks(
@@ -434,10 +439,6 @@ class PlotlyChart(ChartClient):
         """Set `tickvals` and `ticktext`."""
         self._axis(yaxis).update(tickvals=list(ticks), ticktext=list(labels))
         return self
-
-    def _axis(self, yaxis: str) -> dict[str, Any]:
-        """Return the layout dict of a y axis: `yaxis`, or `yaxis2` for the twin."""
-        return self._layout.setdefault("yaxis" + self._yid({"yaxis": yaxis})[1:], {})
 
     def legend(self, labels: Sequence[str] = ()) -> Self:
         """Show the legend; with labels, only those, ranked in their order."""
@@ -462,20 +463,35 @@ class PlotlyChart(ChartClient):
         """Show the figure with Plotly."""
         self.to_figure().show()
 
-    def _add(self, trace: dict[str, Any], style: dict[str, Any]) -> None:
-        label = style.get("label")
-        if label is None:
+    def _axis_id(self, id: str) -> str:
+        """Return the trace's axis ID; a twin axis gets its layout on first use."""
+        if id in ("x", "y"):
+            return id
+        layout = self._axis(id)
+        main = id[0]
+        layout.setdefault("overlaying", main)
+        layout.setdefault("side", "right" if main == "y" else "top")
+        return id
+
+    def _axis(self, id: str) -> dict[str, Any]:
+        """Return the layout dict of an axis: "y2" is `layout.yaxis2`."""
+        key = f"{id[0]}axis{id[1:]}"
+        axis = self._layout.setdefault(key, {})
+        if id not in ("x", "y"):
+            axis.setdefault("overlaying", id[0])
+            axis.setdefault("side", "right" if id[0] == "y" else "top")
+        return axis
+
+    def _add(self, trace: dict[str, Any], mark: Any) -> None:
+        if mark.label is None:
             trace["showlegend"] = False
         else:
-            trace["name"] = label
-        if style.get("yaxis", "y") != "y":
-            trace["yaxis"] = self._twin()
+            trace["name"] = mark.label
+        if mark.xaxis != "x":
+            trace["xaxis"] = self._axis_id(mark.xaxis)
+        if mark.yaxis != "y":
+            trace["yaxis"] = self._axis_id(mark.yaxis)
         self._traces.append(trace)
-
-    def _twin(self) -> str:
-        """Return the ID of the twin y axis, overlaid on the right."""
-        self._layout.setdefault("yaxis2", {}).update(overlaying="y", side="right")
-        return "y2"
 
     def _config(self) -> dict[str, Any]:
         return {"data": [dict(t) for t in self._traces], "layout": dict(self._layout)}
@@ -484,8 +500,49 @@ class PlotlyChart(ChartClient):
         return None
 
 
-#: matplotlib vertical alignment -> Plotly `yanchor`.
-VANCHORS = {"top": "top", "center": "middle", "bottom": "bottom", "baseline": "bottom"}
+def _method(mark: Any) -> str:
+    return type(mark).__name__.lower()
+
+
+def _host(part: ir.Mark) -> Any:
+    """Return the mark of a part: the part, or the mark that carries errors."""
+    if isinstance(part, ir.Group) and part.kind == "with_errors":
+        return part.marks[0]
+    return part
+
+
+def _on_zero(part: Any) -> Any:
+    """Return bars, or bars with errors, standing on 0."""
+    if isinstance(part, ir.Group):
+        host, errors = part.marks
+        return dataclasses.replace(part, marks=(_on_zero(host), errors))
+    return dataclasses.replace(part, bottom=(0.0,) * len(part.bottom))
+
+
+def _area_trace(mark: ir.Area, y: list[float]) -> dict[str, Any]:
+    trace: dict[str, Any] = {
+        "type": "scatter",
+        "mode": "lines",
+        "x": _values(mark.x),
+        "y": y,
+        "line": {
+            "width": 0,
+            "shape": "hv" if mark.interpolate == "step-after" else "linear",
+        },
+        "fillcolor": _hex_rgba(mark.color),
+    }
+    return trace
+
+
+def _dash(dash: ir.Dash) -> str:
+    """Return Plotly's dash: a name, or a list of lengths in pixels."""
+    if isinstance(dash, str):
+        return DASHES[dash]
+    return ", ".join(f"{_px(d):g}px" for d in dash)
+
+
+def _px(points: float) -> float:
+    return round(points * PX_PER_PT, 3)
 
 
 def _ref(axis: str, ref: str) -> str:
@@ -496,24 +553,18 @@ def _value(value: Any) -> Any:
     return value.isoformat() if isinstance(value, datetime.datetime) else value
 
 
-def _host(part: tuple[str, Any]) -> str:
-    method, call = part
-    return call[0][0] if method == "with_errors" else method
-
-
-def _error_dicts(errors: dict[str, Any]) -> dict[str, Any]:
-    """Return Plotly's `error_x` and `error_y` for an `ir.ErrorBar`'s arguments."""
+def _error_dicts(errors: ir.ErrorBar) -> dict[str, Any]:
+    """Return Plotly's `error_x` and `error_y` of an `ir.ErrorBar`."""
     dicts: dict[str, Any] = {}
-    color = errors.get("color", "#000000ff")
     style = {
-        "color": _rgba(color[:7], int(color[7:9] or "ff", 16) / 255),
-        "thickness": round(errors.get("linewidth", 1.5) * PX_PER_PT, 3),
-        "width": round(errors.get("capsize", 0.0) * PX_PER_PT, 3),
+        "color": _hex_rgba(errors.color),
+        "thickness": _px(errors.linewidth),
+        "width": _px(errors.capsize),
     }
     for axis in ("x", "y"):
-        low, high = errors.get(f"{axis}low"), errors.get(f"{axis}high")
+        low, high = getattr(errors, f"{axis}low"), getattr(errors, f"{axis}high")
         if low and high:
-            centre = errors[axis]
+            centre = getattr(errors, axis)
             dicts[f"error_{axis}"] = {
                 "type": "data",
                 "symmetric": False,
@@ -552,13 +603,14 @@ def _tickformat(template: str) -> dict[str, str]:
 
 
 def _hex_rgba(color: str) -> str:
-    """Return "#rrggbbaa" as Plotly's "rgba(r, g, b, a)"."""
-    return _rgba(color[:7], int(color[7:9] or "ff", 16) / 255)
+    """Return "#rrggbbaa" (or "#rrggbb") as Plotly's "rgba(r, g, b, a)".
 
-
-def _rgba(color: str, alpha: float | None) -> str:
+    The alpha is rounded to two decimals, which gives back an opacity such as
+    0.3 that the hex form holds as 77/255.
+    """
     red, green, blue = (int(color[i : i + 2], 16) for i in (1, 3, 5))
-    return f"rgba({red}, {green}, {blue}, {1.0 if alpha is None else alpha:g})"
+    alpha = round(int(color[7:9] or "ff", 16) / 255, 2)
+    return f"rgba({red}, {green}, {blue}, {alpha:g})"
 
 
 def _values(values: Any) -> list[Any]:

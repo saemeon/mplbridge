@@ -42,4 +42,4 @@ def add_unit(ax, chart):
     unit = getattr(ax, "boxlib_unit", None)
     if unit is None:
         return chart
-    return dataclasses.replace(chart, y=dataclasses.replace(chart.y, label=unit))
+    return chart.replace_axis(dataclasses.replace(chart.y, label=unit))

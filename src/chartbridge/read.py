@@ -19,7 +19,7 @@ from matplotlib.collections import (
     PolyQuadMesh,
     QuadMesh,
 )
-from matplotlib.colors import to_hex, to_rgba
+from matplotlib.colors import to_rgba
 from matplotlib.container import BarContainer, ErrorbarContainer, StemContainer
 from matplotlib.dates import DateConverter
 from matplotlib.figure import Figure as MplFigure
@@ -38,8 +38,9 @@ Filter = Callable[[Axes, ir.Chart], ir.Chart]
 def read_figure(fig: MplFigure, filters: Sequence[Filter] = ()) -> ir.Figure:
     """Return the chartir of a matplotlib figure.
 
-    A twin Axes (`twinx`) is read with the Axes it belongs to, as its y2 axis.
-    Colour bars are left out: a `Heatmap` holds its colour scale.
+    A twin Axes is read with the Axes it belongs to: `twinx` as its y2 axis,
+    `twiny` as its x2 axis. Colour bars are left out: a `Heatmap` holds its
+    colour scale.
 
     Parameters
     ----------
@@ -49,7 +50,7 @@ def read_figure(fig: MplFigure, filters: Sequence[Filter] = ()) -> ir.Figure:
         Functions ``filter(ax, chart) -> chart``, applied in order to each chart,
         as `read_axes` does.
     """
-    twins = {id(twin) for ax in fig.axes if (twin := _twin(ax)) is not None}
+    twins = {id(twin) for ax in fig.axes for twin, _ in _twins(ax)}
     charts = tuple(
         read_axes(ax, filters)
         for ax in fig.axes
@@ -61,7 +62,7 @@ def read_figure(fig: MplFigure, filters: Sequence[Filter] = ()) -> ir.Figure:
 
 
 def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
-    """Return the chartir of one matplotlib Axes and its twin, if it has one.
+    """Return the chartir of one matplotlib Axes and its twins, if it has any.
 
     A library extends the reader in two ways. A `Container` (`ax.add_container`)
     or an artist with a method ``__crawl__(x, y)`` is read by that method: it
@@ -78,25 +79,33 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
         Functions ``filter(ax, chart) -> chart``, applied in order.
     """
     axis_unread: list[str] = []
-    x = _axis(ax.xaxis, "x", ax.get_xlim(), ax.get_xlabel(), axis_unread)
-    y = _axis(ax.yaxis, "y", ax.get_ylim(), ax.get_ylabel(), axis_unread)
+    x = _axis(ax.xaxis, "x", "bottom", ax.get_xlim(), ax.get_xlabel(), axis_unread)
+    y = _axis(ax.yaxis, "y", "left", ax.get_ylim(), ax.get_ylabel(), axis_unread)
     marks, unread = _read_marks(ax, x, y)
     unread += axis_unread
-    twin = _twin(ax)
-    y2 = None
-    if twin is not None:
-        y2 = _axis(twin.yaxis, "y2", twin.get_ylim(), twin.get_ylabel(), unread)
-        twin_marks, twin_unread = _read_marks(twin, x, y2)
-        marks += [_on_y2(mark) for mark in twin_marks]
+    readings = [x, y]
+    twins = _twins(ax)
+    for twin, direction in twins:
+        if direction == "y":
+            y2 = _axis(
+                twin.yaxis, "y2", "right", twin.get_ylim(), twin.get_ylabel(), unread
+            )
+            twin_marks, twin_unread = _read_marks(twin, x, y2)
+            marks += [_on(mark, "x", "y2") for mark in twin_marks]
+            readings.append(y2)
+        else:
+            x2 = _axis(
+                twin.xaxis, "x2", "top", twin.get_xlim(), twin.get_xlabel(), unread
+            )
+            twin_marks, twin_unread = _read_marks(twin, x2, y)
+            marks += [_on(mark, "x2", "y") for mark in twin_marks]
+            readings.append(x2)
         unread += twin_unread
-    x_ir, y_ir = x.finish(unread), y.finish(unread)
-    y2_ir = None if y2 is None else y2.finish(unread)
-    legends = [a.get_legend() for a in (ax, twin) if a is not None]
+    axes = tuple(reading.finish(unread) for reading in readings)
+    legends = [a.get_legend() for a in (ax, *(t for t, _ in twins))]
     legends = [legend for legend in legends if legend is not None]
     chart = ir.Chart(
-        x=x_ir,
-        y=y_ir,
-        y2=y2_ir,
+        axes=axes,
         marks=tuple(marks),
         title=ax.get_title(),
         legend=bool(legends),
@@ -108,21 +117,31 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
     return chart
 
 
-def _twin(ax: Axes) -> Axes | None:
-    """Return the Axes that `ax.twinx()` made: later, in the same place, sharing x."""
+def _twins(ax: Axes) -> list[tuple[Axes, str]]:
+    """Return the Axes that `twinx` and `twiny` made, with the direction they add.
+
+    A twin comes later in the figure, in the same place, and shares x (`twinx`, a
+    second "y") or y (`twiny`, a second "x") with `ax`.
+    """
     axes = ax.figure.axes
     later = axes[axes.index(ax) + 1 :] if ax in axes else []
+    twins: list[tuple[Axes, str]] = []
     for other in later:
-        same_place = other.get_position().bounds == ax.get_position().bounds
-        if same_place and ax.get_shared_x_axes().joined(ax, other):
-            return other
-    return None
+        if other.get_position().bounds != ax.get_position().bounds:
+            continue
+        if ax.get_shared_x_axes().joined(ax, other):
+            twins.append((other, "y"))
+        elif ax.get_shared_y_axes().joined(ax, other):
+            twins.append((other, "x"))
+    return twins[:1] + [t for t in twins[1:] if t[1] != twins[0][1]][:1]
 
 
-def _on_y2(mark: ir.Mark) -> ir.Mark:
+def _on(mark: ir.Mark, xaxis: str, yaxis: str) -> ir.Mark:
+    """Return a mark on other axes, e.g. on the twin "y2"."""
     if isinstance(mark, ir.Group):
-        return dataclasses.replace(mark, marks=tuple(_on_y2(m) for m in mark.marks))
-    return dataclasses.replace(mark, yaxis="y2")
+        parts = tuple(_on(m, xaxis, yaxis) for m in mark.marks)
+        return dataclasses.replace(mark, marks=parts)
+    return dataclasses.replace(mark, xaxis=xaxis, yaxis=yaxis)
 
 
 def _read_marks(
@@ -187,7 +206,7 @@ def _read_marks(
             continue
         transform = line.get_transform()
         if transform == ax.transData:
-            add(line, _line(line, x))
+            add(line, _line(line, x, y))
         elif transform in (_across_x(ax), _across_y(ax)):
             add(line, _rule(line, ax, x, y))
         else:
@@ -238,7 +257,7 @@ def _errorbar_mark(container: Any, x: _AxisReading, y: _AxisReading) -> ir.Mark 
     label = _label(container.get_label())
     if data_line is None:
         return _errors(container, x, y, None, label)
-    line = dataclasses.replace(_line(data_line, x), label=label)
+    line = dataclasses.replace(_line(data_line, x, y), label=label)
     errors = _errors(container, x, y, (line.x, line.y), None)
     if isinstance(errors, str):
         return errors
@@ -294,7 +313,7 @@ def _errors(
         xhigh=_coords(ends.get("xhigh"), x),
         ylow=_coords(ends.get("ylow"), y),
         yhigh=_coords(ends.get("yhigh"), y),
-        color=to_hex(np.asarray(first.get_color(), float)[0], keep_alpha=True),
+        color=_hex(np.asarray(first.get_color(), float)[0]),
         linewidth=float(np.asarray(first.get_linewidth(), float)[0]),
         capsize=float(caps[0].get_markersize()) / 2 if caps else 0.0,
         capthick=float(caps[0].get_markeredgewidth()) if caps else 1.0,
@@ -344,14 +363,42 @@ def _coord(value: float, ref: str, axis: _AxisReading) -> Any:
     return _coords([value], axis)[0]
 
 
-def _alpha(rgba: Any) -> float | None:
-    return None if rgba[3] == 1 else float(rgba[3])
+def _hex(color: Any, alpha: float | None = None) -> str:
+    """Return a colour as hex with alpha, "#rrggbbaa".
+
+    Each channel is rounded half up, as Agg does when it draws: 0.3 is 77/255,
+    not 76/255 (`to_hex` rounds half to even).
+    """
+    rgba = to_rgba(color, alpha)
+    return "#" + "".join(f"{int(channel * 255 + 0.5):02x}" for channel in rgba)
+
+
+def _edge(color: Any) -> str | None:
+    """Return an edge colour as hex with alpha, or None if it is transparent."""
+    rgba = to_rgba(color)
+    return None if rgba[3] == 0 else _hex(rgba)
+
+
+#: matplotlib line style -> `ir.Dash`; None for no line.
+DASHES: dict[str, ir.Dash | None] = {
+    "-": "solid",
+    "solid": "solid",
+    "--": "dashed",
+    "dashed": "dashed",
+    ":": "dotted",
+    "dotted": "dotted",
+    "-.": "dashdot",
+    "dashdot": "dashdot",
+}
+
+
+def _dash(linestyle: Any) -> ir.Dash | None:
+    return DASHES.get(str(linestyle))
 
 
 def _rule(line: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Rule:
     xref, yref = _refs(line.get_transform(), ax) or ("data", "data")
     xs, ys = list(line.get_xdata()), list(line.get_ydata())
-    color = to_rgba(line.get_color(), line.get_alpha())
     mark = ir.Rule(
         x=_coord(_number(xs[0], ax.xaxis), xref, x),
         x2=_coord(_number(xs[-1], ax.xaxis), xref, x),
@@ -359,9 +406,8 @@ def _rule(line: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Rule:
         y2=_coord(_number(ys[-1], ax.yaxis), yref, y),
         xref=xref,
         yref=yref,
-        color=to_hex(color),
-        alpha=_alpha(color),
-        linestyle=line.get_linestyle(),
+        color=_hex(line.get_color(), line.get_alpha()),
+        dash=_dash(line.get_linestyle()) or "solid",
         linewidth=float(line.get_linewidth()),
         label=_label(line.get_label()),
         zorder=float(line.get_zorder()),
@@ -389,7 +435,7 @@ def _rect(patch: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Rect | s
     left, bottom = _number(left, ax.xaxis), _number(bottom, ax.yaxis)
     right = left + _number(width, ax.xaxis) if xref == "data" else left + width
     top = bottom + _number(height, ax.yaxis) if yref == "data" else bottom + height
-    face, edge = to_rgba(patch.get_facecolor()), to_rgba(patch.get_edgecolor())
+    face = to_rgba(patch.get_facecolor())
     mark = ir.Rect(
         x=_coord(left, xref, x),
         x2=_coord(right, xref, x),
@@ -397,9 +443,8 @@ def _rect(patch: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Rect | s
         y2=_coord(top, yref, y),
         xref=xref,
         yref=yref,
-        color=None if not patch.get_fill() or face[3] == 0 else to_hex(face),
-        alpha=patch.get_alpha(),
-        edgecolor=None if edge[3] == 0 else to_hex(edge, keep_alpha=True),
+        color=None if not patch.get_fill() or face[3] == 0 else _hex(face),
+        edgecolor=_edge(patch.get_edgecolor()),
         linewidth=float(patch.get_linewidth()),
         label=_label(patch.get_label()),
         zorder=float(patch.get_zorder()),
@@ -424,11 +469,15 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
         position = text.xyann
         xref = yref = "data"
         if props:
+            ends = ARROWS.get(str(props["arrowstyle"]))
+            if ends is None:
+                return f"annotation arrow {props['arrowstyle']!r} ({text.get_text()})"
             arrow = {
                 "arrow_x": _coord(_number(text.xy[0], ax.xaxis), "data", x),
                 "arrow_y": _coord(_number(text.xy[1], ax.yaxis), "data", y),
-                "arrowstyle": str(props["arrowstyle"]),
-                "arrowcolor": to_hex(props.get("color", "black"), keep_alpha=True),
+                "arrowtail": ends[0],
+                "arrowhead": ends[1],
+                "arrowcolor": _hex(props.get("color", "black")),
             }
     else:
         refs = _refs(text.get_transform(), ax)
@@ -446,10 +495,10 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
         text=text.get_text(),
         xref=xref,
         yref=yref,
-        color=to_hex(text.get_color(), keep_alpha=True),
+        color=_hex(text.get_color()),
         fontsize=float(text.get_fontsize()),
-        ha=text.get_ha(),
-        va=text.get_va(),
+        align=text.get_ha(),
+        baseline=BASELINES[text.get_va()],
         rotation=float(text.get_rotation()),
         zorder=float(text.get_zorder()),
         **arrow,
@@ -457,10 +506,29 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
     return mark
 
 
+#: matplotlib arrow style -> (`ir.Text.arrowtail`, `ir.Text.arrowhead`).
+ARROWS: dict[str, tuple[Any, Any]] = {
+    "-": ("none", "none"),
+    "->": ("none", "open"),
+    "<-": ("open", "none"),
+    "<->": ("open", "open"),
+    "-|>": ("none", "filled"),
+    "<|-": ("filled", "none"),
+    "<|-|>": ("filled", "filled"),
+}
+#: matplotlib vertical alignment -> `ir.Text.baseline`.
+BASELINES: dict[str, Any] = {
+    "top": "top",
+    "center": "middle",
+    "center_baseline": "middle",
+    "bottom": "bottom",
+    "baseline": "alphabetic",
+}
+
+
 def _arc(patch: Any, ax: Axes) -> ir.Arc | str:
     if patch.get_transform() != ax.transData:
         return f"wedge not in data coordinates ({patch.get_label()})"
-    face, edge = to_rgba(patch.get_facecolor()), to_rgba(patch.get_edgecolor())
     radius = float(patch.r)
     arc = ir.Arc(
         x=float(patch.center[0]),
@@ -469,9 +537,8 @@ def _arc(patch: Any, ax: Axes) -> ir.Arc | str:
         theta=float(patch.theta1),
         theta2=float(patch.theta2),
         inner_radius=0.0 if patch.width is None else radius - float(patch.width),
-        color=to_hex(face),
-        alpha=_alpha(face),
-        edgecolor=None if edge[3] == 0 else to_hex(edge, keep_alpha=True),
+        color=_hex(patch.get_facecolor()),
+        edgecolor=_edge(patch.get_edgecolor()),
         linewidth=float(patch.get_linewidth()),
         label=_label(patch.get_label()),
         zorder=float(patch.get_zorder()),
@@ -546,7 +613,7 @@ def _cells(
     colors = np.asarray(artist.to_rgba(values, alpha=artist.get_alpha()), dtype=float)
     mask: list[list[bool]] = np.ma.getmaskarray(values).tolist()
     edges = artist.get_edgecolor() if hasattr(artist, "get_edgecolor") else []
-    edge = to_rgba(edges[0]) if len(edges) else (0, 0, 0, 0)
+    edge = edges[0] if len(edges) else (0, 0, 0, 0)
     widths = np.asarray(getattr(artist, "get_linewidth", lambda: [0.0])(), float)
     heatmap = ir.Heatmap(
         x=_coords((xs[:-1] + xs[1:]) / 2, x),
@@ -558,14 +625,11 @@ def _cells(
         xedges=_coords(xs, x),
         yedges=_coords(ys, y),
         colors=tuple(
-            tuple(
-                None if m else to_hex(c, keep_alpha=True)
-                for c, m in zip(row, gaps, strict=True)
-            )
+            tuple(None if m else _hex(c) for c, m in zip(row, gaps, strict=True))
             for row, gaps in zip(colors.tolist(), mask, strict=True)
         ),
         scale=_scale(artist),
-        edgecolor=None if edge[3] == 0 else to_hex(edge, keep_alpha=True),
+        edgecolor=_edge(edge),
         linewidth=float(widths.ravel()[0]) if widths.size else 0.0,
         label=_label(artist.get_label()),
         zorder=float(artist.get_zorder()),
@@ -595,7 +659,7 @@ def _scale(mappable: Any) -> ir.Scale:
         scale = ir.Scale(
             type="linear",
             domain=(float(norm.vmin), float(norm.vmax)),
-            range=tuple(to_hex(c, keep_alpha=True) for c in colors),
+            range=tuple(_hex(c) for c in colors),
         )
         return scale
     middles = [(low + high) / 2 for low, high in itertools.pairwise(edges)]
@@ -603,7 +667,7 @@ def _scale(mappable: Any) -> ir.Scale:
     scale = ir.Scale(
         type="threshold",
         domain=tuple(edges),
-        range=tuple(to_hex(c, keep_alpha=True) for c in colors),
+        range=tuple(_hex(c) for c in colors),
         names=tuple(f"{low:g} to {high:g}" for low, high in itertools.pairwise(edges)),
     )
     return scale
@@ -625,16 +689,14 @@ def _stairs(patch: Any, ax: Axes, x: _AxisReading) -> ir.Line | ir.Area | str:
     top = [float(v) for v in values]
     top.append(top[-1])
     if not patch.get_fill():
-        color = to_rgba(patch.get_edgecolor())
-        style = patch.get_linestyle()
         line = ir.Line(
             x=xs,
             y=tuple(top),
             label=label,
-            color=to_hex(color),
-            linestyle=LINESTYLES.get(style, style),
+            color=_hex(patch.get_edgecolor()),
+            dash=_dash(patch.get_linestyle()),
             linewidth=float(patch.get_linewidth()),
-            step="post",
+            interpolate="step-after",
             zorder=float(patch.get_zorder()),
         )
         return line
@@ -642,25 +704,18 @@ def _stairs(patch: Any, ax: Axes, x: _AxisReading) -> ir.Line | ir.Area | str:
         float(b) for b in np.broadcast_to(np.asarray(baseline, float), len(values))
     ]
     bottom.append(bottom[-1])
-    face = to_rgba(patch.get_facecolor())
-    edge = to_rgba(patch.get_edgecolor())
     area = ir.Area(
         x=xs,
         height=tuple(t - b for t, b in zip(top, bottom, strict=True)),
         bottom=tuple(bottom),
         label=label,
-        color=to_hex(face),
-        alpha=_alpha(face),
-        edgecolor=None if edge[3] == 0 else to_hex(edge, keep_alpha=True),
+        color=_hex(patch.get_facecolor()),
+        edgecolor=_edge(patch.get_edgecolor()),
         linewidth=float(patch.get_linewidth()),
-        step="post",
+        interpolate="step-after",
         zorder=float(patch.get_zorder()),
     )
     return area
-
-
-#: A patch's line style name -> matplotlib's short code.
-LINESTYLES = {"solid": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}
 
 
 def _stems(
@@ -672,25 +727,24 @@ def _stems(
     if not np.allclose(segments[:, 0, 0], segments[:, 1, 0]):
         return f"horizontal stems ({container.get_label()})"
     marks: list[ir.Mark] = []
-    marker = heads.get_marker()
-    if marker not in (None, "None", "none", "", " "):
-        face = to_rgba(heads.get_markerfacecolor())
-        edge = to_rgba(heads.get_markeredgecolor())
+    shape = _shape(heads.get_marker(), float(heads.get_markersize()) ** 2)
+    if shape is not None:
+        face = _hex(heads.get_markerfacecolor(), heads.get_alpha())
+        edge = _hex(heads.get_markeredgecolor(), heads.get_alpha())
         marks.append(
             ir.Point(
                 x=_values(heads.get_xdata(orig=True), x),
                 y=_coords(np.asarray(heads.get_ydata(), float), y),
-                size=float(heads.get_markersize()) ** 2,
-                color=to_hex(face),
-                alpha=_alpha(face),
-                marker=str(marker),
-                edgecolor="face" if edge == face else to_hex(edge, keep_alpha=True),
+                size=shape[1],
+                color=face,
+                shape=shape[0],
+                edgecolor="face" if edge == face else edge,
                 linewidth=float(heads.get_markeredgewidth()),
                 label=_label(container.get_label()),
                 zorder=float(heads.get_zorder()),
             )
         )
-    color = to_rgba(stems.get_colors()[0])
+    color = _hex(stems.get_colors()[0], stems.get_alpha())
     style = _collection_style(stems)
     for (x0, y0), (x1, y1) in segments:
         marks.append(
@@ -699,25 +753,22 @@ def _stems(
                 x2=_coord(x1, "data", x),
                 y=_coord(y0, "data", y),
                 y2=_coord(y1, "data", y),
-                color=to_hex(color),
-                alpha=_alpha(color),
-                linestyle=style,
+                color=color,
+                dash=style,
                 linewidth=float(np.asarray(stems.get_linewidths(), float)[0]),
                 zorder=float(stems.get_zorder()),
             )
         )
     if base.get_visible() and base.get_linestyle() not in ("None", "", " ", "none"):
         (x0, y0), (x1, y1) = np.asarray(base.get_xydata(), dtype=float)[[0, -1]]
-        color = to_rgba(base.get_color(), base.get_alpha())
         marks.append(
             ir.Rule(
                 x=_coord(x0, "data", x),
                 x2=_coord(x1, "data", x),
                 y=_coord(y0, "data", y),
                 y2=_coord(y1, "data", y),
-                color=to_hex(color),
-                alpha=_alpha(color),
-                linestyle=base.get_linestyle(),
+                color=_hex(base.get_color(), base.get_alpha()),
+                dash=_dash(base.get_linestyle()) or "solid",
                 linewidth=float(base.get_linewidth()),
                 zorder=float(base.get_zorder()),
             )
@@ -725,25 +776,25 @@ def _stems(
     return ir.Group(kind="stem", marks=tuple(marks))
 
 
-def _collection_style(collection: Any) -> str:
-    """Return the line style of a LineCollection as a short code, e.g. "--"."""
+def _collection_style(collection: Any) -> ir.Dash:
+    """Return the dash of a LineCollection, e.g. "dashed"."""
     import matplotlib as mpl
 
     _offset, dashes = collection.get_linestyle()[0]
     if dashes is None:
-        return "-"
+        return "solid"
     width = float(np.asarray(collection.get_linewidths(), float)[0]) or 1.0
     scale = width if mpl.rcParams["lines.scale_dashes"] else 1.0
-    patterns = {
-        "--": mpl.rcParams["lines.dashed_pattern"],
-        ":": mpl.rcParams["lines.dotted_pattern"],
-        "-.": mpl.rcParams["lines.dashdot_pattern"],
+    patterns: dict[ir.Dash, Any] = {
+        "dashed": mpl.rcParams["lines.dashed_pattern"],
+        "dotted": mpl.rcParams["lines.dotted_pattern"],
+        "dashdot": mpl.rcParams["lines.dashdot_pattern"],
     }
-    for code, given in patterns.items():
+    for name, given in patterns.items():
         pattern = np.asarray(given, float) * scale
         if len(pattern) == len(dashes) and np.allclose(pattern, dashes):
-            return code
-    return "--"
+            return name
+    return tuple(float(d) for d in dashes)
 
 
 def _flat(items: Any) -> list[Any]:
@@ -810,7 +861,7 @@ def _without_area_edges(marks: list[ir.Mark]) -> list[ir.Mark]:
             isinstance(line, ir.Line)
             and line.label is None
             and any(
-                area.color == line.color
+                area.color[:7] == line.color[:7]  # the fill may be transparent
                 and area.x == line.x
                 and np.allclose(
                     np.add(area.bottom, area.height), line.y, equal_nan=True
@@ -948,7 +999,12 @@ def _inverse(axis: MplAxis) -> Inverse | None:
 
 
 def _axis(
-    axis: MplAxis, name: str, limits: tuple[float, float], label: str, unread: list[str]
+    axis: MplAxis,
+    name: str,
+    orient: ir.Orient,
+    limits: tuple[float, float],
+    label: str,
+    unread: list[str],
 ) -> _AxisReading:
     converter = _converter(axis)
     if isinstance(converter, StrCategoryConverter):
@@ -956,24 +1012,27 @@ def _axis(
         mapping = axis.get_units()._mapping
         categories = tuple(sorted(mapping, key=mapping.__getitem__))
         return _AxisReading(
-            ir.Axis(name, "category", _floats(limits), categories, label), axis
+            ir.Axis(name, orient, "category", _floats(limits), categories, label), axis
         )
     inverse = _inverse(axis)
     if inverse is not None:
         dates, _ = inverse([float(n) for n in limits])
         low, high = (_datetime(d) for d in dates)
         return _AxisReading(
-            ir.Axis(name, "date", (low, high), label=label), axis, inverse
+            ir.Axis(name, orient, "date", (low, high), label=label), axis, inverse
         )
     if converter is not None and (
         type(converter).__module__ == "matplotlib.dates"
         or isinstance(converter, DateConverter)  # also pandas' DatetimeConverter
     ):
         low, high = _dates(list(limits))
-        return _AxisReading(ir.Axis(name, "date", (low, high), label=label), axis)
+        return _AxisReading(
+            ir.Axis(name, orient, "date", (low, high), label=label), axis
+        )
     ticks, names = _tick_names(axis)
     result = ir.Axis(
         name,
+        orient,
         "number",
         _floats(limits),
         label=label,
@@ -1127,24 +1186,62 @@ def _label(label: str | None) -> str | None:
     return None if not label or label.startswith("_") else label
 
 
-def _line(line: Any, x: _AxisReading) -> ir.Line:
-    marker = line.get_marker()
+def _line(line: Any, x: _AxisReading, y: _AxisReading) -> ir.Line:
+    shape = _shape(line.get_marker(), float(line.get_markersize()) ** 2)
     mark = ir.Line(
         x=_values(line.get_xdata(orig=True), x),
-        y=tuple(float(v) for v in np.asarray(line.get_ydata(), dtype=float)),
+        y=_values(line.get_ydata(orig=True), y)
+        if y.unit != "number"
+        else tuple(float(v) for v in np.asarray(line.get_ydata(), dtype=float)),
         label=_label(line.get_label()),
-        color=to_hex(line.get_color()),
-        linestyle=line.get_linestyle(),
+        color=_hex(line.get_color(), line.get_alpha()),
+        dash=_dash(line.get_linestyle()),
         linewidth=float(line.get_linewidth()),
-        marker=None if marker in (None, "None", "", " ") else str(marker),
-        step=STEPS.get(line.get_drawstyle()),
+        shape=None if shape is None else shape[0],
+        size=36.0 if shape is None else shape[1],
+        interpolate=INTERPOLATIONS.get(line.get_drawstyle(), "linear"),
         zorder=float(line.get_zorder()),
     )
     return mark
 
 
-#: matplotlib draw style -> `ir.Line.step`.
-STEPS = {"steps": "pre", "steps-pre": "pre", "steps-mid": "mid", "steps-post": "post"}
+#: matplotlib draw style -> `ir.Line.interpolate`.
+INTERPOLATIONS: dict[str, ir.Interpolate] = {
+    "steps": "step-before",
+    "steps-pre": "step-before",
+    "steps-mid": "step",
+    "steps-post": "step-after",
+}
+#: matplotlib marker -> `ir.Point.shape`.
+SHAPES = {
+    "o": "circle",
+    "s": "square",
+    "D": "diamond",
+    "d": "diamond-tall",
+    "^": "triangle-up",
+    "v": "triangle-down",
+    "<": "triangle-left",
+    ">": "triangle-right",
+    "P": "cross",
+    "+": "cross-thin",
+    "X": "x",
+    "x": "x-thin",
+    "p": "pentagon",
+    "h": "hexagon",
+    "*": "star",
+}
+
+
+def _shape(marker: Any, size: float) -> tuple[str, float] | None:
+    """Return a marker's shape and area in points squared; None for no marker.
+
+    The point marker "." is a circle of half the diameter.
+    """
+    if marker in (None, "None", "none", "", " "):
+        return None
+    if marker == ".":
+        return "circle", size / 4
+    return SHAPES.get(str(marker), "custom"), size
 
 
 def _bar(container: BarContainer, x: _AxisReading, y: _AxisReading) -> ir.Bar | str:
@@ -1168,8 +1265,8 @@ def _bar(container: BarContainer, x: _AxisReading, y: _AxisReading) -> ir.Bar | 
         bottom=tuple(float(b) for b in bottom),
         width=float(width),
         label=_label(container.get_label()),
-        color=to_hex(first.get_facecolor()),
-        edgecolor=to_hex(first.get_edgecolor(), keep_alpha=True),
+        color=_hex(first.get_facecolor()),
+        edgecolor=_hex(first.get_edgecolor()),
         linewidth=float(first.get_linewidth()),
         orient="horizontal" if horizontal else "vertical",
         zorder=float(first.get_zorder()),
@@ -1220,25 +1317,23 @@ def _area(collection: Any, x: _AxisReading) -> ir.Area | str | None:
     positions = _positions([float(v) for v in np.concatenate(xs)], x)
     if positions is None:
         return f"area between category positions ({label})"
-    face = to_rgba(collection.get_facecolor()[0])
     edges = collection.get_edgecolor()
     mark = ir.Area(
         x=positions,
         height=tuple(float(v) for v in high - low),
         bottom=tuple(float(v) for v in low),
         label=_label(label),
-        color=to_hex(face),
-        alpha=None if face[3] == 1 else float(face[3]),
-        edgecolor=to_hex(edges[0], keep_alpha=True) if len(edges) else None,
+        color=_hex(collection.get_facecolor()[0]),
+        edgecolor=_hex(edges[0]) if len(edges) else None,
         linewidth=float(collection.get_linewidth()[0]),
-        step=step,
+        interpolate="linear" if step is None else "step-after",
         zorder=float(collection.get_zorder()),
     )
     return mark
 
 
-#: Markers that `_marker_of` recognises by their shape.
-MARKERS = ("o", "s", "D", "^", "v", "<", ">", "x", "X", "+", "P", "d", "p", "h", "*")
+#: Markers that `_marker_of` recognises by their shape; "." last, as it is a circle.
+MARKERS = (*SHAPES, ".")
 
 
 def _in_data(ax: Axes, collection: Any) -> bool:
@@ -1267,17 +1362,20 @@ def _point(collection: Any, x: _AxisReading, y: _AxisReading) -> ir.Point | str 
     elif len(edges) in (1, len(faces)) and np.allclose(edges, faces):
         edgecolor = "face"
     else:
-        edgecolor = to_hex(edges[0], keep_alpha=True)
+        edgecolor = _hex(edges[0])
     paths = collection.get_paths()
+    marker = _marker_of(paths[0]) if paths else "o"
+    shrink = 4 if marker == "." else 1  # "." is a circle of half the diameter
     mark = ir.Point(
         x=xs,
         y=ys,
-        size=float(sizes[0]),
-        sizes=() if np.allclose(sizes, sizes[0]) else tuple(float(s) for s in sizes),
-        color=to_hex(faces[0]),
-        colors=() if same_color else tuple(to_hex(f, keep_alpha=True) for f in faces),
-        alpha=None if not same_color or faces[0][3] == 1 else float(faces[0][3]),
-        marker=_marker_of(paths[0]) if paths else "o",
+        size=float(sizes[0]) / shrink,
+        sizes=()
+        if np.allclose(sizes, sizes[0])
+        else tuple(float(s) / shrink for s in sizes),
+        color=_hex(faces[0]),
+        colors=() if same_color else tuple(_hex(f) for f in faces),
+        shape="custom" if marker == "custom" else (_shape(marker, 1.0) or ("",))[0],
         edgecolor=edgecolor,
         linewidth=float(np.asarray(collection.get_linewidths(), float)[0]),
         label=_label(label),

@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING, Any, ClassVar
 if TYPE_CHECKING:
     from typing_extensions import Self
 
+    from chartbridge import ir
+
 __all__ = [
     "Change",
     "ChartClient",
@@ -29,229 +31,187 @@ class Unsupported(Exception):  # noqa: N818 - reads as "raise Unsupported(...)"
 class Target:
     """The methods `chartbridge.write` calls, named after matplotlib's Axes API.
 
+    A mark method gets the chartir mark; a group method gets the `ir.Group`.
     Each method raises `Unsupported` here. A target overrides the ones it can
-    show; `write` turns every other call into a problem, or, for a group such as
-    `stack`, draws its parts instead.
+    show; `write` turns every other call into a problem, or, for a group, draws
+    its parts instead. A method that raises `Unsupported` must do so before it
+    draws anything.
     """
 
-    def line(self, x: Any, y: Any, **style: Any) -> Self:
-        """Add a line through the points (x, y).
+    def line(self, mark: ir.Line) -> Self:
+        """Add a line through points.
 
         Parameters
         ----------
-        x, y : sequence
-            Values in data units.
-        **style
-            label, color, linestyle, linewidth, marker, step, zorder, yaxis, as in
-            `ir.Line`.
+        mark : chartbridge.ir.Line
+            The line.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a line")
 
-    def bar(self, x: Any, height: Any, **style: Any) -> Self:
-        """Add bars of the given heights at positions x.
+    def bar(self, mark: ir.Bar) -> Self:
+        """Add a series of bars.
 
         Parameters
         ----------
-        x : sequence
-            Positions in data units.
-        height : sequence of float
-            The values.
-        **style
-            bottom, width, label, color, edgecolor, linewidth, orient, zorder, yaxis, as
-            in `ir.Bar`.
+        mark : chartbridge.ir.Bar
+            The bars.
         """
         raise Unsupported(f"{type(self).__name__} cannot show bars")
 
-    def area(self, x: Any, height: Any, **style: Any) -> Self:
-        """Add a filled area of the given heights above `bottom`.
+    def area(self, mark: ir.Area) -> Self:
+        """Add a filled area.
 
         Parameters
         ----------
-        x : sequence
-            Positions in data units.
-        height : sequence of float
-            Height above the bottom edge.
-        **style
-            bottom, label, color, alpha, edgecolor, linewidth, step, zorder, yaxis, as
-            in `ir.Area`.
+        mark : chartbridge.ir.Area
+            The area.
         """
         raise Unsupported(f"{type(self).__name__} cannot show an area")
 
-    def point(self, x: Any, y: Any, **style: Any) -> Self:
-        """Add markers at the points (x, y).
+    def point(self, mark: ir.Point) -> Self:
+        """Add markers at points.
 
         Parameters
         ----------
-        x, y : sequence
-            Values in data units.
-        **style
-            size, sizes, color, colors, alpha, marker, edgecolor, linewidth,
-            label, zorder, yaxis, as in `ir.Point`.
+        mark : chartbridge.ir.Point
+            The markers.
         """
         raise Unsupported(f"{type(self).__name__} cannot show points")
 
-    def errorbar(self, x: Any, y: Any, **style: Any) -> Self:
-        """Add error bars around the centres (x, y).
+    def errorbar(self, mark: ir.ErrorBar) -> Self:
+        """Add error bars.
 
         Parameters
         ----------
-        x, y : sequence
-            Centres in data units.
-        **style
-            xlow, xhigh, ylow, yhigh, color, linewidth, capsize, capthick, label,
-            zorder, as in `ir.ErrorBar`.
+        mark : chartbridge.ir.ErrorBar
+            The error bars.
         """
         raise Unsupported(f"{type(self).__name__} cannot show error bars")
 
-    def with_errors(self, parts: list[tuple[str, Any]]) -> Self:
-        """Add a mark together with its error bars.
+    def rule(self, mark: ir.Rule) -> Self:
+        """Add a straight line.
 
         Parameters
         ----------
-        parts : list of (str, dict)
-            The mark's method and arguments, then ("errorbar", arguments).
-        """
-        raise Unsupported(f"{type(self).__name__} cannot attach error bars")
-
-    def rule(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
-        """Add a straight line from (x, y) to (x2, y2).
-
-        Parameters
-        ----------
-        x, x2, y, y2 : float or datetime.datetime
-            Ends, in the units `xref` and `yref` name.
-        **style
-            xref, yref, color, alpha, linestyle, linewidth, label, zorder, yaxis, as in
-            `ir.Rule`.
+        mark : chartbridge.ir.Rule
+            The line.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a rule")
 
-    def rect(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
-        """Add a rectangle from (x, y) to (x2, y2).
+    def rect(self, mark: ir.Rect) -> Self:
+        """Add a rectangle.
 
         Parameters
         ----------
-        x, x2, y, y2 : float or datetime.datetime
-            Corners, in the units `xref` and `yref` name.
-        **style
-            xref, yref, color, alpha, edgecolor, linewidth, label, zorder, yaxis, as in
-            `ir.Rect`.
+        mark : chartbridge.ir.Rect
+            The rectangle.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a rectangle")
 
-    def text(self, x: Any, y: Any, text: str, **style: Any) -> Self:
-        """Add a text at (x, y), optionally with an arrow.
+    def text(self, mark: ir.Text) -> Self:
+        """Add a text, optionally with an arrow.
 
         Parameters
         ----------
-        x, y : float or datetime.datetime
-            Anchor, in the units `xref` and `yref` name.
-        text : str
+        mark : chartbridge.ir.Text
             The text.
-        **style
-            xref, yref, color, fontsize, ha, va, rotation, arrow_x, arrow_y,
-            arrowstyle, arrowcolor, zorder, yaxis, as in `ir.Text`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a text")
 
-    def arc(
-        self,
-        x: float,
-        y: float,
-        radius: float,
-        theta: float,
-        theta2: float,
-        **style: Any,
-    ) -> Self:
+    def arc(self, mark: ir.Arc) -> Self:
         """Add a slice of a circle or ring.
 
         Parameters
         ----------
-        x, y : float
-            Centre in data units.
-        radius : float
-            Outer radius in data units.
-        theta, theta2 : float
-            Start and end angle in degrees, counter-clockwise from the positive x
-            direction.
-        **style
-            inner_radius, color, alpha, edgecolor, linewidth, label, zorder, yaxis,
-            as in `ir.Arc`.
+        mark : chartbridge.ir.Arc
+            The slice.
         """
         raise Unsupported(f"{type(self).__name__} cannot show an arc")
 
-    def box(self, x: Any, **style: Any) -> Self:
+    def box(self, mark: ir.Box) -> Self:
         """Add box plots from their numbers.
 
         Parameters
         ----------
-        x : sequence
-            Position of each box.
-        **style
-            lowerfence, q1, median, q3, upperfence, outliers, mean, width, orient,
-            color, facecolor, label, zorder, yaxis, as in `ir.Box`.
+        mark : chartbridge.ir.Box
+            The boxes.
         """
         raise Unsupported(f"{type(self).__name__} cannot show box plots")
 
-    def heatmap(self, x: Any, y: Any, values: Any, **style: Any) -> Self:
+    def heatmap(self, mark: ir.Heatmap) -> Self:
         """Add cells on a grid, coloured by their values.
 
         Parameters
         ----------
-        x, y : sequence
-            Centres of the columns and of the rows (from the lowest up).
-        values : sequence of sequence of float
-            A row of values per row; None for an empty cell.
-        **style
-            xedges, yedges, colors, scale (a dict as `dataclasses.asdict` gives
-            for `ir.Scale`), edgecolor, linewidth, label, zorder, yaxis, as in
-            `ir.Heatmap`.
+        mark : chartbridge.ir.Heatmap
+            The cells.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a heatmap")
 
-    def pie(self, parts: list[tuple[str, Any]]) -> Self:
-        """Add a pie: slices with one centre that follow each other.
-
-        Parameters
-        ----------
-        parts : list of (str, dict)
-            ("arc", arguments) per slice, in drawing order.
-        """
-        raise Unsupported(f"{type(self).__name__} cannot show a pie as a whole")
-
-    def stem(self, parts: list[tuple[str, Any]]) -> Self:
-        """Add a stem plot.
-
-        Parameters
-        ----------
-        parts : list of (str, dict)
-            ("point", arguments) for the heads if drawn, ("rule", arguments) per
-            stem, then ("rule", arguments) for the base if drawn.
-        """
-        raise Unsupported(f"{type(self).__name__} cannot show stems as a whole")
-
-    def stack(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
+    def stack(self, group: ir.Group) -> Self:
         """Add series stacked on each other.
 
         Parameters
         ----------
-        parts : list of (str, dict)
-            Per series, the method ("bar" or "area") and its keyword arguments
-            without `bottom`, from the lowest series up; a nested group is
-            (kind, parts), e.g. ("with_errors", [...]).
+        group : chartbridge.ir.Group
+            Kind "stack": bars or areas from the lowest series up; a part may be
+            a "with_errors" group.
         """
         raise Unsupported(f"{type(self).__name__} cannot stack series")
 
-    def dodge(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
+    def dodge(self, group: ir.Group) -> Self:
         """Add bar series that stand side by side.
 
         Parameters
         ----------
-        parts : list of (str, dict)
-            Per series, the method ("bar") and its keyword arguments; `x` holds
-            each bar's own position.
+        group : chartbridge.ir.Group
+            Kind "dodge": a `Bar` per series, its `x` each bar's own position; a
+            part may be a "with_errors" group.
         """
         raise Unsupported(f"{type(self).__name__} cannot dodge bars")
+
+    def with_errors(self, group: ir.Group) -> Self:
+        """Add a mark together with its error bars.
+
+        Parameters
+        ----------
+        group : chartbridge.ir.Group
+            Kind "with_errors": the mark, then its `ErrorBar`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot attach error bars")
+
+    def stem(self, group: ir.Group) -> Self:
+        """Add a stem plot.
+
+        Parameters
+        ----------
+        group : chartbridge.ir.Group
+            Kind "stem": the `Point` heads if drawn, a `Rule` per stem, then the
+            base `Rule` if drawn.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show stems as a whole")
+
+    def pie(self, group: ir.Group) -> Self:
+        """Add a pie: slices with one centre that follow each other.
+
+        Parameters
+        ----------
+        group : chartbridge.ir.Group
+            Kind "pie": an `Arc` per slice, in drawing order.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show a pie as a whole")
+
+    def group(self, group: ir.Group) -> Self:
+        """Add a group of a kind that has no method of its own.
+
+        A library's own kinds (e.g. "mylib.waterfall") come here.
+
+        Parameters
+        ----------
+        group : chartbridge.ir.Group
+            The group.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show a {group.kind!r} group")
 
     def set_title(self, title: str) -> Self:
         """Set the chart title.
@@ -263,67 +223,87 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot show a title")
 
-    def set_xlabel(self, label: str) -> Self:
-        """Set the x-axis label.
+    def set_xlabel(self, label: str, xaxis: str = "x") -> Self:
+        """Set the label of an x axis.
 
         Parameters
         ----------
         label : str
             The text.
+        xaxis : str
+            ID of the x axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show an x-axis label")
 
     def set_ylabel(self, label: str, yaxis: str = "y") -> Self:
-        """Set the y-axis label.
+        """Set the label of a y axis.
 
         Parameters
         ----------
         label : str
             The text.
         yaxis : str
-            ID of the y axis: "y", or "y2" for the twin axis.
+            ID of the y axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a y-axis label")
 
-    def set_xlim(self, left: Any, right: Any) -> Self:
-        """Set the ends of the x axis.
+    def set_xlim(self, left: Any, right: Any, xaxis: str = "x") -> Self:
+        """Set the ends of an x axis.
 
         Parameters
         ----------
         left, right : float or datetime.datetime
             The ends in data units; on a category axis, positions.
+        xaxis : str
+            ID of the x axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot set x limits")
 
     def set_ylim(self, bottom: Any, top: Any, yaxis: str = "y") -> Self:
-        """Set the ends of the y axis.
+        """Set the ends of a y axis.
 
         Parameters
         ----------
-        bottom, top : float
-            The ends in data units.
+        bottom, top : float or datetime.datetime
+            The ends in data units; on a category axis, positions.
         yaxis : str
-            ID of the y axis: "y", or "y2" for the twin axis.
+            ID of the y axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot set y limits")
 
-    def set_xtimeunit(self, unit: str) -> Self:
-        """Say that the x values stand for periods, each value at its start.
+    def set_xtimeunit(self, unit: str, xaxis: str = "x") -> Self:
+        """Say that the values of an x axis stand for periods, each at its start.
 
         Parameters
         ----------
         unit : {"year", "quarter", "month", "week", "day"}
             The period.
+        xaxis : str
+            ID of the x axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show x values as periods")
 
-    def set_xscale(self, value: str) -> Self:
-        """Set the scale of the x axis.
+    def set_ytimeunit(self, unit: str, yaxis: str = "y") -> Self:
+        """Say that the values of a y axis stand for periods, each at its start.
+
+        Parameters
+        ----------
+        unit : {"year", "quarter", "month", "week", "day"}
+            The period.
+        yaxis : str
+            ID of the y axis, as in `ir.Axis.id`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show y values as periods")
+
+    def set_xscale(self, value: str, xaxis: str = "x") -> Self:
+        """Set the scale of an x axis.
 
         Parameters
         ----------
         value : str
-            matplotlib's scale name, e.g. "log", "symlog".
+            The scale type, as in `ir.Axis.scale`, e.g. "log".
+        xaxis : str
+            ID of the x axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show an x scale {value!r}")
 
@@ -333,19 +313,21 @@ class Target:
         Parameters
         ----------
         value : str
-            matplotlib's scale name, e.g. "log", "symlog".
+            The scale type, as in `ir.Axis.scale`, e.g. "log".
         yaxis : str
-            ID of the y axis: "y", or "y2" for the twin axis.
+            ID of the y axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a y scale {value!r}")
 
-    def set_xformat(self, template: str) -> Self:
-        """Set how the x tick labels show the values.
+    def set_xformat(self, template: str, xaxis: str = "x") -> Self:
+        """Set how the tick labels of an x axis show the values.
 
         Parameters
         ----------
         template : str
             Python format string with the value as x, e.g. "{x:,.2f}", "{x:.0%}".
+        xaxis : str
+            ID of the x axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot format x tick labels")
 
@@ -357,12 +339,14 @@ class Target:
         template : str
             Python format string with the value as x, e.g. "{x:,.2f}", "{x:.0%}".
         yaxis : str
-            ID of the y axis: "y", or "y2" for the twin axis.
+            ID of the y axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot format y tick labels")
 
-    def set_xticks(self, ticks: Sequence[float], labels: Sequence[str]) -> Self:
-        """Set fixed x ticks with names.
+    def set_xticks(
+        self, ticks: Sequence[float], labels: Sequence[str], xaxis: str = "x"
+    ) -> Self:
+        """Set fixed ticks with names on an x axis.
 
         Parameters
         ----------
@@ -370,6 +354,8 @@ class Target:
             Tick positions in data units.
         labels : sequence of str
             The name at each tick.
+        xaxis : str
+            ID of the x axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot name x ticks")
 
@@ -385,7 +371,7 @@ class Target:
         labels : sequence of str
             The name at each tick.
         yaxis : str
-            ID of the y axis: "y", or "y2" for the twin axis.
+            ID of the y axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot name y ticks")
 
@@ -408,6 +394,12 @@ class ChartClient(Target):
     parts it builds over it, so settings it has no method for survive. Changes
     from `update_config` apply last. Methods that build return the client, so
     calls chain.
+
+    Attributes
+    ----------
+    problems : list of str
+        What the client could not show of the chart it was made from
+        (`from_chart`); `check` reports them.
     """
 
     def __init__(self) -> None:
@@ -415,6 +407,23 @@ class ChartClient(Target):
         self._raw_data: Any = None
         self._changes: list[tuple[Change, bool]] = []
         self.problems: list[str] = []
+
+    @classmethod
+    def from_chart(cls, chart: ir.Chart, *, strict: bool = False) -> Self:
+        """Return a client with a chart written to it, and keep the problems.
+
+        Parameters
+        ----------
+        chart : chartbridge.ir.Chart
+            The chart to write.
+        strict : bool
+            If True, raise `ValueError` on the first problem.
+        """
+        from chartbridge.write import write
+
+        client = cls()
+        client.problems = write(chart, client, strict=strict)
+        return client
 
     @classmethod
     def from_config(cls, config: Mapping[str, Any], data: Any = None) -> Self:

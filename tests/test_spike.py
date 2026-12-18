@@ -61,8 +61,12 @@ def test_read_lines_on_a_date_axis():
     )
     assert first.y == (1.0, 3.0, 2.0)
     assert first.label == "prices"
-    assert first.color == "#1f77b4"  # matplotlib's first default colour
-    assert (second.linestyle, second.marker, second.color) == ("--", "o", "#d62728")
+    assert first.color == "#1f77b4ff"  # matplotlib's first default colour
+    assert (second.dash, second.shape, second.color) == (
+        "dashed",
+        "circle",
+        "#d62728ff",
+    )
     assert chart.title == "Two lines"
     assert chart.y.label == "index"
     assert chart.legend
@@ -155,7 +159,7 @@ def test_plotly_stacked_bars():
         "type": "bar",
         "x": ["a", "b", "c"],
         "y": [1.0, 2.0, 3.0],
-        "marker": {"color": "#1f77b4"},
+        "marker": {"color": "rgba(31, 119, 180, 1)"},
         "name": "first",
     }
     assert "base" not in second  # Plotly stacks itself
@@ -174,7 +178,11 @@ def test_plotly_lines_on_dates():
         "2024-02-01T00:00:00",
         "2024-03-01T00:00:00",
     ]
-    assert prices["line"] == {"color": "#1f77b4", "width": 2.0, "dash": "solid"}
+    assert prices["line"] == {
+        "color": "rgba(31, 119, 180, 1)",
+        "width": 2.0,
+        "dash": "solid",
+    }
     assert wages["mode"] == "lines+markers"
     assert wages["line"]["dash"] == "dash"
     assert client.to_config()["layout"]["title"] == {"text": "Two lines"}
@@ -225,11 +233,12 @@ class FakeService(RestChartClient):
         self._series = []
         self._rows = []
 
-    def line(self, x, y, **style):
-        key = style.get("label") or f"line-{len(self._series) + 1}"
-        self._series.append({"key": key, "type": "line", "color": style.get("color")})
+    def line(self, mark):
+        key = mark.label or f"line-{len(self._series) + 1}"
+        self._series.append({"key": key, "type": "line", "color": mark.color})
         self._rows += [
-            {"series": key, "x": str(a), "y": b} for a, b in zip(x, y, strict=True)
+            {"series": key, "x": str(a), "y": b}
+            for a, b in zip(mark.x, mark.y, strict=True)
         ]
         return self
 
@@ -292,9 +301,8 @@ def test_loaded_config_keeps_unknown_keys_through_changes():
 def test_written_chart_goes_to_the_service_and_back():
     FakeService.store = {}
     chart = read_axes(line_figure().axes[0])
-    client = FakeService()
-    problems = write(chart, client)
-    assert "FakeService cannot set y limits" in problems
+    client = FakeService.from_chart(chart)
+    assert "FakeService cannot set y limits" in client.problems
     with pytest.raises(ValueError, match="has problems"):
         client.create()  # strict by default
     client.create(strict=False)
@@ -328,4 +336,21 @@ def test_merge_by_key_and_none_removes():
 
 def test_unsupported_is_raised_by_the_protocol():
     with pytest.raises(Unsupported):
-        Target().line([0], [0])
+        Target().line(ir.Line(x=(0.0,), y=(0.0,)))
+
+
+def test_line_with_names_on_y_is_read():
+    fig = Figure()
+    ax = fig.add_subplot()
+    ax.plot([1, 2], ["low", "high"])
+    (line,) = read_axes(ax).marks
+    assert line.y == ("low", "high")
+    assert read_axes(ax).y.categories == ("low", "high")
+
+
+def test_line_alpha_is_kept():
+    fig = Figure()
+    ax = fig.add_subplot()
+    ax.plot([1, 2], [1, 2], color="blue", alpha=0.25)
+    (line,) = read_axes(ax).marks
+    assert line.color == "#0000ff40"  # 0.25 * 255 = 63.75, rounded to 64

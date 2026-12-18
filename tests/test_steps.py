@@ -1,6 +1,5 @@
 """Step lines, stairs and stems."""
 
-import pytest
 from conftest import small_figure
 
 from chartbridge import ir
@@ -40,7 +39,7 @@ def stems():
 
 def test_read_step_lines():
     marks = read_axes(step_lines().axes[0]).marks
-    assert [m.step for m in marks] == ["post", "pre", "mid"]
+    assert [m.interpolate for m in marks] == ["step-after", "step-before", "step"]
 
 
 def test_step_lines_round_trip(round_trip):
@@ -57,11 +56,15 @@ def test_read_stairs():
     assert isinstance(line, ir.Line)
     assert line.x == (0.0, 1.0, 2.0, 3.0)
     assert line.y == (1.0, 3.0, 2.0, 2.0)  # the last value reaches the last edge
-    assert (line.step, line.color, line.linewidth) == ("post", "#ff0000", 1.0)
+    assert (line.interpolate, line.color, line.linewidth) == (
+        "step-after",
+        "#ff0000ff",
+        1.0,
+    )
     assert isinstance(area, ir.Area)
     assert area.height == (0.5, 1.0, 0.5, 0.5)
     assert area.bottom == (0.0, 0.0, 0.0, 0.0)
-    assert area.alpha == pytest.approx(0.4)
+    assert area.color == "#1f77b466"  # alpha 0.4 = 102/255
 
 
 def test_stairs_replay(stable_replay):
@@ -74,11 +77,11 @@ def test_read_stems():
     assert group.kind == "stem"
     heads, *rules = group.marks
     assert isinstance(heads, ir.Point)
-    assert (heads.marker, heads.label, heads.size) == ("D", "s", 36.0)
+    assert (heads.shape, heads.label, heads.size) == ("diamond", "s", 36.0)
     assert len(rules) == 4  # three stems and the base
     first, base = rules[0], rules[-1]
     assert (first.x, first.x2, first.y, first.y2) == (1.0, 1.0, 0.5, 2.0)
-    assert (first.linestyle, first.color) == ("--", "#ff7f0e")
+    assert (first.dash, first.color) == ("dashed", "#ff7f0eff")
     assert (base.x, base.x2, base.y, base.y2) == (1.0, 3.0, 0.5, 0.5)
 
 
