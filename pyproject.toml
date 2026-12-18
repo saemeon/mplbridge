@@ -2,8 +2,12 @@
 name = "mplbridge"
 dynamic = ["version"]
 description = "Read matplotlib figures into chartir, a neutral, versioned format for charts and tables, and write them to other targets through clients."
-keywords = []
+keywords = ["matplotlib", "charts", "tables", "export", "plotly"]
 classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Visualization",
+    "Framework :: Matplotlib",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
