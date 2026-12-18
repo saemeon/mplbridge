@@ -5,11 +5,11 @@ Bridge charts between plotting libraries through plotir, a neutral, versioned ch
 
 ## Todo
 - [ ] [Reader covers the crawl](#reader-covers-the-crawl)
+- [ ] [dygraphs as the first user](#dygraphs-as-the-first-user)
 
 ## Review
 
 ## Ideas
-- dygraphs client: a thin `ChartClient` over `Dygraph`
 - Vega-Lite client, checked by rendering with vl-convert
 - JSON form and JSON Schema of plotir, with golden fixtures in JSON
 - Reuse matplotlylib's test figures as fixtures, after a licence check
@@ -29,12 +29,20 @@ Each step: reader + plotir node + `MatplotlibTarget` (pixel round trip) + `Plotl
 - [x] error bars, also on bars
 - [x] annotations: `axhline`/`axvline` (rule), `axhspan`/`axvspan` (rect), `text`, `annotate` arrows
 - [x] twin axes (`y2`), legend order, z-order
-- [ ] stairs, stems, boxes
+- [x] step lines, stairs, stems (`Group("stem")`)
 - [ ] pie (arc) and heatmap (rect cells with a colour scale)
 - [ ] axis details: scale (log), inverted, number format, tick names on a value axis
-- [ ] period unit kind and the `__crawl__` / `Container` protocol, tested with a small library of its own in the tests
+- [ ] period unit kind and the `__crawl__` / `Container` protocol, tested with a small library of its own in the tests; boxes (`Box` mark) come through it, since plain matplotlib keeps no box numbers
 - [ ] shim to the old records and the export tests, in the in-house library (owner)
 - Q: Do tables go into plotir (like Pandoc's `Table`), or stay out of plotbridge?
   - why: the existing crawl also reads tables; the table drawing moves to mpltablelayers at the same time
   - options: plotir `Table` node | out of scope
   - proposed: out of scope for the first version; decide when the table drawing has moved
+
+#### dygraphs as the first user
+done when: a matplotlib time-series figure becomes a dygraphs chart through plotbridge (reader → plotir → a dygraphs client), with tests
+- dygraphs is the owner's own package, so it can be the first user outside the in-house library [owner 2026-12-18]
+- Q: Where does the dygraphs client live?
+  - why: plotbridge stays generic; dygraphs owns its config vocabulary
+  - options: in dygraphs, with plotbridge as an optional dependency (`dygraphs.from_matplotlib`) | in `plotbridge.clients`, with dygraphs as an optional extra
+  - proposed: in dygraphs, like the in-house client: plotbridge keeps the protocol, each library keeps its client

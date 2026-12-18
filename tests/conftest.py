@@ -51,3 +51,20 @@ def to_plotly():
 def small_figure() -> tuple[Figure, object]:
     fig = Figure(figsize=(4, 3), dpi=100)
     return fig, fig.add_subplot()
+
+
+@pytest.fixture
+def stable_replay():
+    """Return a check for marks matplotlib draws in another way when replayed.
+
+    Read the figure's first Axes, replay it, read the replay: the chart is the same.
+    """
+
+    def check(fig: Figure):
+        chart = read_axes(fig.axes[0])
+        target = MatplotlibTarget(figsize=tuple(fig.get_size_inches()))
+        problems = write(chart, target)
+        assert read_axes(target.ax) == chart
+        return chart, problems
+
+    return check

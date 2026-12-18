@@ -25,6 +25,8 @@ SYMBOLS = {
     "v": "triangle-down",
     "+": "cross",
 }
+#: `ir.Line.step` -> Plotly line shape.
+SHAPES = {"pre": "vh", "mid": "hvh", "post": "hv"}
 #: Points to CSS pixels.
 PX_PER_PT = 96 / 72
 
@@ -56,6 +58,8 @@ class PlotlyChart(ChartClient):
                 "dash": DASHES[linestyle],
             },
         }
+        if style.get("step") is not None:
+            trace["line"]["shape"] = SHAPES[style["step"]]
         marker = style.get("marker")
         if marker is not None:
             if marker not in SYMBOLS:

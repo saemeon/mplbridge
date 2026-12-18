@@ -42,7 +42,8 @@ class Target:
         x, y : sequence
             Values in data units.
         **style
-            label, color, linestyle, linewidth, marker, zorder, yaxis, as in `ir.Line`.
+            label, color, linestyle, linewidth, marker, step, zorder, yaxis, as in
+            `ir.Line`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a line")
 
@@ -152,6 +153,17 @@ class Target:
             arrowstyle, arrowcolor, zorder, yaxis, as in `ir.Text`.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a text")
+
+    def stem(self, parts: list[tuple[str, Any]]) -> Self:
+        """Add a stem plot.
+
+        Parameters
+        ----------
+        parts : list of (str, dict)
+            ("point", arguments) for the heads if drawn, ("rule", arguments) per
+            stem, then ("rule", arguments) for the base if drawn.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show stems as a whole")
 
     def stack(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
         """Add series stacked on each other.

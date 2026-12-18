@@ -74,6 +74,9 @@ class Line:
         Line width in points.
     marker : str, optional
         matplotlib's marker code, None for no marker.
+    step : {"pre", "mid", "post"}, optional
+        Where the steps are, as matplotlib's `drawstyle="steps-..."`: "post"
+        holds each value until the next x. None for straight lines.
     zorder : float
         Drawing order; higher is drawn on top.
     yaxis : str
@@ -87,6 +90,7 @@ class Line:
     linestyle: str = "-"
     linewidth: float = 1.5
     marker: str | None = None
+    step: str | None = None
     zorder: float = 2.0
     yaxis: str = "y"
 
@@ -424,7 +428,8 @@ class Group:
     ----------
     kind : str
         What the group is: "stack" (bars or areas on each other), "dodge" (bars
-        side by side), "with_errors" (a mark and its `ErrorBar`), or a
+        side by side), "with_errors" (a mark and its `ErrorBar`), "stem" (the
+        `Point` heads, a `Rule` per stem, and the base `Rule` if drawn), or a
         library's own name such as "mylib.waterfall".
     marks : tuple of Mark
         The parts, each a complete mark that a client can draw alone.

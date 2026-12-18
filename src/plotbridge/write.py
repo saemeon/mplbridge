@@ -70,7 +70,7 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
 
 
 #: Groups a target may draw as a whole, and the arguments their parts drop.
-GROUPS = {"stack": ("bottom",), "dodge": (), "with_errors": ()}
+GROUPS = {"stack": ("bottom",), "dodge": (), "with_errors": (), "stem": ()}
 #: Mark class -> target method and the fields passed as positional data.
 CALLS: dict[type, tuple[str, tuple[str, ...]]] = {
     ir.Line: ("line", ("x", "y")),

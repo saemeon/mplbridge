@@ -48,6 +48,8 @@ class MatplotlibTarget(Target):
         """Draw a line with `Axes.plot`; see `Target.line`."""
         ax = self._on(style)
         kwargs = _without_none(style)
+        if "step" in kwargs:
+            kwargs["drawstyle"] = f"steps-{kwargs.pop('step')}"
         ax.plot(list(x), list(y), **kwargs)
         return self
 
@@ -126,6 +128,8 @@ class MatplotlibTarget(Target):
             ax.axhline(y, xmin=x, xmax=x2, **kwargs)
         elif xref == "data" and yref == "axes" and x == x2:
             ax.axvline(x, ymin=y, ymax=y2, **kwargs)
+        elif xref == yref == "data":
+            ax.plot([x, x2], [y, y2], **kwargs)
         else:
             raise Unsupported("MatplotlibTarget draws only axhline and axvline rules")
         return self
@@ -170,6 +174,52 @@ class MatplotlibTarget(Target):
             ax.text(x, y, text, **kwargs)
         else:
             raise Unsupported("MatplotlibTarget cannot place a text in mixed units")
+        return self
+
+    def stem(self, parts: list[tuple[str, Any]]) -> Self:
+        """Draw a stem plot with `Axes.stem`, then restore each part's style."""
+        heads = [call for method, call in parts if method == "point"]
+        rules = [call for method, call in parts if method == "rule"]
+        if len(heads) != 1 or len(rules) < len(heads[0]["x"]):
+            raise Unsupported("MatplotlibTarget draws stems with heads as parts")
+        head = dict(heads[0])
+        stems, base = rules[: len(head["x"])], rules[len(head["x"]) :]
+        ax = self._on(head)
+        bottom = stems[0]["y"]
+        container = ax.stem(list(head["x"]), list(head["y"]), bottom=bottom)
+        if head.get("label") is not None:
+            container.set_label(head["label"])
+        edge = head["edgecolor"]
+        container.markerline.set(
+            marker=head["marker"],
+            markersize=head["size"] ** 0.5,
+            markerfacecolor=head["color"],
+            markeredgecolor=head["color"] if edge == "face" else edge or "none",
+            markeredgewidth=head["linewidth"],
+            alpha=head["alpha"],
+            zorder=head["zorder"],
+        )
+        first = stems[0]
+        container.stemlines.set(
+            color=first["color"],
+            alpha=first["alpha"],
+            linestyle=first["linestyle"],
+            linewidth=first["linewidth"],
+            zorder=first["zorder"],
+        )
+        if base:
+            (line,) = base
+            container.baseline.set(
+                xdata=[line["x"], line["x2"]],
+                ydata=[line["y"], line["y2"]],
+                color=line["color"],
+                alpha=line["alpha"],
+                linestyle=line["linestyle"],
+                linewidth=line["linewidth"],
+                zorder=line["zorder"],
+            )
+        else:
+            container.baseline.set_visible(False)
         return self
 
     def set_title(self, title: str) -> Self:

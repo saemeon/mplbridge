@@ -13,9 +13,10 @@ from matplotlib.axis import Axis as MplAxis
 from matplotlib.category import StrCategoryConverter
 from matplotlib.collections import FillBetweenPolyCollection, PathCollection
 from matplotlib.colors import to_hex, to_rgba
-from matplotlib.container import BarContainer, ErrorbarContainer
+from matplotlib.container import BarContainer, ErrorbarContainer, StemContainer
 from matplotlib.figure import Figure as MplFigure
 from matplotlib.markers import MarkerStyle
+from matplotlib.patches import StepPatch
 
 from plotbridge import ir
 
@@ -123,6 +124,8 @@ def _read_marks(ax: Axes, x: ir.Axis, y: ir.Axis) -> tuple[list[ir.Mark], list[s
         elif isinstance(container, ErrorbarContainer):
             if id(container) not in of_bars:
                 add(first, _errorbar_mark(container, x, y))
+        elif isinstance(container, StemContainer):
+            add(first, _stems(container, ax, x, y))
         else:
             unread.append(type(container).__name__)
     for collection in ax.collections:
@@ -145,7 +148,11 @@ def _read_marks(ax: Axes, x: ir.Axis, y: ir.Axis) -> tuple[list[ir.Mark], list[s
         else:
             unread.append(f"Line2D not in data coordinates ({line.get_label()})")
     for patch in ax.patches:
-        if id(patch) not in in_containers:
+        if id(patch) in in_containers:
+            continue
+        if isinstance(patch, StepPatch):
+            add(patch, _stairs(patch, ax, x))
+        else:
             add(patch, _rect(patch, ax, x, y))
     for text in ax.texts:
         add(text, _text(text, ax, x, y))
@@ -382,6 +389,141 @@ def _text(text: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Text | str:
     return mark
 
 
+def _stairs(patch: Any, ax: Axes, x: ir.Axis) -> ir.Line | ir.Area | str:
+    """Return `ax.stairs` as a step line, or as a step area down to the baseline.
+
+    The last value is repeated at the last edge. The sides that unfilled stairs
+    draw down to the baseline are not read.
+    """
+    values, edges, baseline = patch.get_data()
+    label = _label(patch.get_label())
+    if patch.orientation != "vertical" or patch.get_transform() != ax.transData:
+        return f"stairs not vertical or not in data coordinates ({patch.get_label()})"
+    if patch.get_fill() and baseline is None:
+        return f"filled stairs without a baseline ({patch.get_label()})"
+    xs = _values(np.asarray(edges), x)
+    top = [float(v) for v in values]
+    top.append(top[-1])
+    if not patch.get_fill():
+        color = to_rgba(patch.get_edgecolor())
+        style = patch.get_linestyle()
+        line = ir.Line(
+            x=xs,
+            y=tuple(top),
+            label=label,
+            color=to_hex(color),
+            linestyle=LINESTYLES.get(style, style),
+            linewidth=float(patch.get_linewidth()),
+            step="post",
+            zorder=float(patch.get_zorder()),
+        )
+        return line
+    bottom = [
+        float(b) for b in np.broadcast_to(np.asarray(baseline, float), len(values))
+    ]
+    bottom.append(bottom[-1])
+    face = to_rgba(patch.get_facecolor())
+    edge = to_rgba(patch.get_edgecolor())
+    area = ir.Area(
+        x=xs,
+        height=tuple(t - b for t, b in zip(top, bottom, strict=True)),
+        bottom=tuple(bottom),
+        label=label,
+        color=to_hex(face),
+        alpha=_alpha(face),
+        edgecolor=None if edge[3] == 0 else to_hex(edge, keep_alpha=True),
+        linewidth=float(patch.get_linewidth()),
+        step="post",
+        zorder=float(patch.get_zorder()),
+    )
+    return area
+
+
+#: A patch's line style name -> matplotlib's short code.
+LINESTYLES = {"solid": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}
+
+
+def _stems(container: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Group | str:
+    """Return a stem plot: its heads as `Point`, a `Rule` per stem, and the base."""
+    heads, stems, base = container.markerline, container.stemlines, container.baseline
+    segments = np.asarray(stems.get_segments(), dtype=float).reshape(-1, 2, 2)
+    if not np.allclose(segments[:, 0, 0], segments[:, 1, 0]):
+        return f"horizontal stems ({container.get_label()})"
+    marks: list[ir.Mark] = []
+    marker = heads.get_marker()
+    if marker not in (None, "None", "none", "", " "):
+        face = to_rgba(heads.get_markerfacecolor())
+        edge = to_rgba(heads.get_markeredgecolor())
+        marks.append(
+            ir.Point(
+                x=_values(heads.get_xdata(orig=True), x),
+                y=_coords(np.asarray(heads.get_ydata(), float), y),
+                size=float(heads.get_markersize()) ** 2,
+                color=to_hex(face),
+                alpha=_alpha(face),
+                marker=str(marker),
+                edgecolor="face" if edge == face else to_hex(edge, keep_alpha=True),
+                linewidth=float(heads.get_markeredgewidth()),
+                label=_label(container.get_label()),
+                zorder=float(heads.get_zorder()),
+            )
+        )
+    color = to_rgba(stems.get_colors()[0])
+    style = _collection_style(stems)
+    for (x0, y0), (x1, y1) in segments:
+        marks.append(
+            ir.Rule(
+                x=_coord(x0, "data", x),
+                x2=_coord(x1, "data", x),
+                y=_coord(y0, "data", y),
+                y2=_coord(y1, "data", y),
+                color=to_hex(color),
+                alpha=_alpha(color),
+                linestyle=style,
+                linewidth=float(np.asarray(stems.get_linewidths(), float)[0]),
+                zorder=float(stems.get_zorder()),
+            )
+        )
+    if base.get_visible() and base.get_linestyle() not in ("None", "", " ", "none"):
+        (x0, y0), (x1, y1) = np.asarray(base.get_xydata(), dtype=float)[[0, -1]]
+        color = to_rgba(base.get_color(), base.get_alpha())
+        marks.append(
+            ir.Rule(
+                x=_coord(x0, "data", x),
+                x2=_coord(x1, "data", x),
+                y=_coord(y0, "data", y),
+                y2=_coord(y1, "data", y),
+                color=to_hex(color),
+                alpha=_alpha(color),
+                linestyle=base.get_linestyle(),
+                linewidth=float(base.get_linewidth()),
+                zorder=float(base.get_zorder()),
+            )
+        )
+    return ir.Group(kind="stem", marks=tuple(marks))
+
+
+def _collection_style(collection: Any) -> str:
+    """Return the line style of a LineCollection as a short code, e.g. "--"."""
+    import matplotlib as mpl
+
+    _offset, dashes = collection.get_linestyle()[0]
+    if dashes is None:
+        return "-"
+    width = float(np.asarray(collection.get_linewidths(), float)[0]) or 1.0
+    scale = width if mpl.rcParams["lines.scale_dashes"] else 1.0
+    patterns = {
+        "--": mpl.rcParams["lines.dashed_pattern"],
+        ":": mpl.rcParams["lines.dotted_pattern"],
+        "-.": mpl.rcParams["lines.dashdot_pattern"],
+    }
+    for code, given in patterns.items():
+        pattern = np.asarray(given, float) * scale
+        if len(pattern) == len(dashes) and np.allclose(pattern, dashes):
+            return code
+    return "--"
+
+
 def _flat(items: Any) -> list[Any]:
     """Return the artists of a container, also those in nested tuples."""
     flat = []
@@ -564,9 +706,14 @@ def _line(line: Any, x: ir.Axis) -> ir.Line:
         linestyle=line.get_linestyle(),
         linewidth=float(line.get_linewidth()),
         marker=None if marker in (None, "None", "", " ") else str(marker),
+        step=STEPS.get(line.get_drawstyle()),
         zorder=float(line.get_zorder()),
     )
     return mark
+
+
+#: matplotlib draw style -> `ir.Line.step`.
+STEPS = {"steps": "pre", "steps-pre": "pre", "steps-mid": "mid", "steps-post": "post"}
 
 
 def _bar(container: BarContainer, x: ir.Axis, y: ir.Axis) -> ir.Bar | str:
