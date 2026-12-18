@@ -1,0 +1,24 @@
+# Log
+
+Append-only. Format: `## [YYYY-MM-DD] decision|done|finding|revisit | title`.
+
+## [2026-12-18] decision | Created from pytemplate
+hub: toolkit, kind: library, stage: alpha, licence MIT. Naming reference: Vega-Lite for the IR, matplotlib (Axes API) for reader calls, Pandoc for document structure (owner choice; options were matplotlib, Vega-Lite or ggplot2 throughout, or Plotly).
+
+## [2026-12-18] decision | Package and format names
+The package is "plotbridge", the format is "plotir". "pyplotbridge" was dropped: "pyplot" names matplotlib's state interface and ties the name to the first reader. Both names were free on PyPI (2026-12-18).
+
+## [2026-12-18] decision | Design pattern and level
+Readers → plotir → writers with filters, `Group`, `Raw`, `meta` and a version field (Pandoc pattern). plotir sits at ggplot2's built level and is a list of typed series, not a grammar. The matplotlib reader has two stages: artists → matplotlib calls → plotir. Extension is by protocol (`Container`, `__crawl__`), not by registry. Details: `architecture.md`. Reason: prior-art research (mplexporter, matplotlylib, ggplotly, Vega-Lite, Pandoc) found no maintained package that gives semantic series back from a matplotlib figure; converters at the shape level lose categories and z-order.
+
+## [2026-12-18] decision | Scope of the first version
+The first version covers everything an existing in-house crawl reads today. House-specific parts reach plotir through the protocol and `meta`; an adapter back to the house records lives in the house library, not here. Writers in order: matplotlib (round trip), Vega-Lite, Plotly. No bridge helpers until a second writer exists; no reader other than matplotlib.
+
+## [2026-12-18] decision | Writers become clients; scope narrowed to what the crawl needs
+Replaces the writer order of "Scope of the first version". The first user is an in-house export to a REST chart service; it must work on plotbridge without friction. plotir covers only what the existing crawl reads; no JSON Schema and no `Raw` node until a client needs them. Axes get a unit kind (number, date, period, category): an inventory of the in-house bridge found that converting date numbers back and moving positions onto name ticks are its largest parts that a generic IR removes. Clients: matplotlib (round trip), Plotly, later dygraphs; Vega-Lite moves to Ideas. Migration goes in steps, each ending with the in-house export tests green.
+
+## [2026-12-18] decision | Two client base classes
+`ChartClient` (local builder: config and data apart, `from_config`, `update_config`, problems, target protocol) and `RestChartClient(ChartClient)` (chart service: `chart_id`, REST verbs, one transport hook). Two, not one: wrappers without a service (Plotly, dygraphs) need no server methods; the REST layer is generic too. No third layer or mixins until a second REST service exists. Reason for base classes at all: no library offers a generic base for clients of chart config APIs (two web searches, unchecked beyond), and separating machinery from vocabulary enforces the right level of abstraction (owner). Sources: datawrapper `charts/base.py` (raw config kept and overlaid; config and data serialised apart) [https://datawrapper.readthedocs.io/en/latest/_modules/datawrapper/charts/base.html]; plotly.py `basedatatypes.py` (raw dicts, recursive `update`); highcharts-core `metaclasses.py` (`from_dict` drops unknown keys: the failure to avoid); Altair `schemapi.py` (schema-generated classes).
+
+## [2026-12-18] decision | Client vocabulary
+Server calls follow datawrapper's REST verbs: `get(chart_id)`, `create`, `update` (server), `publish`, `delete`, `duplicate`, `export_png/svg/pdf`. Local conversion follows Python: `to_config`, `to_data`, `from_config` (not datawrapper's `serialize_model`: Python's verbs come first). The local merge is `update_config`, so `update` keeps its REST meaning. Plotting and axis methods follow matplotlib; `show` is shared by matplotlib, plotly and dygraphs. Builder methods return the client itself.

@@ -1,0 +1,17 @@
+# Written by copier, committed with the package: it is what `copier update`
+# reads to know which template, which version, and which answers. Edit the
+# answers here and run `copier update` rather than re-rendering by hand.
+_commit: a63fa1d
+_src_path: /Users/simonniederberger/Git/pytemplate
+author_email: s.niederberger@hotmail.com
+author_name: Simon Niederberger
+description: Bridge charts between plotting libraries through a neutral, versioned
+    chart format.
+github_user: saemeon
+keywords: ''
+kind: library
+license: MIT
+module_name: plotbridge
+package_name: plotbridge
+python_min: '3.10'
+use_docs: true

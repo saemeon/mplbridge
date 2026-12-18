@@ -1,0 +1,8 @@
+# Memory
+
+Gotchas, quirks and "deliberate, not a bug". Curated: rewrite entries as things change. Under about 100 lines.
+
+## Local word check
+- `.git/info/forbidden-words` lists words (one per line, case ignored) that must never enter the repo. `.git/info/wordcheck.sh` checks the staged content and file names (`content`) and the commit message (`message`).
+- It is registered as config-based git hooks (git 2.54 and later) in `.git/config`: `hook.wordcheck-content` on `pre-commit`, `hook.wordcheck-message` on `commit-msg`. prek registers itself the same way (`hook.prek-managed-pre-commit`), so the two do not overwrite each other.
+- All of it is untracked, so a new clone has no check: copy the two files and the four `git config` lines from the owner's checkout. Test without committing: `git hook run pre-commit`, `git hook run commit-msg -- <file>`.
