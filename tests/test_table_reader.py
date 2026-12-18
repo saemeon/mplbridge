@@ -72,3 +72,25 @@ def test_a_plain_matplotlib_table_stays_unread():
     figure = read_figure(fig)
     assert figure.tables == ()
     assert "table" in " ".join(figure.charts[0].unread)
+
+
+def test_a_container_that_iterates_live_holds_layers_added_later():
+    # the reader takes a container's artists when it reads, not when it is added
+    from matplotlib.patches import Rectangle
+    from tablelib import TableContainer
+
+    class Live(TableContainer):
+        def __iter__(self):
+            return iter(self.live)
+
+    fig, ax = small_figure()
+    table(ax, ["a"], ["x"], [[1.0]])
+    (old,) = ax.containers
+    container = Live(list(old), old.labels, old.columns, old.values, old.shaded)
+    container.live = list(old)
+    ax.containers[0] = container
+    later = ax.add_patch(Rectangle((0.1, 0.1), 0.1, 0.1))
+    container.live.append(later)
+    figure = read_figure(fig)
+    assert figure.charts == ()
+    assert len(figure.tables) == 1
