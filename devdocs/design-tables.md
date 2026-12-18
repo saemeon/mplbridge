@@ -375,6 +375,8 @@ Checks (added to section 5):
 | Plotly `go.Table` | chartbridge, next to `PlotlyChart` | plotly | texts, fills, fonts, alignment; no spans | small |
 | Chart service | the in-house library | its own | what the service shows; reports the rest | moved from its current export |
 
+As built: `chartbridge.clients.html_table` (`to_html`, `HtmlWriter`, `css`), `chartbridge.clients.csv_table` (`to_csv`, `CsvWriter`) and `chartbridge.clients.pandoc_table` (`to_pandoc`, `to_pandoc_document`, `PandocWriter`; pandoc-types 1.23). CSV: a head cell that spans columns repeats its text in each, so each column carries its whole header; elsewhere a spanning cell writes its text once. Pandoc: bold and italic cells become `Strong` and `Emph`, the other styles go to the cell's `style` attribute, a note to a paragraph after the table. The Pandoc JSON is checked against a hand-written AST only; it has not been run through `pandoc` (ROADMAP).
+
 Recommendations:
 - **In chartbridge, no dependencies**: HTML, Pandoc JSON, CSV. Pandoc JSON is the lever: one writer gives Word, LaTeX, Markdown and more, and Pandoc's table model is the node's model.
 - **In chartbridge, optional**: Plotly (the extra exists), Excel behind `chartbridge[excel]`, imported inside the client. Excel is where values and number formats pay off; `Cell.format` → an Excel number format needs a small translator ("{x:,.1f}" → "#,##0.0"), as the Plotly client already translates axis formats.

@@ -89,7 +89,9 @@ Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next
 - [x] node in `ir.py` (Pandoc-shaped, values next to texts, styles resolved per cell), its classes in `ir.CLASSES`, `Figure.tables`, golden JSON fixtures
 - [x] reader: route `__crawl__` results by type, Axes roles (table only, chart and table), filters on tables (`table_filters`); a test library with a table `Container`
 - [x] `TableTarget`, `TableClient` on cell blocks with the style scopes, `write_table` and `write_figure`, helpers `grid`, `rects`, `ranges`, `uniform`, `scopes` (`chartbridge.table`)
-- [ ] writers: HTML, CSV, Pandoc JSON; then Plotly `go.Table` and Excel
+- [x] writers: HTML, CSV, Pandoc JSON (`chartbridge.clients.html_table`, `csv_table`, `pandoc_table`) with hand-written expected outputs
+- [ ] check the Pandoc JSON with `pandoc -f json` (pandoc is not installed where it was built)
+- [ ] writers: Plotly `go.Table`; Excel as `chartbridge[excel]`, later
 - [ ] fallback reader for a plain matplotlib or blume `Table` (texts, no values); matplotlib round trip
 - [ ] proposals M1–M12 of the design to mpltablelayers' roadmap, in its own session
 - Q: Is the table node Pandoc-shaped and at the built level (values, texts and resolved styles per cell), as the design's section 2 recommends?
