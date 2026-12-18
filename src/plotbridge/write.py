@@ -71,6 +71,9 @@ CALLS: dict[type, tuple[str, tuple[str, ...]]] = {
     ir.Area: ("area", ("x", "height")),
     ir.Point: ("point", ("x", "y")),
     ir.ErrorBar: ("errorbar", ("x", "y")),
+    ir.Rule: ("rule", ("x", "x2", "y", "y2")),
+    ir.Rect: ("rect", ("x", "x2", "y", "y2")),
+    ir.Text: ("text", ("x", "y", "text")),
 }
 
 #: A part of a group call: (method, keyword arguments) for a mark, or (group kind,

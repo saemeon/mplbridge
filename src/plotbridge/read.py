@@ -93,10 +93,27 @@ def read_axes(ax: Axes) -> ir.Chart:
     for line in ax.lines:
         if id(line) in in_containers:
             continue
-        if line.get_transform() != ax.transData:
+        transform = line.get_transform()
+        if transform == ax.transData:
+            marks.append(_line(line, x))
+        elif transform in (_across_x(ax), _across_y(ax)):
+            marks.append(_rule(line, ax, x, y))
+        else:
             unread.append(f"Line2D not in data coordinates ({line.get_label()})")
+    for patch in ax.patches:
+        if id(patch) in in_containers:
             continue
-        marks.append(_line(line, x))
+        rect = _rect(patch, ax, x, y)
+        if isinstance(rect, str):
+            unread.append(rect)
+        else:
+            marks.append(rect)
+    for text in ax.texts:
+        mark = _text(text, ax, x, y)
+        if isinstance(mark, str):
+            unread.append(mark)
+        else:
+            marks.append(mark)
     chart = ir.Chart(
         x=x,
         y=y,
@@ -187,6 +204,147 @@ def _coords(numbers: Any, axis: ir.Axis) -> tuple[Any, ...]:
     if axis.unit == "date":
         return tuple(_dates([float(n) for n in numbers]))
     return tuple(float(n) for n in numbers)
+
+
+def _across_x(ax: Axes) -> Any:
+    """Transform of `axhline` and `axhspan`: x in axes fractions, y in data."""
+    return ax.get_yaxis_transform(which="grid")
+
+
+def _across_y(ax: Axes) -> Any:
+    """Transform of `axvline` and `axvspan`: x in data, y in axes fractions."""
+    return ax.get_xaxis_transform(which="grid")
+
+
+def _refs(transform: Any, ax: Axes) -> tuple[ir.Ref, ir.Ref] | None:
+    if transform == ax.transData:
+        return "data", "data"
+    if transform == _across_x(ax):
+        return "axes", "data"
+    if transform == _across_y(ax):
+        return "data", "axes"
+    if transform == ax.transAxes:
+        return "axes", "axes"
+    return None
+
+
+def _coord(value: float, ref: str, axis: ir.Axis) -> Any:
+    if ref == "axes":
+        return float(value)
+    return _coords([value], axis)[0]
+
+
+def _alpha(rgba: Any) -> float | None:
+    return None if rgba[3] == 1 else float(rgba[3])
+
+
+def _rule(line: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Rule:
+    xref, yref = _refs(line.get_transform(), ax) or ("data", "data")
+    xs, ys = list(line.get_xdata()), list(line.get_ydata())
+    color = to_rgba(line.get_color(), line.get_alpha())
+    mark = ir.Rule(
+        x=_coord(_number(xs[0], ax.xaxis), xref, x),
+        x2=_coord(_number(xs[-1], ax.xaxis), xref, x),
+        y=_coord(_number(ys[0], ax.yaxis), yref, y),
+        y2=_coord(_number(ys[-1], ax.yaxis), yref, y),
+        xref=xref,
+        yref=yref,
+        color=to_hex(color),
+        alpha=_alpha(color),
+        linestyle=line.get_linestyle(),
+        linewidth=float(line.get_linewidth()),
+        label=_label(line.get_label()),
+        zorder=float(line.get_zorder()),
+    )
+    return mark
+
+
+def _number(value: Any, axis: MplAxis) -> float:
+    """Return a value as matplotlib stores it on the axis: dates as date numbers."""
+    return float(axis.convert_units(value))
+
+
+def _rect(patch: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Rect | str:
+    from matplotlib.patches import Rectangle
+
+    refs = _refs(patch.get_data_transform(), ax)
+    if not isinstance(patch, Rectangle) or refs is None or patch.get_angle() != 0:
+        return f"{type(patch).__name__} ({patch.get_label()})"
+    xref, yref = refs
+    (left, bottom), width, height = (
+        patch.get_xy(),
+        patch.get_width(),
+        patch.get_height(),
+    )
+    left, bottom = _number(left, ax.xaxis), _number(bottom, ax.yaxis)
+    right = left + _number(width, ax.xaxis) if xref == "data" else left + width
+    top = bottom + _number(height, ax.yaxis) if yref == "data" else bottom + height
+    face, edge = to_rgba(patch.get_facecolor()), to_rgba(patch.get_edgecolor())
+    mark = ir.Rect(
+        x=_coord(left, xref, x),
+        x2=_coord(right, xref, x),
+        y=_coord(bottom, yref, y),
+        y2=_coord(top, yref, y),
+        xref=xref,
+        yref=yref,
+        color=None if not patch.get_fill() or face[3] == 0 else to_hex(face),
+        alpha=patch.get_alpha(),
+        edgecolor=None if edge[3] == 0 else to_hex(edge, keep_alpha=True),
+        linewidth=float(patch.get_linewidth()),
+        label=_label(patch.get_label()),
+        zorder=float(patch.get_zorder()),
+    )
+    return mark
+
+
+def _text(text: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Text | str:
+    from matplotlib.text import Annotation
+
+    arrow: dict[str, Any] = {}
+    if isinstance(text, Annotation):
+        if text.xycoords != "data" or text.anncoords != "data":
+            return f"annotation not in data coordinates ({text.get_text()})"
+        props = dict(text.arrowprops or {})
+        if props and (
+            set(props) - {"arrowstyle", "color"} or "arrowstyle" not in props
+        ):
+            return (
+                f"annotation arrow other than arrowstyle and color ({text.get_text()})"
+            )
+        position = text.xyann
+        xref = yref = "data"
+        if props:
+            arrow = {
+                "arrow_x": _coord(_number(text.xy[0], ax.xaxis), "data", x),
+                "arrow_y": _coord(_number(text.xy[1], ax.yaxis), "data", y),
+                "arrowstyle": str(props["arrowstyle"]),
+                "arrowcolor": to_hex(props.get("color", "black"), keep_alpha=True),
+            }
+    else:
+        refs = _refs(text.get_transform(), ax)
+        if refs is None:
+            return f"text not in data or axes coordinates ({text.get_text()})"
+        xref, yref = refs
+        position = text.get_position()
+    mark = ir.Text(
+        x=_coord(
+            _number(position[0], ax.xaxis) if xref == "data" else position[0], xref, x
+        ),
+        y=_coord(
+            _number(position[1], ax.yaxis) if yref == "data" else position[1], yref, y
+        ),
+        text=text.get_text(),
+        xref=xref,
+        yref=yref,
+        color=to_hex(text.get_color(), keep_alpha=True),
+        fontsize=float(text.get_fontsize()),
+        ha=text.get_ha(),
+        va=text.get_va(),
+        rotation=float(text.get_rotation()),
+        zorder=float(text.get_zorder()),
+        **arrow,
+    )
+    return mark
 
 
 def _flat(items: Any) -> list[Any]:

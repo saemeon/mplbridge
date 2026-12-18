@@ -130,6 +130,75 @@ class PlotlyChart(ChartClient):
         self._traces[-1].update(_error_dicts(errors))
         return self
 
+    def rule(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
+        """Add a line shape to the layout."""
+        dash = DASHES.get(style.get("linestyle", "-"), "solid")
+        shape = self._shape("line", x, x2, y, y2, style)
+        shape["line"] = {
+            "color": _rgba(style.get("color", "#000000"), style.get("alpha")),
+            "width": round(style.get("linewidth", 1.5) * PX_PER_PT, 3),
+            "dash": dash,
+        }
+        return self
+
+    def rect(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
+        """Add a rectangle shape to the layout."""
+        shape = self._shape("rect", x, x2, y, y2, style)
+        color = style.get("color")
+        shape["fillcolor"] = (
+            _rgba(color, style.get("alpha")) if color else "rgba(0,0,0,0)"
+        )
+        edge = style.get("edgecolor")
+        width = style.get("linewidth", 1.0) if edge else 0
+        line: dict[str, Any] = {"width": round(width * PX_PER_PT, 3)}
+        shape["line"] = line
+        if edge:
+            line["color"] = _rgba(edge[:7], int(edge[7:9], 16) / 255)
+        return self
+
+    def text(self, x: Any, y: Any, text: str, **style: Any) -> Self:
+        """Add an annotation to the layout; an arrow points to (arrow_x, arrow_y)."""
+        color = style.get("color", "#000000ff")
+        note: dict[str, Any] = {
+            "text": text,
+            "xref": _ref("x", style.get("xref", "data")),
+            "yref": _ref("y", style.get("yref", "data")),
+            "font": {
+                "color": _rgba(color[:7], int(color[7:9], 16) / 255),
+                "size": round(style.get("fontsize", 10.0) * PX_PER_PT, 3),
+            },
+            "xanchor": style.get("ha", "left"),
+            "yanchor": VANCHORS.get(style.get("va", "baseline"), "bottom"),
+            "textangle": -style.get("rotation", 0.0),
+            "showarrow": False,
+        }
+        if style.get("arrowstyle"):
+            note.update(x=_value(style["arrow_x"]), y=_value(style["arrow_y"]))
+            note.update(ax=_value(x), ay=_value(y), axref="x", ayref="y")
+            note.update(showarrow=True, arrowcolor=style.get("arrowcolor"))
+        else:
+            note.update(x=_value(x), y=_value(y))
+        self._layout.setdefault("annotations", []).append(note)
+        return self
+
+    def _shape(
+        self, kind: str, x: Any, x2: Any, y: Any, y2: Any, style: dict[str, Any]
+    ) -> dict[str, Any]:
+        shape: dict[str, Any] = {
+            "type": kind,
+            "xref": _ref("x", style.get("xref", "data")),
+            "yref": _ref("y", style.get("yref", "data")),
+            "x0": _value(x),
+            "x1": _value(x2),
+            "y0": _value(y),
+            "y1": _value(y2),
+            "layer": "above" if style.get("zorder", 2.0) >= 2 else "below",
+        }
+        if style.get("label") is not None:
+            shape.update(showlegend=True, name=style["label"])
+        self._layout.setdefault("shapes", []).append(shape)
+        return shape
+
     def stack(self, parts: list[tuple[str, Any]]) -> Self:
         """Add bars that Plotly stacks (`barmode="relative"`), or stacked areas."""
         methods = {_host(part) for part in parts}
@@ -240,6 +309,18 @@ class PlotlyChart(ChartClient):
 
     def _data(self) -> None:
         return None
+
+
+#: matplotlib vertical alignment -> Plotly `yanchor`.
+VANCHORS = {"top": "top", "center": "middle", "bottom": "bottom", "baseline": "bottom"}
+
+
+def _ref(axis: str, ref: str) -> str:
+    return axis if ref == "data" else f"{axis} domain"
+
+
+def _value(value: Any) -> Any:
+    return value.isoformat() if isinstance(value, datetime.datetime) else value
 
 
 def _host(part: tuple[str, Any]) -> str:

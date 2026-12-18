@@ -17,6 +17,9 @@ __all__ = [
     "Line",
     "Mark",
     "Point",
+    "Rect",
+    "Rule",
+    "Text",
 ]
 
 #: Version of the plotir format.
@@ -257,6 +260,138 @@ class ErrorBar:
     zorder: float = 2.0
 
 
+#: What a coordinate refers to: data units, or a fraction of the plot area (0 to 1).
+Ref = Literal["data", "axes"]
+
+
+@dataclass(frozen=True)
+class Rule:
+    """A straight line from (x, y) to (x2, y2), e.g. `axhline` or `axvline`.
+
+    Parameters
+    ----------
+    x, x2 : float or datetime.datetime
+        Ends along x, in the unit `xref` names.
+    y, y2 : float or datetime.datetime
+        Ends along y, in the unit `yref` names.
+    xref, yref : {"data", "axes"}
+        "data": data units; "axes": a fraction of the plot area, 0 to 1. A
+        horizontal line across the plot has `xref="axes"`, x 0 and x2 1.
+    color : str
+        Colour as hex, "#rrggbb".
+    alpha : float, optional
+        Opacity, from 0 to 1. None for opaque.
+    linestyle : str
+        matplotlib's line style: "-", "--", ":" or "-.".
+    linewidth : float
+        Line width in points.
+    label : str, optional
+        Legend text. None if the rule is not in the legend.
+    zorder : float
+        Drawing order; higher is drawn on top.
+    """
+
+    x: Any
+    x2: Any
+    y: Any
+    y2: Any
+    xref: Ref = "data"
+    yref: Ref = "data"
+    color: str = "#000000"
+    alpha: float | None = None
+    linestyle: str = "-"
+    linewidth: float = 1.5
+    label: str | None = None
+    zorder: float = 2.0
+
+
+@dataclass(frozen=True)
+class Rect:
+    """A rectangle from (x, y) to (x2, y2), e.g. `axhspan`, `axvspan` or a patch.
+
+    Parameters
+    ----------
+    x, x2, y, y2 : float or datetime.datetime
+        Corners, in the units `xref` and `yref` name.
+    xref, yref : {"data", "axes"}
+        As in `Rule`.
+    color : str, optional
+        Fill colour as hex, "#rrggbb"; None for no fill.
+    alpha : float, optional
+        Opacity of the fill, from 0 to 1. None for opaque.
+    edgecolor : str, optional
+        Edge colour as hex with alpha; None for no edge.
+    linewidth : float
+        Edge width in points.
+    label : str, optional
+        Legend text. None if the rectangle is not in the legend.
+    zorder : float
+        Drawing order; higher is drawn on top.
+    """
+
+    x: Any
+    x2: Any
+    y: Any
+    y2: Any
+    xref: Ref = "data"
+    yref: Ref = "data"
+    color: str | None = "#000000"
+    alpha: float | None = None
+    edgecolor: str | None = None
+    linewidth: float = 1.0
+    label: str | None = None
+    zorder: float = 1.0
+
+
+@dataclass(frozen=True)
+class Text:
+    """A text at (x, y), optionally with an arrow to a point (`annotate`).
+
+    Parameters
+    ----------
+    x, y : float or datetime.datetime
+        Anchor of the text, in the units `xref` and `yref` name.
+    text : str
+        The text.
+    xref, yref : {"data", "axes"}
+        As in `Rule`.
+    color : str
+        Colour as hex with alpha, "#rrggbbaa".
+    fontsize : float
+        Font size in points.
+    ha : {"left", "center", "right"}
+        Horizontal alignment at the anchor.
+    va : {"top", "center", "bottom", "baseline", "center_baseline"}
+        Vertical alignment at the anchor.
+    rotation : float
+        Angle in degrees, counter-clockwise.
+    arrow_x, arrow_y : float or datetime.datetime, optional
+        The point the arrow points to, in data units; None for no arrow.
+    arrowstyle : str, optional
+        matplotlib's arrow style, e.g. "->", "-|>"; None for no arrow.
+    arrowcolor : str, optional
+        Colour of the arrow as hex with alpha.
+    zorder : float
+        Drawing order; higher is drawn on top.
+    """
+
+    x: Any
+    y: Any
+    text: str
+    xref: Ref = "data"
+    yref: Ref = "data"
+    color: str = "#000000ff"
+    fontsize: float = 10.0
+    ha: str = "left"
+    va: str = "baseline"
+    rotation: float = 0.0
+    arrow_x: Any = None
+    arrow_y: Any = None
+    arrowstyle: str | None = None
+    arrowcolor: str | None = None
+    zorder: float = 3.0
+
+
 @dataclass(frozen=True)
 class Group:
     """Marks that belong together, e.g. a stack of bars.
@@ -275,7 +410,7 @@ class Group:
     marks: tuple[Mark, ...]
 
 
-Mark = Union[Line, Bar, Area, Point, ErrorBar, Group]  # noqa: UP007 - a runtime alias on Python 3.10
+Mark = Union[Line, Bar, Area, Point, ErrorBar, Rule, Rect, Text, Group]  # noqa: UP007 - a runtime alias on Python 3.10
 
 
 @dataclass(frozen=True)

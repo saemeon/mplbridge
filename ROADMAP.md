@@ -27,7 +27,7 @@ Each step: reader + plotir node + `MatplotlibTarget` (pixel round trip) + `Plotl
 - [x] areas: `fill_between`, `stackplot` (stack of areas)
 - [x] scatter and bubbles
 - [x] error bars, also on bars
-- [ ] annotations: `axhline`/`axvline` (rule), `axhspan`/`axvspan` (rect), `text`, `annotate` arrows
+- [x] annotations: `axhline`/`axvline` (rule), `axhspan`/`axvspan` (rect), `text`, `annotate` arrows
 - [ ] twin axes (`y2`), legend order, z-order
 - [ ] stairs, stems, boxes
 - [ ] pie (arc) and heatmap (rect cells with a colour scale)

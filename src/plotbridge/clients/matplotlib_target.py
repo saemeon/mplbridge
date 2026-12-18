@@ -100,6 +100,58 @@ class MatplotlibTarget(Target):
         self.ax.errorbar(list(line["x"]), list(line["y"]), **_without_none(kwargs))
         return self
 
+    def rule(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
+        """Draw `axhline` or `axvline`; see `Target.rule`."""
+        kwargs = _without_none(style)
+        xref, yref = kwargs.pop("xref"), kwargs.pop("yref")
+        if xref == "axes" and yref == "data" and y == y2:
+            self.ax.axhline(y, xmin=x, xmax=x2, **kwargs)
+        elif xref == "data" and yref == "axes" and x == x2:
+            self.ax.axvline(x, ymin=y, ymax=y2, **kwargs)
+        else:
+            raise Unsupported("MatplotlibTarget draws only axhline and axvline rules")
+        return self
+
+    def rect(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
+        """Draw `axhspan`, `axvspan` or a `Rectangle`; see `Target.rect`."""
+        kwargs = _without_none(style)
+        xref, yref = kwargs.pop("xref"), kwargs.pop("yref")
+        kwargs["facecolor"] = kwargs.pop("color", "none")
+        kwargs.setdefault("edgecolor", "none")
+        if xref == "axes" and yref == "data":
+            self.ax.axhspan(y, y2, xmin=x, xmax=x2, **kwargs)
+        elif xref == "data" and yref == "axes":
+            self.ax.axvspan(x, x2, ymin=y, ymax=y2, **kwargs)
+        elif xref == yref == "data":
+            from matplotlib.patches import Rectangle
+
+            left, right = self.ax.convert_xunits(x), self.ax.convert_xunits(x2)
+            bottom, top = self.ax.convert_yunits(y), self.ax.convert_yunits(y2)
+            corner = (left, bottom)
+            self.ax.add_patch(Rectangle(corner, right - left, top - bottom, **kwargs))
+        else:
+            raise Unsupported("MatplotlibTarget cannot draw a rectangle in axes units")
+        return self
+
+    def text(self, x: Any, y: Any, text: str, **style: Any) -> Self:
+        """Draw `Axes.text`, or `Axes.annotate` for a text with an arrow."""
+        kwargs = _without_none(style)
+        xref, yref = kwargs.pop("xref"), kwargs.pop("yref")
+        arrow = {k: kwargs.pop(k, None) for k in ("arrow_x", "arrow_y")}
+        style_ = kwargs.pop("arrowstyle", None)
+        arrowcolor = kwargs.pop("arrowcolor", None)
+        if style_ is not None:
+            props = {"arrowstyle": style_, "color": arrowcolor}
+            xy = (arrow["arrow_x"], arrow["arrow_y"])
+            self.ax.annotate(text, xy=xy, xytext=(x, y), arrowprops=props, **kwargs)
+        elif xref == yref:
+            if xref == "axes":
+                kwargs["transform"] = self.ax.transAxes
+            self.ax.text(x, y, text, **kwargs)
+        else:
+            raise Unsupported("MatplotlibTarget cannot place a text in mixed units")
+        return self
+
     def set_title(self, title: str) -> Self:
         """Set the title; see `Target.set_title`."""
         self.ax.set_title(title)

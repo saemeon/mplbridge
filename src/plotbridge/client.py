@@ -112,6 +112,47 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot attach error bars")
 
+    def rule(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
+        """Add a straight line from (x, y) to (x2, y2).
+
+        Parameters
+        ----------
+        x, x2, y, y2 : float or datetime.datetime
+            Ends, in the units `xref` and `yref` name.
+        **style
+            xref, yref, color, alpha, linestyle, linewidth, label, zorder, as in
+            `ir.Rule`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show a rule")
+
+    def rect(self, x: Any, x2: Any, y: Any, y2: Any, **style: Any) -> Self:
+        """Add a rectangle from (x, y) to (x2, y2).
+
+        Parameters
+        ----------
+        x, x2, y, y2 : float or datetime.datetime
+            Corners, in the units `xref` and `yref` name.
+        **style
+            xref, yref, color, alpha, edgecolor, linewidth, label, zorder, as in
+            `ir.Rect`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show a rectangle")
+
+    def text(self, x: Any, y: Any, text: str, **style: Any) -> Self:
+        """Add a text at (x, y), optionally with an arrow.
+
+        Parameters
+        ----------
+        x, y : float or datetime.datetime
+            Anchor, in the units `xref` and `yref` name.
+        text : str
+            The text.
+        **style
+            xref, yref, color, fontsize, ha, va, rotation, arrow_x, arrow_y,
+            arrowstyle, arrowcolor, zorder, as in `ir.Text`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show a text")
+
     def stack(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
         """Add series stacked on each other.
 
