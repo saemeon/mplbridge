@@ -176,6 +176,55 @@ class MatplotlibTarget(Target):
             raise Unsupported("MatplotlibTarget cannot place a text in mixed units")
         return self
 
+    def arc(
+        self,
+        x: float,
+        y: float,
+        radius: float,
+        theta: float,
+        theta2: float,
+        **style: Any,
+    ) -> Self:
+        """Draw a `Wedge` patch; see `Target.arc`."""
+        from matplotlib.patches import Wedge
+
+        ax = self._on(style)
+        kwargs = _without_none(style)
+        inner = kwargs.pop("inner_radius", 0.0)
+        kwargs["facecolor"] = kwargs.pop("color")
+        kwargs.setdefault("edgecolor", "none")
+        width = radius - inner if inner else None
+        ax.add_patch(Wedge((x, y), radius, theta, theta2, width=width, **kwargs))
+        return self
+
+    def pie(self, parts: list[tuple[str, Any]]) -> Self:
+        """Draw slices with `Axes.pie`, which also hides the frame and the ticks."""
+        arcs = [call for _, call in parts]
+        first = arcs[0]
+        clockwise = len(arcs) > 1 and abs(arcs[1]["theta2"] - first["theta"]) < 1e-9
+        start = first["theta2"] if clockwise else first["theta"]
+        inner = first.get("inner_radius", 0.0)
+        ax = self._on(dict(first))
+        wedges, _ = ax.pie(
+            [(a["theta2"] - a["theta"]) / 360 for a in arcs],
+            colors=[a["color"] for a in arcs],
+            startangle=start,
+            counterclock=not clockwise,
+            radius=first["radius"],
+            center=(first["x"], first["y"]),
+            normalize=False,
+            wedgeprops={"width": first["radius"] - inner} if inner else None,
+        )
+        for wedge, a in zip(wedges, arcs, strict=True):
+            wedge.set(
+                alpha=a["alpha"],
+                edgecolor=a["edgecolor"] or "none",
+                linewidth=a["linewidth"],
+                zorder=a["zorder"],
+                label=a["label"] if a["label"] is not None else "_nolegend_",
+            )
+        return self
+
     def stem(self, parts: list[tuple[str, Any]]) -> Self:
         """Draw a stem plot with `Axes.stem`, then restore each part's style."""
         heads = [call for method, call in parts if method == "point"]

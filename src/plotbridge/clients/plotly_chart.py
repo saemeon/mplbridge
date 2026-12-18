@@ -208,6 +208,28 @@ class PlotlyChart(ChartClient):
         self._layout.setdefault("shapes", []).append(shape)
         return shape
 
+    def pie(self, parts: list[tuple[str, Any]]) -> Self:
+        """Add a pie trace over the whole plot area, and hide the axes."""
+        arcs = [call for _, call in parts]
+        first = arcs[0]
+        clockwise = len(arcs) > 1 and abs(arcs[1]["theta2"] - first["theta"]) < 1e-9
+        start = first["theta2"] if clockwise else first["theta"]
+        trace = {
+            "type": "pie",
+            "values": [round((a["theta2"] - a["theta"]) / 360, 9) for a in arcs],
+            "labels": [a["label"] or "" for a in arcs],
+            "marker": {"colors": [_rgba(a["color"], a["alpha"]) for a in arcs]},
+            "hole": round(first.get("inner_radius", 0.0) / first["radius"], 9),
+            "sort": False,
+            "direction": "clockwise" if clockwise else "counterclockwise",
+            "rotation": round((90 - start + 180) % 360 - 180, 9),  # 0 is 12 o'clock
+            "textinfo": "none",
+        }
+        self._traces.append(trace)
+        for axis in ("xaxis", "yaxis"):
+            self._layout.setdefault(axis, {})["visible"] = False
+        return self
+
     def stack(self, parts: list[tuple[str, Any]]) -> Self:
         """Add bars that Plotly stacks (`barmode="relative"`), or stacked areas."""
         methods = {_host(part) for part in parts}

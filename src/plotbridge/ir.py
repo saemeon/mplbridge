@@ -7,6 +7,7 @@ from typing import Any, Literal, Union
 
 __all__ = [
     "VERSION",
+    "Arc",
     "Area",
     "Axis",
     "Bar",
@@ -421,6 +422,52 @@ class Text:
 
 
 @dataclass(frozen=True)
+class Arc:
+    """A slice of a circle or ring, e.g. one wedge of a pie (`Axes.pie`).
+
+    Parameters
+    ----------
+    x, y : float
+        Centre in data units.
+    radius : float
+        Outer radius in data units.
+    theta, theta2 : float
+        Start and end angle in degrees, counter-clockwise from the positive x
+        direction (as matplotlib's `Wedge`); `theta` < `theta2`.
+    inner_radius : float
+        Inner radius in data units; 0 for a full slice, more for a ring.
+    color : str
+        Fill colour as hex, "#rrggbb".
+    alpha : float, optional
+        Opacity of the fill, from 0 to 1. None for opaque.
+    edgecolor : str, optional
+        Edge colour as hex with alpha; None for no edge.
+    linewidth : float
+        Edge width in points.
+    label : str, optional
+        Legend text. None if the slice is not in the legend.
+    zorder : float
+        Drawing order; higher is drawn on top.
+    yaxis : str
+        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    """
+
+    x: float
+    y: float
+    radius: float
+    theta: float
+    theta2: float
+    inner_radius: float = 0.0
+    color: str = "#000000"
+    alpha: float | None = None
+    edgecolor: str | None = None
+    linewidth: float = 1.0
+    label: str | None = None
+    zorder: float = 1.0
+    yaxis: str = "y"
+
+
+@dataclass(frozen=True)
 class Group:
     """Marks that belong together, e.g. a stack of bars.
 
@@ -429,7 +476,8 @@ class Group:
     kind : str
         What the group is: "stack" (bars or areas on each other), "dodge" (bars
         side by side), "with_errors" (a mark and its `ErrorBar`), "stem" (the
-        `Point` heads, a `Rule` per stem, and the base `Rule` if drawn), or a
+        `Point` heads, a `Rule` per stem, and the base `Rule` if drawn), "pie"
+        (`Arc` slices with one centre, in drawing order), or a
         library's own name such as "mylib.waterfall".
     marks : tuple of Mark
         The parts, each a complete mark that a client can draw alone.
@@ -439,7 +487,7 @@ class Group:
     marks: tuple[Mark, ...]
 
 
-Mark = Union[Line, Bar, Area, Point, ErrorBar, Rule, Rect, Text, Group]  # noqa: UP007 - a runtime alias on Python 3.10
+Mark = Union[Line, Bar, Area, Point, ErrorBar, Rule, Rect, Text, Arc, Group]  # noqa: UP007 - a runtime alias on Python 3.10
 
 
 @dataclass(frozen=True)

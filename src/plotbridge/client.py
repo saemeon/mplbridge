@@ -154,6 +154,42 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot show a text")
 
+    def arc(
+        self,
+        x: float,
+        y: float,
+        radius: float,
+        theta: float,
+        theta2: float,
+        **style: Any,
+    ) -> Self:
+        """Add a slice of a circle or ring.
+
+        Parameters
+        ----------
+        x, y : float
+            Centre in data units.
+        radius : float
+            Outer radius in data units.
+        theta, theta2 : float
+            Start and end angle in degrees, counter-clockwise from the positive x
+            direction.
+        **style
+            inner_radius, color, alpha, edgecolor, linewidth, label, zorder, yaxis,
+            as in `ir.Arc`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show an arc")
+
+    def pie(self, parts: list[tuple[str, Any]]) -> Self:
+        """Add a pie: slices with one centre that follow each other.
+
+        Parameters
+        ----------
+        parts : list of (str, dict)
+            ("arc", arguments) per slice, in drawing order.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show a pie as a whole")
+
     def stem(self, parts: list[tuple[str, Any]]) -> Self:
         """Add a stem plot.
 

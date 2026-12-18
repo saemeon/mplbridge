@@ -70,7 +70,7 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
 
 
 #: Groups a target may draw as a whole, and the arguments their parts drop.
-GROUPS = {"stack": ("bottom",), "dodge": (), "with_errors": (), "stem": ()}
+GROUPS = {"stack": ("bottom",), "dodge": (), "with_errors": (), "stem": (), "pie": ()}
 #: Mark class -> target method and the fields passed as positional data.
 CALLS: dict[type, tuple[str, tuple[str, ...]]] = {
     ir.Line: ("line", ("x", "y")),
@@ -81,6 +81,7 @@ CALLS: dict[type, tuple[str, tuple[str, ...]]] = {
     ir.Rule: ("rule", ("x", "x2", "y", "y2")),
     ir.Rect: ("rect", ("x", "x2", "y", "y2")),
     ir.Text: ("text", ("x", "y", "text")),
+    ir.Arc: ("arc", ("x", "y", "radius", "theta", "theta2")),
 }
 
 #: A part of a group call: (method, keyword arguments) for a mark, or (group kind,

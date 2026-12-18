@@ -30,7 +30,8 @@ Each step: reader + plotir node + `MatplotlibTarget` (pixel round trip) + `Plotl
 - [x] annotations: `axhline`/`axvline` (rule), `axhspan`/`axvspan` (rect), `text`, `annotate` arrows
 - [x] twin axes (`y2`), legend order, z-order
 - [x] step lines, stairs, stems (`Group("stem")`)
-- [ ] pie (arc) and heatmap (rect cells with a colour scale)
+- [x] pie (`Arc`, `Group("pie")`)
+- [ ] heatmap (`imshow`, `pcolormesh`) and its colour scale
 - [ ] axis details: scale (log), inverted, number format, tick names on a value axis
 - [ ] period unit kind and the `__crawl__` / `Container` protocol, tested with a small library of its own in the tests; boxes (`Box` mark) come through it, since plain matplotlib keeps no box numbers
 - [ ] shim to the old records and the export tests, in the in-house library (owner)

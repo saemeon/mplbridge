@@ -18,6 +18,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Rule` (`axhline`, `axvline`), `Rect` (`axhspan`, `axvspan`, `Rectangle` patches) and `Text` (`text`, `annotate` with an arrow) marks, with data or axes coordinates; `Target.rule`, `Target.rect`, `Target.text`.
 - Twin axes: `Chart.y2` and a `yaxis` field on every mark; `set_ylim` and `set_ylabel` take `yaxis`. `Chart.legend_order` and `Target.legend(labels)`. Marks are read in drawing order (zorder, then the order they were added).
 - `Line.step` from `step` and `drawstyle`; `stairs` as a step `Line` or `Area`; stems as `Group("stem")` of `Point` heads and `Rule` stems; `Target.stem`.
+- `Arc` mark from `Wedge` patches; slices with one centre become `Group("pie")`; `Target.arc` and `Target.pie`.
 - `MatplotlibTarget` (round trip) and `PlotlyChart` clients (`plotbridge.clients`).
 
 ### Changed

@@ -16,7 +16,7 @@ from matplotlib.colors import to_hex, to_rgba
 from matplotlib.container import BarContainer, ErrorbarContainer, StemContainer
 from matplotlib.figure import Figure as MplFigure
 from matplotlib.markers import MarkerStyle
-from matplotlib.patches import StepPatch
+from matplotlib.patches import StepPatch, Wedge
 
 from plotbridge import ir
 
@@ -152,6 +152,8 @@ def _read_marks(ax: Axes, x: ir.Axis, y: ir.Axis) -> tuple[list[ir.Mark], list[s
             continue
         if isinstance(patch, StepPatch):
             add(patch, _stairs(patch, ax, x))
+        elif isinstance(patch, Wedge):
+            add(patch, _arc(patch, ax))
         else:
             add(patch, _rect(patch, ax, x, y))
     for text in ax.texts:
@@ -389,6 +391,56 @@ def _text(text: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Text | str:
     return mark
 
 
+def _arc(patch: Any, ax: Axes) -> ir.Arc | str:
+    if patch.get_transform() != ax.transData:
+        return f"wedge not in data coordinates ({patch.get_label()})"
+    face, edge = to_rgba(patch.get_facecolor()), to_rgba(patch.get_edgecolor())
+    radius = float(patch.r)
+    arc = ir.Arc(
+        x=float(patch.center[0]),
+        y=float(patch.center[1]),
+        radius=radius,
+        theta=float(patch.theta1),
+        theta2=float(patch.theta2),
+        inner_radius=0.0 if patch.width is None else radius - float(patch.width),
+        color=to_hex(face),
+        alpha=_alpha(face),
+        edgecolor=None if edge[3] == 0 else to_hex(edge, keep_alpha=True),
+        linewidth=float(patch.get_linewidth()),
+        label=_label(patch.get_label()),
+        zorder=float(patch.get_zorder()),
+    )
+    return arc
+
+
+def _pies(marks: list[ir.Mark]) -> list[ir.Mark]:
+    """Wrap slices with the same centre and radii that follow each other in a pie."""
+    related: list[ir.Mark] = []
+    slices: list[ir.Arc] = []
+
+    def close() -> None:
+        if len(slices) > 1:
+            related.append(ir.Group(kind="pie", marks=tuple(slices)))
+        else:
+            related.extend(slices)
+        slices.clear()
+
+    for mark in marks:
+        if isinstance(mark, ir.Arc):
+            if slices and _ring(slices[0]) != _ring(mark):
+                close()
+            slices.append(mark)
+        else:
+            close()
+            related.append(mark)
+    close()
+    return related
+
+
+def _ring(arc: ir.Arc) -> tuple[float, float, float, float]:
+    return arc.x, arc.y, arc.radius, arc.inner_radius
+
+
 def _stairs(patch: Any, ax: Axes, x: ir.Axis) -> ir.Line | ir.Area | str:
     """Return `ax.stairs` as a step line, or as a step area down to the baseline.
 
@@ -552,7 +604,7 @@ def relate(marks: list[ir.Mark]) -> list[ir.Mark]:
     marks : list of Mark
         Marks in drawing order.
     """
-    marks = _stack_areas(_without_area_edges(marks))
+    marks = _pies(_stack_areas(_without_area_edges(marks)))
     hosts = [m for m in marks if _bar_of(m) is not None]
     bars = [b for m in hosts if (b := _bar_of(m)) is not None]
     if len(bars) < 2 or len({b.orient for b in bars}) > 1:
