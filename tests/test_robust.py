@@ -52,7 +52,9 @@ def test_silent_drops_are_reported():
     assert "table" in notes
     assert notes.count("inset or secondary axes") == 2
     assert "Circle" in notes
-    assert figure.unread == ("figure legend (1 labels)",)
+    (legend,) = figure.legends
+    assert [e.label for e in legend.entries] == ["a"]
+    assert figure.unread == ()
 
 
 def test_polar_is_reported():

@@ -55,7 +55,7 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] dodged bars on a date axis (no "dodge" today; their offsets must not vote for the time unit): a dodge keeps the shared positions
 - [x] a stack with one positive and one negative part per position
 - [x] empty artists (legend handles only) are not marks; hidden artists are skipped; blank texts give no unread note
-- [ ] points coloured by value keep their classes and names; a colourbar as their legend
+- [x] points coloured by value keep their classes and names; a colourbar as their legend
 - [x] number formats: "%d" keeps the integer kind (`{x:d}`); `PercentFormatter` with automatic decimals
 - [ ] `PercentFormatter(xmax=1)` without a symbol: a Python format cannot scale by 100 without "%"
 - [x] tick names drop empty labels
@@ -66,9 +66,9 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] one artist that fails must become an `unread` note, not an exception
 - [x] silent drops: `Table`, inset and child axes, secondary axes, figure legends (`Figure.unread`), polar and 3D projections land in `unread`
 - [x] boxplot lines read as `Box`, not as plain lines
-- [ ] legend on the twin axes, figure legends (figure legends are now named in `Figure.unread`)
-- [ ] legend and colour-class nodes: design proposal in `devdocs/design-legends.md`, waits for the owner's review (questions in its section 4)
-- [ ] legend handles without data (zero-size rectangles, empty lines, as seaborn adds) keep their labels and colours as legend entries; today they are left out as empty artists
+- [x] legend on the twin axes, figure legends
+- [x] legend and colour-class nodes (`devdocs/design-legends.md`), chartir 0.3
+- [x] legend handles without data (zero-size rectangles, empty lines, as seaborn adds) keep their labels and colours as legend entries
 
 #### dygraphs as the first user
 done when: a matplotlib time-series figure becomes a dygraphs chart through chartbridge (reader → chartir → a dygraphs client), with tests

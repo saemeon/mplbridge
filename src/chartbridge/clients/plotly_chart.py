@@ -444,17 +444,52 @@ class PlotlyChart(ChartClient):
         self._axis(yaxis).update(tickvals=list(ticks), ticktext=list(labels))
         return self
 
-    def legend(self, labels: Sequence[str] = ()) -> Self:
-        """Show the legend; with labels, only those, ranked in their order."""
+    def legend(self, legend: ir.Legend) -> Self:
+        """Show the legend: its entries ranked in order, in groups; see `Target.legend`.
+
+        An entry no trace carries becomes an empty trace that shows in the legend
+        only. A colour bar is the colour bar of the last trace with a colour scale.
+        """
+        if legend.scale is not None:
+            scaled = [t for t in self._traces if "colorscale" in t]
+            if not scaled:
+                raise Unsupported("PlotlyChart shows a colour bar of a heatmap only")
+            scaled[-1]["colorbar"] = {"title": {"text": legend.title or ""}}
+            return self
         self._layout["showlegend"] = True
-        shown = [t for t in self._traces if "name" in t and t.get("showlegend", True)]
-        if labels and list(labels) != [t["name"] for t in shown]:
-            rank = {name: i for i, name in reversed(list(enumerate(labels, 1)))}
-            for trace in shown:
-                if trace["name"] in rank:
-                    trace["legendrank"] = rank[trace["name"]]
-                else:
-                    trace["showlegend"] = False
+        if legend.title:
+            self._layout["legend"] = {"title": {"text": legend.title}}
+        rank = {e.label: i for i, e in reversed(list(enumerate(legend.entries, 1)))}
+        groups = {e.label: e.group for e in legend.entries}
+        named = {
+            str(label)
+            for trace in self._traces
+            if trace["type"] == "pie"
+            for label in trace["labels"]
+        }
+        for trace in self._traces:
+            if "name" not in trace or not trace.get("showlegend", True):
+                continue
+            if trace["name"] not in rank:
+                trace["showlegend"] = False
+                continue
+            named.add(trace["name"])
+            trace["legendrank"] = rank[trace["name"]]
+            if groups[trace["name"]] is not None:
+                trace["legendgroup"] = groups[trace["name"]]
+        for entry in legend.entries:
+            if entry.label not in named:
+                self._traces.append(_sample(entry, rank[entry.label]))
+        ranked = [t for t in self._traces if "legendrank" in t]
+        if [t["legendrank"] for t in ranked] == list(range(1, len(ranked) + 1)):
+            for trace in ranked:  # in trace order already
+                del trace["legendrank"]
+        titled: set[str] = set()
+        for trace in sorted(self._traces, key=lambda t: t.get("legendrank", 0)):
+            group = trace.get("legendgroup")
+            if group is not None and group not in titled and trace.get("legendrank"):
+                trace["legendgrouptitle"] = {"text": group}
+                titled.add(group)
         return self
 
     def to_figure(self) -> Any:
@@ -537,6 +572,31 @@ def _area_trace(mark: ir.Area, y: list[float]) -> dict[str, Any]:
     }
     if mark.pattern:
         trace["fillpattern"] = _pattern(mark)
+    return trace
+
+
+def _sample(entry: ir.LegendEntry, rank: int) -> dict[str, Any]:
+    """Return an empty trace that shows a legend entry with no mark."""
+    trace: dict[str, Any] = {
+        "type": "scatter",
+        "x": [None],
+        "y": [None],
+        "name": entry.label,
+        "legendrank": rank,
+        "mode": "lines" if entry.symbol in ("line", "rule") else "markers",
+        "hoverinfo": "skip",
+    }
+    if entry.symbol in ("line", "rule"):
+        trace["line"] = {"color": _hex_rgba(entry.color)}
+        if entry.dash is not None:
+            trace["line"]["dash"] = _dash(entry.dash)
+    else:
+        symbol = entry.shape if entry.shape in SYMBOLS else "square"
+        if entry.symbol == "point" and entry.shape is None:
+            symbol = "circle"
+        trace["marker"] = {"color": _hex_rgba(entry.color), "symbol": symbol}
+    if entry.group is not None:
+        trace["legendgroup"] = entry.group
     return trace
 
 

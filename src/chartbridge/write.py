@@ -64,8 +64,8 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
             attempt(f"set_{name}format", axis.format, **which)
         if axis.ticks:
             attempt(f"set_{name}ticks", axis.ticks, axis.tick_labels, **which)
-    if chart.legend:
-        attempt("legend", chart.legend_order)
+    for legend in chart.legends:
+        attempt("legend", legend)
     problems += [f"not read: {what}" for what in chart.unread]
     return problems
 

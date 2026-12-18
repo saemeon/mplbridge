@@ -15,8 +15,11 @@ from chartbridge.read import read_figure
 GOLDEN = Path(__file__).parent / "golden"
 
 
-def line_figure():
-    """The figure of `golden/line-0.2.chartir.json`, which was written by hand."""
+def line_figure(legend=False):
+    """The figure of the golden fixtures; 0.2 was written by hand.
+
+    With `legend`, the figure of 0.3, which adds a legend in the top-left corner.
+    """
     fig = Figure(figsize=(4, 3))
     ax = fig.add_subplot()
     dates = np.array(["2024-01-01", "2024-02-01", "2024-03-01"], dtype="datetime64[D]")
@@ -34,16 +37,40 @@ def line_figure():
     ax.set_ylim(0, 5)
     ax.set_ylabel("index")
     ax.set_title("Prices")
+    if legend:
+        ax.legend(loc="upper left")
     return fig
 
 
 def test_reader_gives_the_golden_fixture():
-    expected = json.loads((GOLDEN / "line-0.2.chartir.json").read_text())
-    assert ir.to_dict(read_figure(line_figure())) == expected
+    expected = json.loads((GOLDEN / "line-0.3.chartir.json").read_text())
+    assert ir.to_dict(read_figure(line_figure(legend=True))) == expected
+
+
+def test_golden_legend():
+    figure = ir.from_json((GOLDEN / "line-0.3.chartir.json").read_text())
+    (legend,) = figure.charts[0].legends
+    assert legend.entries == (
+        ir.LegendEntry("prices", "line", "#ff000080", "dashed", "circle"),
+    )
+    # 4 x 3 inches at 100 dpi, axes box 0.125-0.9 x 0.11-0.88 (310 x 231 px):
+    # the legend stands 0.5 font size (10 pt = 13.9 px) from the top-left corner
+    pad = 0.5 * 10 * 100 / 72
+    assert legend.orient == "top-left"
+    assert legend.x == pytest.approx(pad / 310, abs=1e-6)
+    assert legend.y == pytest.approx(1 - pad / 231, abs=1e-6)
+
+
+def test_version_02_reads_with_its_legend():
+    data = json.loads((GOLDEN / "line-0.2.chartir.json").read_text())
+    assert ir.from_dict(data).charts[0].legends == ()
+    data["charts"][0].update(legend=True, legend_order=["prices"])
+    (legend,) = ir.from_dict(data).charts[0].legends
+    assert legend.entries == (ir.LegendEntry("prices", "line", "#ff000080"),)
 
 
 def test_golden_fixture_reads_back():
-    text = (GOLDEN / "line-0.2.chartir.json").read_text()
+    text = (GOLDEN / "line-0.3.chartir.json").read_text()
     figure = ir.from_json(text)
     (chart,) = figure.charts
     (line,) = chart.marks
@@ -75,7 +102,7 @@ def test_json_keeps_empty_cells_and_groups():
 
 
 def test_other_major_version_is_refused():
-    data = json.loads((GOLDEN / "line-0.2.chartir.json").read_text())
+    data = json.loads((GOLDEN / "line-0.3.chartir.json").read_text())
     data["version"] = "1.0"
     with pytest.raises(ValueError, match="cannot be read"):
         ir.from_dict(data)

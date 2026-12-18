@@ -24,6 +24,8 @@ __all__ = [
     "Group",
     "Heatmap",
     "Interpolate",
+    "Legend",
+    "LegendEntry",
     "Line",
     "Mark",
     "Orient",
@@ -32,6 +34,7 @@ __all__ = [
     "Ref",
     "Rule",
     "Scale",
+    "Symbol",
     "Text",
     "UnitKind",
     "from_dict",
@@ -41,7 +44,7 @@ __all__ = [
 ]
 
 #: Version of the chartir format.
-VERSION = "0.2"
+VERSION = "0.3"
 
 #: Unit kind of an axis: what its values are.
 UnitKind = Literal["number", "date", "category"]
@@ -55,6 +58,8 @@ Dash = Union[  # noqa: UP007 - a runtime alias on Python 3.10
 Interpolate = Literal["linear", "step-before", "step", "step-after"]
 #: Direction of bars and boxes.
 Direction = Literal["vertical", "horizontal"]
+#: What a legend entry draws as its sample.
+Symbol = Literal["line", "bar", "area", "point", "rule", "rect"]
 
 
 @dataclass(frozen=True)
@@ -311,6 +316,15 @@ class Point:
         Edge colour as hex with alpha; "face" for the fill colour; None for none.
     linewidth : float
         Edge width in points.
+    classes : tuple of str
+        Per point, the name of its class, from the legend entry of its colour
+        (seaborn's `hue`); empty if the points have no classes.
+    values : tuple of float
+        Per point, the value its colour shows (`scatter(c=values)`); empty if
+        the colours are not mapped from values.
+    scale : Scale, optional
+        How `values` map to colours. `colors` holds the result, for clients
+        without colour scales.
     label : str, optional
         Legend text. None if the points are not in the legend.
     zorder : float
@@ -331,6 +345,9 @@ class Point:
     shape: str = "circle"
     edgecolor: str | None = "face"
     linewidth: float = 1.0
+    classes: tuple[str, ...] = ()
+    values: tuple[float, ...] = ()
+    scale: Scale | None = None
     label: str | None = None
     zorder: float = 1.0
     key: str | None = None
@@ -752,6 +769,73 @@ class Group:
     marks: tuple[Mark, ...]
 
 
+@dataclass(frozen=True)
+class LegendEntry:
+    """One item of a legend: a sample symbol and its text.
+
+    An entry names the marks with the same `label`, as a Plotly trace's `name`
+    does; an entry no mark carries is shown in the legend only.
+
+    Parameters
+    ----------
+    label : str
+        Text of the entry.
+    symbol : {"line", "bar", "area", "point", "rule", "rect"}
+        What the sample draws.
+    color : str
+        Colour of the sample as hex with alpha, "#rrggbbaa".
+    dash : str or tuple of float, optional
+        As in `Line`, for a line sample; None for no line.
+    shape : str, optional
+        Marker shape as in `Point`, for a point sample or a line with markers.
+    group : str, optional
+        Title of the group the entry belongs to, as Plotly's `legendgrouptitle`;
+        None if the legend has no groups.
+    """
+
+    label: str
+    symbol: Symbol = "line"
+    color: str = "#000000ff"
+    dash: Dash | None = None
+    shape: str | None = None
+    group: str | None = None
+
+
+@dataclass(frozen=True)
+class Legend:
+    """A legend: entries, or a colour bar.
+
+    Parameters
+    ----------
+    entries : tuple of LegendEntry
+        The entries in the legend's order; empty for a colour bar.
+    title : str, optional
+        Legend title. None if it has none.
+    orient : str
+        Where the legend stands, as Vega-Lite's legend `orient`: "top-left",
+        "top-right", "bottom-left", "bottom-right" inside the plot; "left",
+        "right", "top", "bottom" outside it; "none" anywhere else, at `x`, `y`.
+    x, y : float, optional
+        Top-left corner of the legend box at the last draw, in axes fractions
+        (figure fractions for a figure legend). None if not drawn.
+    columns : int
+        Number of columns of entries.
+    frame : bool
+        If True, the legend has a frame.
+    scale : Scale, optional
+        A colour bar: how values map to colours. None for a legend of entries.
+    """
+
+    entries: tuple[LegendEntry, ...] = ()
+    title: str | None = None
+    orient: str = "top-right"
+    x: float | None = None
+    y: float | None = None
+    columns: int = 1
+    frame: bool = True
+    scale: Scale | None = None
+
+
 Mark = Union[  # noqa: UP007 - a runtime alias on Python 3.10
     Line, Bar, Area, Point, ErrorBar, Box, Rule, Rect, Text, Arc, Heatmap, Group
 ]
@@ -770,10 +854,9 @@ class Chart:
         twin axes.
     title : str
         Text of the axes title.
-    legend : bool
-        If True, the chart shows a legend.
-    legend_order : tuple of str
-        The labels in the legend, in its order.
+    legends : tuple of Legend
+        The legends of the Axes and of its twins, in drawing order, and its
+        colour bars.
     unread : tuple of str
         Artists the reader could not read, one description each.
     """
@@ -781,8 +864,7 @@ class Chart:
     axes: tuple[Axis, ...]
     marks: tuple[Mark, ...] = ()
     title: str = ""
-    legend: bool = False
-    legend_order: tuple[str, ...] = ()
+    legends: tuple[Legend, ...] = ()
     unread: tuple[str, ...] = ()
 
     def axis(self, id: str) -> Axis | None:
@@ -837,8 +919,11 @@ class Figure:
         Width and height in inches.
     meta : dict
         Free metadata; libraries put their own entries here.
+    legends : tuple of Legend
+        Legends of the whole figure (`Figure.legend`); their `x` and `y` are
+        figure fractions.
     unread : tuple of str
-        What the reader could not read outside the charts, e.g. a figure legend.
+        What the reader could not read outside the charts.
     version : str
         Version of chartir.
     """
@@ -846,6 +931,7 @@ class Figure:
     charts: tuple[Chart, ...]
     size: tuple[float, float] = (6.4, 4.8)
     meta: dict[str, Any] = field(default_factory=dict, hash=False)
+    legends: tuple[Legend, ...] = ()
     unread: tuple[str, ...] = ()
     version: str = VERSION
 
@@ -870,6 +956,8 @@ CLASSES: dict[str, Any] = {
         Scale,
         Heatmap,
         Group,
+        LegendEntry,
+        Legend,
         Chart,
         Figure,
     )
@@ -920,6 +1008,8 @@ def from_dict(data: Any) -> Any:
         if version.split(".")[0] != VERSION.split(".")[0] or not version:
             msg = f"chartir {version!r} cannot be read by chartir {VERSION}"
             raise ValueError(msg)
+        if version == "0.2":
+            data = {**data, "charts": [_chart_02(c) for c in data.get("charts", [])]}
     node = _decode(data, "Any")
     return node
 
@@ -973,6 +1063,41 @@ def _decode(data: Any, annotation: str) -> Any:
     if data is None and annotation in ("float", "Any_number"):
         return math.nan
     return data
+
+
+def _chart_02(chart: dict[str, Any]) -> dict[str, Any]:
+    """Return a chart of chartir 0.2 with its `legend` and `legend_order` as legends.
+
+    An entry takes its colour and symbol from the first mark with its label.
+    """
+    chart = dict(chart)
+    shown, order = chart.pop("legend", False), chart.pop("legend_order", [])
+    if not shown:
+        return chart
+    marks: list[dict[str, Any]] = []
+
+    def leaves(items: list[Any]) -> None:
+        for mark in items:
+            if mark.get("node") == "Group":
+                leaves(mark.get("marks", []))
+            else:
+                marks.append(mark)
+
+    leaves(chart.get("marks", []))
+    symbols = {"Line": "line", "Bar": "bar", "Area": "area", "Point": "point"}
+    labels = order or [m["label"] for m in marks if m.get("label")]
+    entries = []
+    for label in labels:
+        mark = next((m for m in marks if m.get("label") == label), {})
+        entry = {
+            "node": "LegendEntry",
+            "label": label,
+            "symbol": symbols.get(mark.get("node", ""), "rect"),
+            "color": mark.get("color") or "#000000ff",
+        }
+        entries.append(entry)
+    chart["legends"] = [{"node": "Legend", "entries": entries}]
+    return chart
 
 
 def _element(annotation: str) -> str:

@@ -7,6 +7,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Changed
+- chartir 0.3: legends as nodes (owner's approval, 2026-12-18). `Chart.legends` and `Figure.legends` hold `Legend` nodes (entries, title, Vega-Lite `orient`, top-left corner, columns, frame, or a colour bar's `Scale`); `LegendEntry` has label, symbol, colour, dash, shape and group. They replace `Chart.legend` and `Chart.legend_order`; a 0.2 file still reads. `Target.legend(legend)` is called once per legend.
 - A "dodge" group keeps the shared positions as `x` in every part; the client sets the parts apart, as Vega-Lite's `xOffset`. The reader finds the dodge on the drawn numbers, so bars side by side on names and on dates are read. `MatplotlibTarget` gets a `dodge` method.
 - chartir 0.2, a hard cut of the alpha API (owner's decision, 2026-12-18):
   - every colour is "#rrggbbaa", rounded half up as Agg draws; the `alpha` fields are gone; `Box.color` is the fill and `Box.edgecolor` the outline;
@@ -16,6 +17,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - `write` returns the problems and no longer adds them to `target.problems`; `ChartClient.from_chart(chart)` keeps them.
 
 ### Added
+- The reader names unlabelled series after the legend entry of their colour, when the entry's symbol fits the mark (seaborn labels only its handles), with a note when one entry names several marks. A scatter with one colour per class gets `Point.classes`. Seaborn's subtitles become entry groups. Figure legends, legends added with `add_artist` and colour bars are read.
+- `Point.values` and `Point.scale` keep the values of `scatter(c=values)` and their colour scale.
+- `MatplotlibTarget` and `PlotlyChart` draw legends with groups, places and entries without marks; `MatplotlibTarget` draws colour bars, `PlotlyChart` those of heatmaps.
 - JSON form of chartir: `ir.to_dict`, `ir.from_dict`, `ir.to_json`, `ir.from_json`, with a version check and golden fixtures.
 - `Target.group` for a library's own group kinds.
 - `twiny` is read as the axis "x2".

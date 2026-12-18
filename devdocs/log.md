@@ -73,3 +73,7 @@ Owner's choice ("keep chartbridge"), asked in a side chat once tables came into 
 
 ## [2026-12-18] finding | Legends and colour classes: design proposal
 `devdocs/design-legends.md`: a `Legend` node (entries with symbol, colour, dash, shape; title, orient, columns, an optional colour scale for colourbars), `Chart.legends` and `Figure.legends` in place of `legend` and `legend_order`, names and classes matched from legend entries by label and then by colour (`Point.classes`), and `Point.values` with a `Scale`. Would be chartir 0.3. Waits for the owner's review.
+
+## [2026-12-18] done | Legends as nodes, chartir 0.3
+The owner approved `devdocs/design-legends.md` with the four recommended answers: Vega-Lite `orient` names; an unlabelled series is named by colour, with a note when one entry names several marks; colour bars now; one 0.3 for legends and tables. Built: `Legend`, `LegendEntry`, `Point.classes`, `Point.values`, `Point.scale`; `Chart.legends`, `Figure.legends`; the 0.2 reader maps `legend` and `legend_order` to one `Legend`. Tests: `test_legends.py`, `test_seaborn.py` (seaborn is now a dev dependency), golden `line-0.3.chartir.json`. Every naming rule and client branch was seen failing under mutation.
+The owner also decided: the selection engine for tables is not built now but kept in mind (the tables design lists what the node must keep); opacity rounding to 2 decimals in the in-house export is accepted, though it merges 3 pairs of heatmap bands.

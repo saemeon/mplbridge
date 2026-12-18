@@ -42,7 +42,7 @@ def test_read_twin():
     assert isinstance(bar, ir.Bar)
     assert bar.yaxis == "y"
     assert (line.yaxis, rule.yaxis) == ("y2", "y2")
-    assert chart.legend_order == ("rate", "volume")
+    assert [e.label for e in chart.legends[0].entries] == ["rate", "volume"]
 
 
 def test_twin_round_trip(round_trip):
@@ -64,7 +64,11 @@ def test_read_drawing_order():
     chart = read_axes(drawn_out_of_order().axes[0])
     kinds = [type(m).__name__ for m in chart.marks]
     assert kinds == ["Line", "Bar", "Area"]  # zorder 0.5, 1, 3
-    assert chart.legend_order == ("line", "area", "bars")  # containers come last
+    assert [e.label for e in chart.legends[0].entries] == [
+        "line",
+        "area",
+        "bars",
+    ]  # containers come last
 
 
 def test_drawing_order_round_trip(round_trip):

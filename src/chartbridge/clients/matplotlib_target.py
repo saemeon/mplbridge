@@ -172,6 +172,9 @@ class MatplotlibTarget(Target):
                 "zorder": mark.zorder,
             }
         )
+        if mark.values and mark.scale is not None:  # the same colours, as a mapping
+            kwargs["c"] = list(mark.values)
+            kwargs.update(_colormap(mark.scale))
         ax.scatter(list(mark.x), list(mark.y), **kwargs)
         return self
 
@@ -390,7 +393,7 @@ class MatplotlibTarget(Target):
     def heatmap(self, mark: ir.Heatmap) -> Self:
         """Draw cells with `Axes.pcolormesh`, with the colour scale if there is one."""
         import numpy as np
-        from matplotlib.colors import BoundaryNorm, ListedColormap, Normalize, to_rgba
+        from matplotlib.colors import to_rgba
 
         ax = self._of(mark)
         grid = np.ma.masked_invalid(
@@ -412,13 +415,7 @@ class MatplotlibTarget(Target):
             rgba = [[to_rgba(c or "#00000000") for c in row] for row in mark.colors]
             ax.pcolormesh(*edges, np.array(rgba), **kwargs)
             return self
-        cmap = ListedColormap(list(scale.range))
-        if scale.type == "threshold":
-            norm = BoundaryNorm(list(scale.domain), cmap.N)
-        else:
-            low, high = scale.domain
-            norm = Normalize(low, high)
-        ax.pcolormesh(*edges, grid, cmap=cmap, norm=norm, **kwargs)
+        ax.pcolormesh(*edges, grid, **_colormap(scale), **kwargs)
         return self
 
     def pie(self, group: ir.Group) -> Self:
@@ -564,15 +561,103 @@ class MatplotlibTarget(Target):
         self._on(yaxis=yaxis).set_yticks(list(ticks), list(labels))
         return self
 
-    def legend(self, labels: Sequence[str] = ()) -> Self:
-        """Show a legend on the main Axes, with the marks of the twins too."""
-        handles: dict[str, Any] = {}
+    def legend(self, legend: ir.Legend) -> Self:
+        """Show a legend or a colour bar; see `Target.legend`.
+
+        An entry uses the drawn artist with its label, else a sample drawn from
+        the entry. A legend with `x` and `y` stands with its top-left corner
+        there; a second legend keeps the first.
+        """
+        from matplotlib.lines import Line2D
+
+        if legend.scale is not None:
+            return self._colorbar(legend)
+        drawn: dict[str, Any] = {}
         for ax in (self.ax, *self.twins.values()):
             for handle, label in zip(*ax.get_legend_handles_labels(), strict=True):
-                handles.setdefault(label, handle)
-        names = [name for name in labels if name in handles] or list(handles)
-        self.ax.legend([handles[name] for name in names], names)
+                drawn.setdefault(label, handle)
+        handles, labels, group = [], [], None
+        for entry in legend.entries:
+            if entry.group != group and entry.group is not None:
+                handles.append(Line2D([], [], linestyle="", marker=""))  # a subtitle
+                labels.append(entry.group)
+            group = entry.group
+            handles.append(drawn.get(entry.label) or _sample(entry))
+            labels.append(entry.label)
+        kwargs: dict[str, Any] = {
+            "title": legend.title,
+            "ncols": legend.columns,
+            "frameon": legend.frame,
+        }
+        corner = legend.orient.count("-") == 1
+        if not corner and legend.x is not None and legend.y is not None:
+            kwargs.update(loc="upper left", bbox_to_anchor=(legend.x, legend.y))
+            kwargs["borderaxespad"] = 0
+        else:
+            kwargs["loc"] = LOCS.get(legend.orient, "best")
+        first = self.ax.get_legend()
+        if first is not None:
+            self.ax.add_artist(first)  # ax.legend replaces it
+        self.ax.legend(handles, labels, **kwargs)
         return self
+
+    def _colorbar(self, legend: ir.Legend) -> Self:
+        """Draw a colour bar of the last mapped artist, or of the scale alone."""
+        from matplotlib.cm import ScalarMappable
+
+        assert legend.scale is not None
+        mapped = [
+            a
+            for ax in (self.ax, *self.twins.values())
+            for a in (*ax.collections, *ax.images)
+            if a.get_array() is not None and getattr(a, "colorbar", None) is None
+        ]
+        mappable = mapped[-1] if mapped else ScalarMappable(**_colormap(legend.scale))
+        self.ax.figure.colorbar(mappable, ax=self.ax, label=legend.title or "")
+        return self
+
+
+#: `ir.Legend.orient` -> matplotlib legend `loc`, when the legend has no corner.
+LOCS = {
+    "top-right": "upper right",
+    "top-left": "upper left",
+    "bottom-right": "lower right",
+    "bottom-left": "lower left",
+    "right": "center right",
+    "left": "center left",
+    "top": "upper center",
+    "bottom": "lower center",
+}
+
+
+def _sample(entry: ir.LegendEntry) -> Any:
+    """Return an artist that draws a legend entry's sample."""
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+
+    if entry.symbol in ("line", "rule"):
+        return Line2D(
+            [],
+            [],
+            color=entry.color,
+            linestyle=_linestyle(entry.dash, 1.5),
+            marker=MARKERS.get(entry.shape or "", ""),
+        )
+    if entry.symbol == "point":
+        marker = MARKERS.get(entry.shape or "circle", "o")
+        return Line2D([], [], color=entry.color, linestyle="", marker=marker)
+    return Patch(facecolor=entry.color)
+
+
+def _colormap(scale: ir.Scale) -> dict[str, Any]:
+    """Return the `cmap` and `norm` that map values to a scale's colours."""
+    from matplotlib.colors import BoundaryNorm, ListedColormap, Normalize
+
+    cmap = ListedColormap(list(scale.range))
+    if scale.type == "threshold":
+        return {"cmap": cmap, "norm": BoundaryNorm(list(scale.domain), cmap.N)}
+    low, high = scale.domain
+    return {"cmap": cmap, "norm": Normalize(low, high)}
 
 
 def _formatter(template: str) -> Any:

@@ -26,6 +26,7 @@ from matplotlib.colors import to_rgba
 from matplotlib.container import BarContainer, ErrorbarContainer, StemContainer
 from matplotlib.dates import DateConverter
 from matplotlib.figure import Figure as MplFigure
+from matplotlib.legend import Legend as MplLegend
 from matplotlib.lines import AxLine
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import StepPatch, Wedge
@@ -61,10 +62,12 @@ def read_figure(fig: MplFigure, filters: Sequence[Filter] = ()) -> ir.Figure:
         if id(ax) not in twins and ax.get_label() != "<colorbar>"
     )
     width, height = fig.get_size_inches()
-    unread = tuple(
-        f"figure legend ({len(lg.get_texts())} labels)" for lg in fig.legends
+    if fig.legends:
+        _drawn(fig)
+    legends = tuple(_legend(lg, fig.bbox) for lg in fig.legends if lg.get_visible())
+    figure = ir.Figure(
+        charts=charts, size=(float(width), float(height)), legends=legends
     )
-    figure = ir.Figure(charts=charts, size=(float(width), float(height)), unread=unread)
     return figure
 
 
@@ -115,19 +118,285 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
             readings.append(x2)
         unread += twin_unread
     axes = tuple(reading.finish(unread) for reading in readings)
-    legends = [a.get_legend() for a in (ax, *(t for t, _ in twins))]
-    legends = [legend for legend in legends if legend is not None]
+    every = (ax, *(t for t, _ in twins))
+    legends = _legends(every, ax.get_window_extent)
+    marks, legends = _named(marks, legends, unread)
     chart = ir.Chart(
         axes=axes,
         marks=tuple(marks),
         title=ax.get_title(),
-        legend=bool(legends),
-        legend_order=tuple(t.get_text() for lg in legends for t in lg.get_texts()),
+        legends=tuple(legends),
         unread=tuple(unread),
     )
     for keep in filters:
         chart = keep(ax, chart)
     return chart
+
+
+def _drawn(fig: Any) -> None:
+    """Lay the figure out as a draw does, so legends know where they stand."""
+    root = fig
+    while getattr(root, "_parent", None) is not None:  # a SubFigure
+        root = root._parent
+    root.draw_without_rendering()
+
+
+def _legends(axes: Sequence[Axes], box: Callable[[], Any]) -> list[ir.Legend]:
+    """Return the legends and colour bars of an Axes and its twins.
+
+    `box` gives the Axes's box on the canvas, which legend places refer to.
+    """
+    legends = [
+        lg
+        for a in axes
+        for lg in (*(b for b in a.artists if isinstance(b, MplLegend)), a.get_legend())
+        if lg is not None and lg.get_visible()
+    ]
+    bars: list[tuple[Any, Any]] = [
+        (artist, colorbar)
+        for a in axes
+        for artist in (*a.collections, *a.images)
+        if (colorbar := getattr(artist, "colorbar", None)) is not None
+        and colorbar.ax.get_visible()
+    ]
+    if not legends and not bars:
+        return []
+    _drawn(axes[0].figure)
+    found = [_legend(lg, box()) for lg in legends]
+    for mappable, colorbar in bars:
+        vertical = colorbar.orientation == "vertical"
+        title = colorbar.ax.get_ylabel() if vertical else colorbar.ax.get_xlabel()
+        orient, x, y = _place(colorbar.ax.get_window_extent(), box(), 0.0)
+        legend = ir.Legend(
+            title=title or None,
+            orient=orient,
+            x=x,
+            y=y,
+            frame=False,
+            scale=_scale(mappable),
+        )
+        found.append(legend)
+    return found
+
+
+def _legend(legend: Any, box: Any) -> ir.Legend:
+    """Return a matplotlib legend: its entries, title and place.
+
+    A handle that draws nothing (seaborn's subtitles) starts a group: its text
+    is the group title of the entries below it.
+    """
+    handles = getattr(legend, "legend_handles", None)  # matplotlib >= 3.7
+    if handles is None:
+        handles = legend.legendHandles
+    entries = []
+    group = None
+    for text, handle in zip(legend.get_texts(), handles, strict=False):
+        entry = _entry(text.get_text(), handle)
+        if entry is None:
+            group = text.get_text()
+        else:
+            entries.append(dataclasses.replace(entry, group=group))
+    size = legend.prop.get_size_in_points() * legend.figure.dpi / 72
+    orient, x, y = _place(legend.get_window_extent(), box, legend.borderaxespad * size)
+    found = ir.Legend(
+        entries=tuple(entries),
+        title=legend.get_title().get_text() or None,
+        orient=orient,
+        x=x,
+        y=y,
+        columns=int(legend._ncols),  # private API: matplotlib keeps it only here
+        frame=bool(legend.get_frame_on()),
+    )
+    return found
+
+
+def _entry(label: str, handle: Any) -> ir.LegendEntry | None:
+    """Return the legend entry a handle draws, or None if it draws nothing."""
+    from matplotlib.collections import Collection
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+
+    if isinstance(handle, Line2D):
+        dash = _dash(handle.get_linestyle())
+        shape = _shape(handle.get_marker(), 1.0)
+        if dash is None and shape is None:
+            return None
+        face = handle.get_markerfacecolor()
+        if dash is None and str(face).lower() != "none":
+            color = _hex(face, handle.get_alpha())
+        else:
+            color = _hex(handle.get_color(), handle.get_alpha())
+        return ir.LegendEntry(
+            label=label,
+            symbol="line" if dash is not None else "point",
+            color=color,
+            dash=dash,
+            shape=None if shape is None else shape[0],
+        )
+    if isinstance(handle, Patch):
+        face = to_rgba(handle.get_facecolor())
+        color = _hex(face) if face[3] > 0 else _hex(handle.get_edgecolor())
+        return ir.LegendEntry(label=label, symbol="rect", color=color)
+    if isinstance(handle, Collection):
+        faces = np.asarray(handle.get_facecolors(), float)
+        paths = handle.get_paths()
+        marker = _marker_of(paths[0]) if paths else "o"
+        return ir.LegendEntry(
+            label=label,
+            symbol="point",
+            color=_hex(faces[0]) if len(faces) else "#000000ff",
+            shape=(_shape(marker, 1.0) or ("custom",))[0],
+        )
+    return ir.LegendEntry(label=label, symbol="rect")
+
+
+def _place(extent: Any, box: Any, pad: float) -> tuple[str, float, float]:
+    """Return where a legend box stands in `box`: a Vega-Lite orient and its corner.
+
+    Inside, a legend `pad` pixels from two sides is in that corner. Wholly on one
+    side of the box, it is "left", "right", "top" or "bottom". Elsewhere it is
+    "none". The corner is the box's top left, in fractions of `box`.
+    """
+    x = round(float((extent.x0 - box.x0) / box.width), 9)
+    y = round(float((extent.y1 - box.y0) / box.height), 9)
+    if extent.x0 >= box.x1:
+        return "right", x, y
+    if extent.x1 <= box.x0:
+        return "left", x, y
+    if extent.y0 >= box.y1:
+        return "top", x, y
+    if extent.y1 <= box.y0:
+        return "bottom", x, y
+    left = abs(extent.x0 - box.x0 - pad) < 1
+    right = abs(box.x1 - extent.x1 - pad) < 1
+    top = abs(box.y1 - extent.y1 - pad) < 1
+    bottom = abs(extent.y0 - box.y0 - pad) < 1
+    if (left or right) and (top or bottom):
+        return f"{'top' if top else 'bottom'}-{'left' if left else 'right'}", x, y
+    return "none", x, y
+
+
+#: Mark kinds a legend symbol can name: a "line" sample names lines, not bands.
+NAMES: dict[str, tuple[type, ...]] = {
+    "line": (ir.Line,),
+    "point": (ir.Point, ir.Line),
+    "bar": (ir.Bar, ir.Area, ir.Box),
+    "rect": (ir.Bar, ir.Area, ir.Box),
+    "area": (ir.Area,),
+    "rule": (ir.Rule,),
+}
+#: Legend symbol of a mark kind, for an entry a labelled mark carries.
+SYMBOLS: dict[type, ir.Symbol] = {
+    ir.Line: "line",
+    ir.Bar: "bar",
+    ir.Area: "area",
+    ir.Point: "point",
+    ir.Rule: "rule",
+    ir.Rect: "rect",
+    ir.Box: "bar",
+}
+
+
+def _leaves(marks: Sequence[ir.Mark]) -> list[Any]:
+    found: list[Any] = []
+    for mark in marks:
+        if isinstance(mark, ir.Group):
+            found += _leaves(mark.marks)
+        else:
+            found.append(mark)
+    return found
+
+
+def _colour(mark: Any) -> str | None:
+    """Return the one colour of a mark, as "#rrggbb", or None if it has several."""
+    if getattr(mark, "colors", ()):
+        return None
+    if isinstance(mark, ir.Box):
+        return (mark.color or mark.edgecolor)[:7]
+    if isinstance(mark, ir.Line) and mark.dash is None and mark.markerfill:
+        return mark.markerfill[:7]
+    color = getattr(mark, "color", None)
+    return color[:7] if isinstance(color, str) else None
+
+
+def _fits(mark: Any, symbol: str) -> bool:
+    """Return whether a legend symbol can name the mark."""
+    if not isinstance(mark, NAMES.get(symbol, ())):
+        return False
+    if isinstance(mark, ir.Line):  # a line names lines; a point, markers only
+        return (mark.dash is not None) == (symbol == "line")
+    return True
+
+
+def _named(
+    marks: list[ir.Mark], legends: list[ir.Legend], unread: list[str]
+) -> tuple[list[ir.Mark], list[ir.Legend]]:
+    """Return the marks named after legend entries, and the legends.
+
+    An entry with the label of a mark takes the mark's symbol. Else unlabelled
+    series marks of its colour, of a kind its symbol can name, take its label
+    (seaborn labels only its legend handles). Else an unlabelled `Point` whose
+    point colours are all entry colours gets `classes`.
+    """
+    leaves = _leaves(marks)
+    labelled = {m.label: m for m in reversed(leaves) if getattr(m, "label", None)}
+    names: dict[int, str] = {}
+    classes: dict[int, tuple[str, ...]] = {}
+    left: list[ir.LegendEntry] = []
+    for legend in legends:
+        for entry in legend.entries:
+            if entry.label in labelled:
+                continue
+            hits = [
+                m
+                for m in leaves
+                if getattr(m, "label", "") is None
+                and id(m) not in names
+                and _fits(m, entry.symbol)
+                and _colour(m) == entry.color[:7]
+            ]
+            for mark in hits:
+                names[id(mark)] = entry.label
+            if len(hits) > 1:
+                unread.append(
+                    f"legend entry {entry.label!r} names {len(hits)} marks by colour"
+                )
+            if not hits:
+                left.append(entry)
+    by_colour: dict[str, str] = {}
+    for entry in left:
+        by_colour.setdefault(entry.color[:7], entry.label)
+    for mark in leaves:
+        if isinstance(mark, ir.Point) and mark.label is None and mark.colors:
+            found = [by_colour.get(c[:7]) for c in mark.colors]
+            if all(found):
+                classes[id(mark)] = tuple(str(f) for f in found)
+
+    def relabel(mark: Any) -> Any:
+        if isinstance(mark, ir.Group):
+            return dataclasses.replace(
+                mark, marks=tuple(relabel(m) for m in mark.marks)
+            )
+        if id(mark) in names:
+            return dataclasses.replace(mark, label=names[id(mark)])
+        if id(mark) in classes:
+            return dataclasses.replace(mark, classes=classes[id(mark)])
+        return mark
+
+    labelled.update({names[id(m)]: m for m in reversed(leaves) if id(m) in names})
+
+    def symbol(entry: ir.LegendEntry) -> ir.LegendEntry:
+        mark = labelled.get(entry.label)
+        kind = SYMBOLS.get(type(mark)) if mark is not None else None
+        if kind is None or entry.symbol in ("line", "point"):
+            return entry
+        return dataclasses.replace(entry, symbol=kind)
+
+    legends = [
+        dataclasses.replace(lg, entries=tuple(symbol(e) for e in lg.entries))
+        for lg in legends
+    ]
+    return [relabel(m) for m in marks], legends
 
 
 def _autoscale(axis: _AxisReading, on: bool) -> None:
@@ -281,7 +550,11 @@ def _read_marks(
     for image in ax.images:
         if id(image) not in done:
             add(image, _image, image, ax, x, y)
-    unread += [_name(a) for a in ax.artists if id(a) not in done]
+    unread += [
+        _name(a)
+        for a in ax.artists
+        if id(a) not in done and not isinstance(a, MplLegend)  # read as legends
+    ]
     unread += [f"table ({_name(table)})" for table in ax.tables]
     unread += [f"inset or secondary axes ({_name(child)})" for child in ax.child_axes]
     found.sort(key=lambda pair: (_zorder(pair[1]), position.get(id(pair[0]), 0)))
@@ -1957,8 +2230,12 @@ def _point(collection: Any, x: _AxisReading, y: _AxisReading) -> ir.Point | str 
     xy = np.asarray(collection.get_offsets(), dtype=float)
     if not len(xy):
         return None
+    values: tuple[float, ...] = ()
     if collection.get_array() is not None:
         collection.update_scalarmappable()  # maps values to colours, as drawing does
+        array = np.ma.filled(np.ma.asarray(collection.get_array(), float), np.nan)
+        if array.size == len(xy):
+            values = tuple(float(v) for v in array.ravel())
     faces = np.broadcast_to(
         np.asarray(collection.get_facecolors(), float), (len(xy), 4)
     )
@@ -1986,6 +2263,8 @@ def _point(collection: Any, x: _AxisReading, y: _AxisReading) -> ir.Point | str 
         else tuple(float(s) / shrink for s in sizes),
         color=_hex(faces[0]),
         colors=() if same_color else tuple(_hex(f) for f in faces),
+        values=values,
+        scale=None if not values else _scale(collection),
         shape="custom" if marker == "custom" else (_shape(marker, 1.0) or ("",))[0],
         edgecolor=edgecolor,
         linewidth=float(np.asarray(collection.get_linewidths(), float)[0]),

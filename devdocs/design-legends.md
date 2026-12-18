@@ -1,6 +1,6 @@
 # Design: legends and colour classes in chartir
 
-Status: proposal, 2026-12-18, for the owner's review. Nothing is built yet.
+Status: built in chartir 0.3, 2026-12-18. The owner approved it with the recommended answers to section 4. Departures from the proposal: `Legend` has `x`, `y` (top-left corner at the last draw) and `frame`; a corner `orient` is kept only when the legend stands at the default pad from two sides.
 
 ## 1. Problem
 
