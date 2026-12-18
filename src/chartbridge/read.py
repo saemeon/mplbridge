@@ -2231,12 +2231,23 @@ def _axis(
     unread: list[str],
 ) -> _AxisReading:
     converter = _converter(axis)
+    grid, labels = _grid_and_labels(axis)
     if isinstance(converter, StrCategoryConverter):
         # private API: UnitData keeps the names by position only in `_mapping`
         mapping = axis.get_units()._mapping
         categories = tuple(sorted(mapping, key=mapping.__getitem__))
         return _AxisReading(
-            ir.Axis(name, orient, "category", _floats(limits), categories, label), axis
+            ir.Axis(
+                name,
+                orient,
+                "category",
+                _floats(limits),
+                categories,
+                label,
+                grid=grid,
+                labels=labels,
+            ),
+            axis,
         )
     inverse = _inverse(axis)
     date_numbers = converter is not None and (
@@ -2244,24 +2255,29 @@ def _axis(
         or isinstance(converter, DateConverter)  # also pandas' DatetimeConverter
     )
     pandas_periods = _pandas_inverse(axis.get_major_formatter()) is not None
-    if inverse is not None:
+    if inverse is not None or date_numbers:
         # a limit is an end of the plot, not a value: date numbers convert
         # directly, as an inverse may snap a value to the start of its period
-        if date_numbers and not pandas_periods:
+        if inverse is None or (date_numbers and not pandas_periods):
             low, high = _dates(list(limits))
         else:
             low, high = (_datetime(d) for d in inverse([float(n) for n in limits])[0])
-        return _AxisReading(
-            ir.Axis(name, orient, "date", (low, high), label=label), axis, inverse
+        result = ir.Axis(
+            name,
+            orient,
+            "date",
+            (low, high),
+            label=label,
+            format=_date_format(axis),
+            grid=grid,
+            labels=labels,
         )
-    if date_numbers:
-        low, high = _dates(list(limits))
-        return _AxisReading(
-            ir.Axis(name, orient, "date", (low, high), label=label), axis
-        )
+        return _AxisReading(result, axis, inverse)
     ticks, names = _tick_names(axis)
     template, factor, auto = (
-        (None, 1.0, False) if names else _number_format(axis, unread)
+        (None, 1.0, False)
+        if names or _hides_labels(axis)
+        else _number_format(axis, unread)
     )
     result = ir.Axis(
         name,
@@ -2275,8 +2291,65 @@ def _axis(
         format_auto=auto,
         ticks=ticks,
         tick_labels=names,
+        tick_step=_tick_step(axis, name, unread),
+        grid=grid,
+        labels=labels,
     )
     return _AxisReading(result, axis)
+
+
+def _grid_and_labels(axis: MplAxis) -> tuple[bool, bool]:
+    """Return whether an axis draws grid lines and tick labels.
+
+    Read on the first major tick, which matplotlib makes from the axis's tick
+    settings (`grid`, `tick_params`). A hidden axis or Axes draws neither; a
+    `NullFormatter` or empty fixed labels (`set_ticklabels([])`) draw no labels.
+    """
+    if not (axis.get_visible() and axis.axes.axison):
+        return False, False
+    (tick,) = axis.get_major_ticks(1)
+    grid = bool(tick.gridline.get_visible())
+    labels = bool(tick.label1.get_visible() or tick.label2.get_visible())
+    return grid, labels and not _hides_labels(axis)
+
+
+def _hides_labels(axis: MplAxis) -> bool:
+    """Return True if the formatter writes no tick labels: none, or all empty."""
+    from matplotlib.ticker import FixedFormatter, NullFormatter
+
+    formatter = axis.get_major_formatter()
+    hides = isinstance(formatter, NullFormatter) or (
+        isinstance(formatter, FixedFormatter) and not any(formatter.seq)
+    )
+    return hides
+
+
+def _tick_step(axis: MplAxis, name: str, unread: list[str]) -> float | None:
+    """Return the step of major ticks at multiples of it (`MultipleLocator`)."""
+    from matplotlib.ticker import MultipleLocator
+
+    locator = axis.get_major_locator()
+    if not isinstance(locator, MultipleLocator):
+        return None
+    # the base has no public getter: around 0 the locator gives at least two
+    # ticks, -step and 0 without an offset
+    first, second = (float(v) for v in locator.tick_values(0.0, 0.0)[:2])
+    step = second - first
+    offset = float(np.remainder(first, step))
+    if min(offset, step - offset) > 1e-9 * step:
+        unread.append(
+            f"ticks of the {name} axis are offset by {offset:g}: read as multiples "
+            "of the step"
+        )
+    return step
+
+
+def _date_format(axis: MplAxis) -> str | None:
+    """Return the strftime format of a `DateFormatter`; None for other formatters."""
+    from matplotlib.dates import DateFormatter
+
+    formatter = axis.get_major_formatter()
+    return str(formatter.fmt) if isinstance(formatter, DateFormatter) else None
 
 
 #: The first letters of a pandas period frequency -> `ir.Axis.time_unit`.

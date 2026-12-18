@@ -123,15 +123,18 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
         if axis.time_unit is not None:
             attempt(f"set_{name}timeunit", axis.time_unit, **which)
         if axis.format is not None:
+            scaled = {}
             if axis.format_factor != 1 or axis.format_auto:
-                which = {
-                    **which,
-                    "factor": axis.format_factor,
-                    "auto": axis.format_auto,
-                }
-            attempt(f"set_{name}format", axis.format, **which)
+                scaled = {"factor": axis.format_factor, "auto": axis.format_auto}
+            attempt(f"set_{name}format", axis.format, **which, **scaled)
         if axis.ticks:
             attempt(f"set_{name}ticks", axis.ticks, axis.tick_labels, **which)
+        if axis.tick_step is not None:
+            attempt(f"set_{name}tickstep", axis.tick_step, **which)
+        if axis.grid:
+            attempt(f"set_{name}grid", True, **which)
+        if not axis.labels:
+            attempt(f"set_{name}ticklabels_visible", False, **which)
     for legend in chart.legends:
         attempt("legend", legend)
     problems += [f"not read: {what}" for what in chart.unread]

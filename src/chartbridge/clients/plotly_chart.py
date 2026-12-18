@@ -55,6 +55,8 @@ VANCHORS = {
     "bottom": "bottom",
     "alphabetic": "bottom",
 }
+#: strftime codes that d3's time format reads the same way.
+TIME_CODES = frozenset("aAbBdfHIjmMpSUwWyYGuV")
 #: Points to CSS pixels.
 PX_PER_PT = 96 / 72
 
@@ -439,7 +441,9 @@ class PlotlyChart(ChartClient):
         """Set `tickformat` (d3 follows Python's format spec), prefix and suffix.
 
         d3 cannot scale values, so a factor other than 1 is refused; automatic
-        decimals keep the current choice.
+        decimals keep the current choice. A template without an "{x:...}" field
+        is a date format: d3's time format reads the common strftime codes the
+        same way.
         """
         if factor != 1:
             raise Unsupported(f"PlotlyChart cannot scale tick labels by {factor:g}")
@@ -458,6 +462,42 @@ class PlotlyChart(ChartClient):
         if factor != 1:
             raise Unsupported(f"PlotlyChart cannot scale tick labels by {factor:g}")
         self._axis(yaxis).update(_tickformat(template))
+        return self
+
+    def set_xgrid(self, visible: bool, xaxis: str = "x") -> Self:
+        """Set `showgrid`."""
+        self._axis(xaxis)["showgrid"] = visible
+        return self
+
+    def set_xticklabels_visible(self, visible: bool, xaxis: str = "x") -> Self:
+        """Set `showticklabels`."""
+        self._axis(xaxis)["showticklabels"] = visible
+        return self
+
+    def set_xtickstep(self, step: float, xaxis: str = "x") -> Self:
+        """Set `dtick`, with `tick0` at 0; a log axis is refused."""
+        axis = self._axis(xaxis)
+        if axis.get("type") == "log":
+            raise Unsupported("PlotlyChart cannot set a tick step on a log axis")
+        axis.update(tick0=0, dtick=step)
+        return self
+
+    def set_ygrid(self, visible: bool, yaxis: str = "y") -> Self:
+        """Set `showgrid`."""
+        self._axis(yaxis)["showgrid"] = visible
+        return self
+
+    def set_yticklabels_visible(self, visible: bool, yaxis: str = "y") -> Self:
+        """Set `showticklabels`."""
+        self._axis(yaxis)["showticklabels"] = visible
+        return self
+
+    def set_ytickstep(self, step: float, yaxis: str = "y") -> Self:
+        """Set `dtick`, with `tick0` at 0; a log axis is refused."""
+        axis = self._axis(yaxis)
+        if axis.get("type") == "log":
+            raise Unsupported("PlotlyChart cannot set a tick step on a log axis")
+        axis.update(tick0=0, dtick=step)
         return self
 
     def set_xticks(
@@ -563,7 +603,13 @@ class PlotlyChart(ChartClient):
         self._traces.append(trace)
 
     def _config(self) -> dict[str, Any]:
-        return {"data": [dict(t) for t in self._traces], "layout": dict(self._layout)}
+        layout = dict(self._layout)
+        # chartir draws no grid unless Axis.grid says so; Plotly's template does
+        if any(t.get("type") not in ("pie", "heatmap") for t in self._traces):
+            axes = {"xaxis", "yaxis"} | {k for k in layout if k[1:5] == "axis"}
+            for key in sorted(axes):
+                layout[key] = {"showgrid": False, **layout.get(key, {})}
+        return {"data": [dict(t) for t in self._traces], "layout": layout}
 
     def _data(self) -> None:
         return None
@@ -692,6 +738,8 @@ def _tickformat(template: str) -> dict[str, str]:
     d3's "d" rounds where "{x:d}" cuts off; they differ only on ticks that are
     not whole numbers.
     """
+    if "{" not in template:
+        return {"tickformat": _time_format(template)}
     match = re.fullmatch(r"(.*?)\{x:([^{}]*)\}(.*)", template)
     if match is None:
         raise Unsupported(f"PlotlyChart cannot show tick labels like {template!r}")
@@ -702,6 +750,19 @@ def _tickformat(template: str) -> dict[str, str]:
     if suffix:
         found["ticksuffix"] = suffix
     return found
+
+
+def _time_format(template: str) -> str:
+    """Return d3's time format of a strftime format: the same text.
+
+    Only codes that d3 reads as Python does pass; locale formats (%c, %x, %X)
+    and time zones (%z, %Z) differ and are refused.
+    """
+    for code in re.findall(r"%(.)", template.replace("%%", "")):
+        if code not in TIME_CODES:
+            msg = f"PlotlyChart cannot show dates like {template!r} (%{code})"
+            raise Unsupported(msg)
+    return template
 
 
 def _pattern(mark: ir.Bar | ir.Area) -> dict[str, Any]:

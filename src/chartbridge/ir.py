@@ -102,7 +102,9 @@ class Axis:
     format : str, optional
         How tick labels show a value x, as a Python format string, e.g.
         "{x:,.2f}", "{x:.0%}", "{x:.1f}%"; "{x:d}" shows the value as an
-        integer (cut off, as "%d" does). None for matplotlib's automatic labels.
+        integer (cut off, as "%d" does). On a date axis, a strftime format, e.g.
+        "%Y-%m" (from `matplotlib.dates.DateFormatter`). None for matplotlib's
+        automatic labels, on numbers and on dates.
     format_factor : float
         The tick labels show the value times this factor with `format`, e.g. 100
         for fractions shown as numbers next to a "%" in the axis label.
@@ -121,6 +123,16 @@ class Axis:
     autoscale : bool
         If True, the limits follow the data; if False, they were set (e.g. with
         `set_xlim`).
+    grid : bool
+        If True, grid lines are drawn at the major ticks of this axis (as
+        Vega-Lite's axis `grid`).
+    labels : bool
+        If False, the axis shows no tick labels, e.g. after
+        `tick_params(labelbottom=False)`, with a `NullFormatter`, or on a hidden
+        axis (as Vega-Lite's axis `labels`).
+    tick_step : float, optional
+        Number axis with major ticks at multiples of a step (`MultipleLocator`):
+        the step in data units. None for other tick positions.
     """
 
     id: str
@@ -137,6 +149,9 @@ class Axis:
     tick_labels: tuple[str, ...] = ()
     time_unit: str | None = None
     autoscale: bool = True
+    grid: bool = False
+    labels: bool = True
+    tick_step: float | None = None
 
 
 @dataclass(frozen=True)

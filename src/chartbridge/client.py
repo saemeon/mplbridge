@@ -358,7 +358,8 @@ class Target:
         Parameters
         ----------
         template : str
-            Python format string with the value as x, e.g. "{x:,.2f}", "{x:.0%}".
+            Python format string with the value as x, e.g. "{x:,.2f}", "{x:.0%}";
+            on a date axis, a strftime format, e.g. "%Y-%m", as `ir.Axis.format`.
         factor : float
             The labels show the value times this factor, as `ir.Axis.format_factor`.
         auto : bool
@@ -381,7 +382,8 @@ class Target:
         Parameters
         ----------
         template : str
-            Python format string with the value as x, e.g. "{x:,.2f}", "{x:.0%}".
+            Python format string with the value as x, e.g. "{x:,.2f}", "{x:.0%}";
+            on a date axis, a strftime format, e.g. "%Y-%m", as `ir.Axis.format`.
         factor : float
             The labels show the value times this factor, as `ir.Axis.format_factor`.
         auto : bool
@@ -422,6 +424,78 @@ class Target:
             ID of the y axis, as in `ir.Axis.id`.
         """
         raise Unsupported(f"{type(self).__name__} cannot name y ticks")
+
+    def set_xgrid(self, visible: bool, xaxis: str = "x") -> Self:
+        """Show or hide grid lines at the major ticks of an x axis.
+
+        Parameters
+        ----------
+        visible : bool
+            If True, grid lines are drawn, as `ir.Axis.grid`.
+        xaxis : str
+            ID of the x axis, as in `ir.Axis.id`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show x grid lines")
+
+    def set_ygrid(self, visible: bool, yaxis: str = "y") -> Self:
+        """Show or hide grid lines at the major ticks of a y axis.
+
+        Parameters
+        ----------
+        visible : bool
+            If True, grid lines are drawn, as `ir.Axis.grid`.
+        yaxis : str
+            ID of the y axis, as in `ir.Axis.id`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show y grid lines")
+
+    def set_xticklabels_visible(self, visible: bool, xaxis: str = "x") -> Self:
+        """Show or hide the tick labels of an x axis.
+
+        Parameters
+        ----------
+        visible : bool
+            If False, the axis shows no tick labels, as `ir.Axis.labels`.
+        xaxis : str
+            ID of the x axis, as in `ir.Axis.id`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot hide x tick labels")
+
+    def set_yticklabels_visible(self, visible: bool, yaxis: str = "y") -> Self:
+        """Show or hide the tick labels of a y axis.
+
+        Parameters
+        ----------
+        visible : bool
+            If False, the axis shows no tick labels, as `ir.Axis.labels`.
+        yaxis : str
+            ID of the y axis, as in `ir.Axis.id`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot hide y tick labels")
+
+    def set_xtickstep(self, step: float, xaxis: str = "x") -> Self:
+        """Set major ticks at the multiples of a step on an x axis.
+
+        Parameters
+        ----------
+        step : float
+            The step in data units, as `ir.Axis.tick_step`.
+        xaxis : str
+            ID of the x axis, as in `ir.Axis.id`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot set an x tick step")
+
+    def set_ytickstep(self, step: float, yaxis: str = "y") -> Self:
+        """Set major ticks at the multiples of a step on a y axis.
+
+        Parameters
+        ----------
+        step : float
+            The step in data units, as `ir.Axis.tick_step`.
+        yaxis : str
+            ID of the y axis, as in `ir.Axis.id`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot set a y tick step")
 
     def legend(self, legend: ir.Legend) -> Self:
         """Show a legend, after the marks; called once per legend of the chart.

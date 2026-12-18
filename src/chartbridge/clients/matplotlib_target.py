@@ -563,9 +563,36 @@ class MatplotlibTarget(Target):
         factor: float = 1.0,
         auto: bool = False,
     ) -> Self:
-        """Format x tick labels; see `Target.set_xformat`."""
-        formatter = _formatter(template, factor, auto)
-        self._on(xaxis=xaxis).xaxis.set_major_formatter(formatter)
+        """Format x tick labels; see `Target.set_xformat`.
+
+        On a date axis the template is a strftime format for a `DateFormatter`.
+        """
+        axis = self._on(xaxis=xaxis).xaxis
+        axis.set_major_formatter(_formatter(template, factor, auto, _is_date(axis)))
+        return self
+
+    def set_xgrid(self, visible: bool, xaxis: str = "x") -> Self:
+        """Show x grid lines with `Axis.grid`; see `Target.set_xgrid`."""
+        self._on(xaxis=xaxis).xaxis.grid(visible)
+        return self
+
+    def set_xticklabels_visible(self, visible: bool, xaxis: str = "x") -> Self:
+        """Show or hide x tick labels with `tick_params`.
+
+        A twin axis shows its labels on the far side (label2); see
+        `Target.set_xticklabels_visible`.
+        """
+        far = xaxis != "x"
+        self._on(xaxis=xaxis).xaxis.set_tick_params(
+            label1On=visible and not far, label2On=visible and far
+        )
+        return self
+
+    def set_xtickstep(self, step: float, xaxis: str = "x") -> Self:
+        """Set a `MultipleLocator`; see `Target.set_xtickstep`."""
+        from matplotlib.ticker import MultipleLocator
+
+        self._on(xaxis=xaxis).xaxis.set_major_locator(MultipleLocator(step))
         return self
 
     def set_yformat(
@@ -576,9 +603,36 @@ class MatplotlibTarget(Target):
         factor: float = 1.0,
         auto: bool = False,
     ) -> Self:
-        """Format y tick labels; see `Target.set_yformat`."""
-        formatter = _formatter(template, factor, auto)
-        self._on(yaxis=yaxis).yaxis.set_major_formatter(formatter)
+        """Format y tick labels; see `Target.set_yformat`.
+
+        On a date axis the template is a strftime format for a `DateFormatter`.
+        """
+        axis = self._on(yaxis=yaxis).yaxis
+        axis.set_major_formatter(_formatter(template, factor, auto, _is_date(axis)))
+        return self
+
+    def set_ygrid(self, visible: bool, yaxis: str = "y") -> Self:
+        """Show y grid lines with `Axis.grid`; see `Target.set_ygrid`."""
+        self._on(yaxis=yaxis).yaxis.grid(visible)
+        return self
+
+    def set_yticklabels_visible(self, visible: bool, yaxis: str = "y") -> Self:
+        """Show or hide y tick labels with `tick_params`.
+
+        A twin axis shows its labels on the far side (label2); see
+        `Target.set_yticklabels_visible`.
+        """
+        far = yaxis != "y"
+        self._on(yaxis=yaxis).yaxis.set_tick_params(
+            label1On=visible and not far, label2On=visible and far
+        )
+        return self
+
+    def set_ytickstep(self, step: float, yaxis: str = "y") -> Self:
+        """Set a `MultipleLocator`; see `Target.set_ytickstep`."""
+        from matplotlib.ticker import MultipleLocator
+
+        self._on(yaxis=yaxis).yaxis.set_major_locator(MultipleLocator(step))
         return self
 
     def set_xticks(
@@ -694,14 +748,21 @@ def _colormap(scale: ir.Scale) -> dict[str, Any]:
     return {"cmap": cmap, "norm": Normalize(low, high)}
 
 
-def _formatter(template: str, factor: float = 1.0, auto: bool = False) -> Any:
+def _formatter(
+    template: str, factor: float = 1.0, auto: bool = False, date: bool = False
+) -> Any:
     """Return a tick formatter: "{x:d}" cuts values off to integers, as "%d".
 
-    A factor or automatic decimals of a percent give back a `PercentFormatter`.
+    A factor or automatic decimals of a percent give back a `PercentFormatter`;
+    on a date axis, the template is a strftime format for a `DateFormatter`.
     """
     import re
 
+    from matplotlib.dates import DateFormatter
     from matplotlib.ticker import FuncFormatter, PercentFormatter
+
+    if date:
+        return DateFormatter(template)
 
     percent = re.fullmatch(r"\{x:\.(\d+)([f%])\}(.*)", template)
     if percent is not None and (factor != 1 or auto):
@@ -717,6 +778,13 @@ def _formatter(template: str, factor: float = 1.0, auto: bool = False) -> Any:
     prefix, separator, suffix = match.groups()
     spec = separator + "d"
     return FuncFormatter(lambda value, _: f"{prefix}{int(value):{spec}}{suffix}")
+
+
+def _is_date(axis: Any) -> bool:
+    """Return True if the axis converts dates (matplotlib's date converters)."""
+    get = getattr(axis, "get_converter", None)  # matplotlib >= 3.10
+    converter = get() if get is not None else axis.converter
+    return converter is not None and type(converter).__module__ == "matplotlib.dates"
 
 
 def _linestyle(dash: ir.Dash | None, linewidth: float) -> Any:
