@@ -68,10 +68,22 @@ def test_read_axline():
     ax.axline((2, 0), (2, 1))  # vertical
     ax.axline((0, 3), slope=0)  # horizontal
     sloped, vertical, flat = read_axes(ax).marks
-    assert (sloped.x, sloped.x2, sloped.y, sloped.y2) == (0.0, 4.0, -1.0, 7.0)
+    # y = 2x - 1 leaves the view at the bottom: it starts at y = 0, x = 0.5
+    assert (sloped.x, sloped.x2, sloped.y, sloped.y2) == (0.5, 4.0, 0.0, 7.0)
     # straight across the plot, as axvline and axhline
     assert (vertical.x, vertical.y, vertical.y2, vertical.yref) == (2.0, 0, 1, "axes")
     assert (flat.x, flat.x2, flat.xref, flat.y, flat.y2) == (0, 1, "axes", 3.0, 3.0)
+
+
+def test_sloped_axline_is_clipped_to_the_view_in_x_and_y():
+    ax = Figure().add_subplot()
+    ax.set_xlim(0, 4)
+    ax.set_ylim(0, 4)
+    ax.axline((0, 0), slope=2)  # leaves through the top at x = 2
+    ax.axline((0, -10), slope=-1)  # misses the view: nothing drawn there
+    ax.set_ylim(4, 0)  # inverted: the same segment
+    (rule,) = read_axes(ax).marks
+    assert (rule.x, rule.y, rule.x2, rule.y2) == (0.0, 0.0, 2.0, 4.0)
 
 
 def test_axline_in_axes_fractions_is_unread():

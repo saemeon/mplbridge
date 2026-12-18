@@ -48,7 +48,8 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] set or automatic limits: keep whether the user set them (`get_autoscale*_on`)
 - [x] style fields: `Line` marker size and alpha; RGBA rect colours (API cut)
 - [x] style fields: marker face colour (hollow markers); hatches (`pattern`, `patterncolor`); per-bar colours
-- [ ] annotations: arrows with more arrowprops, a lone `FancyArrowPatch`, a text at x in data and y in axes fractions, offset annotations and `bar_label`
+- [x] annotations: an annotation without text (arrow alone), a lone `FancyArrowPatch`, an annotation in axes fractions, arrow `linewidth` and shrink
+- [ ] annotations: other arrowprops (e.g. `connectionstyle`), a text at x in data and y in axes fractions, offset annotations and `bar_label`
 - [x] `LineCollection` of straight segments (vlines, hlines, eventplot, network edges) as `Rule`s, `broken_barh` as `Rect`s, `axline` as a `Rule` across the view
 - [x] `quiver` in data units as arrows (other units: an unread note)
 - [ ] LineCollections of paths with more than two points

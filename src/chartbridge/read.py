@@ -952,14 +952,20 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
 
     arrow: dict[str, Any] = {}
     if isinstance(text, Annotation):
-        if text.xycoords != "data" or text.anncoords != "data":
-            return f"annotation not in data coordinates ({text.get_text()})"
+        ref = ANNOTATION_REFS.get(
+            text.anncoords if isinstance(text.anncoords, str) else ""
+        )
+        if ref is None or (text.arrowprops and text.xycoords != "data"):
+            return (
+                f"annotation at {text.anncoords!r}, pointing at {text.xycoords!r} "
+                f"(only data or axes fraction, arrows to data) ({text.get_text()!r})"
+            )
         props = dict(text.arrowprops or {})
         if props and (set(props) - ARROWPROPS or "arrowstyle" not in props):
             other = ", ".join(sorted(set(props) - ARROWPROPS)) or "no arrowstyle"
             return f"annotation arrow with {other} ({text.get_text()!r})"
         position = text.xyann
-        xref = yref = "data"
+        xref = yref = ref
         if props:
             ends = ARROWS.get(str(props["arrowstyle"]))
             if ends is None:
@@ -1007,6 +1013,8 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
     return mark
 
 
+#: Annotation coordinates the reader reads -> `ir.Text.xref` and `yref`.
+ANNOTATION_REFS: dict[str, ir.Ref] = {"data": "data", "axes fraction": "axes"}
 #: Annotation `arrowprops` the reader reads.
 ARROWPROPS = {"arrowstyle", "color", "linewidth", "lw", "shrinkA", "shrinkB"}
 
@@ -1669,12 +1677,17 @@ def _axline(
     dash = _dash(line.get_linestyle())
     if dash is None:  # no line drawn
         return None
-    (left, right) = ax.get_xlim()
     if np.isinf(slope):  # across the plot, as `axvline`
         ends = ((x1, "data"), (x1, "data"), (0.0, "axes"), (1.0, "axes"))
     elif slope == 0:  # across the plot, as `axhline`
         ends = ((0.0, "axes"), (1.0, "axes"), (y1, "data"), (y1, "data"))
-    else:
+    else:  # clipped to the view in x and in y
+        low, high = sorted(ax.get_xlim())
+        bottom, top = sorted(ax.get_ylim())
+        at_bottom, at_top = sorted(x1 + (v - y1) / slope for v in (bottom, top))
+        left, right = max(low, at_bottom), min(high, at_top)
+        if left >= right:  # the line misses the view
+            return None
         ends = (
             (left, "data"),
             (right, "data"),

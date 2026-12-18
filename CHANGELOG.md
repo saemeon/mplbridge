@@ -17,6 +17,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - `write` returns the problems and no longer adds them to `target.problems`; `ChartClient.from_chart(chart)` keeps them.
 
 ### Added
+- An annotation in axes fractions is read as a `Text` in axes coordinates; a sloped `axline` is clipped to the view in x and in y (it ran past the top or bottom), and one that misses the view gives no mark.
 - Arrows alone: an annotation without text, a straight `FancyArrowPatch` (e.g. network edges) and a `Quiver` in data units are read as a `Text` with empty text and an arrow, at the ends as drawn (after `shrinkA` and `shrinkB`). `Text.arrowwidth` keeps the arrow's line width; annotation arrows may have `linewidth`, `shrinkA` and `shrinkB`.
 - `Axis.format_factor` and `Axis.format_auto`: tick labels that show the value times a factor (`PercentFormatter` with any `xmax`, also without a symbol) and decimals that follow the view. `FormatStrFormatter` with text around the number is read. `set_xformat` and `set_yformat` take `factor` and `auto`; `PlotlyChart` refuses a factor.
 - The reader names unlabelled series after the legend entry of their colour, when the entry's symbol fits the mark (seaborn labels only its handles), with a note when one entry names several marks. A scatter with one colour per class gets `Point.classes`. Seaborn's subtitles become entry groups. Figure legends, legends added with `add_artist` and colour bars are read.

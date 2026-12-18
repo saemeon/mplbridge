@@ -117,3 +117,27 @@ def test_matplotlib_keeps_the_two_points_of_an_arrow_patch():
     assert FancyArrowPatch((1, 2), (3, 4))._posA_posB == [(1, 2), (3, 4)]
     path = FancyArrowPatch((0, 0), (1, 1)).get_path()
     assert FancyArrowPatch(path=path)._posA_posB is None
+
+
+def test_annotation_in_axes_fraction_is_a_text_in_axes():
+    _fig, ax = small_figure()
+    ax.plot([0, 1], [0, 1])
+    ax.annotate("corner", xy=(0.95, 0.9), xycoords="axes fraction", ha="right")
+    chart = read_axes(ax)
+    (text,) = [m for m in chart.marks if isinstance(m, ir.Text)]
+    assert (text.x, text.y, text.xref, text.yref) == (0.95, 0.9, "axes", "axes")
+    assert chart.unread == ()
+
+
+def test_annotation_in_axes_fraction_round_trip(round_trip):
+    fig, ax = small_figure()
+    ax.plot([0, 1], [0, 1])
+    ax.annotate("corner", xy=(0.95, 0.9), xycoords="axes fraction", ha="right")
+    assert round_trip(fig) == []
+
+
+def test_annotation_offset_in_points_is_unread():
+    _fig, ax = small_figure()
+    ax.annotate("off", xy=(0.5, 0.5), xytext=(5, 5), textcoords="offset points")
+    (note,) = read_axes(ax).unread
+    assert note.startswith("annotation at 'offset points'")
