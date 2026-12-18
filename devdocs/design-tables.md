@@ -295,6 +295,39 @@ On the chartbridge side:
 - `TableClient` provides `table_spec()` and `table_data()` from the node (the grid and the values), so the mixin works on a client of a node read from any figure.
 - `style(blocks, **props)` sets resolved style fields on every cell in the blocks; `merge(block)` makes one cell span a block. Both change the node the client holds, so the file still stores resolved per-cell styles.
 
+### 4.2 Style scopes: services that style whole rows or columns only
+
+Owner, 2026-12-18: table services may accept some styles only for whole rows or whole columns, and the design must handle that. A service supports each style property at some scopes only: whole rows, whole columns (sometimes with their header cells), header levels, single cells or rectangles. The scopes differ by property and can differ by the kind of table the service builds. Patterns seen:
+- background only on whole rows or whole columns, or on any rectangle, by table kind;
+- bold and italic only by row;
+- the number of decimals only by row or by column, never per cell;
+- text colour only on body cells, not on labels or the header;
+- alignment only for all values alike, plus the header.
+
+Such a client today finds the whole-row and whole-column parts itself and leaves the rest out with a problem. It never widens a selection silently. The design keeps that rule.
+
+**1. Dispatch by scope**, as `write` does for marks. `TableClient.style(blocks, **props)` splits the blocks by scope and calls, once per property:
+- `style_rows(rows, labels, **props)` for blocks that cover whole body rows; `rows` are data positions, `labels` is True if the block also covers the row's label cells;
+- `style_columns(columns, header, **props)` for blocks that cover whole body columns; `columns` are data positions, `header` is True if the block also covers the column's head cells;
+- `style_levels(levels, **props)` for blocks that cover whole head rows; `levels` are header positions (0 at the top);
+- `style_cells(blocks, **props)` for the rest, as blocks on the grid.
+
+Each method raises `Unsupported` by default. A client overrides what its service can do and raises `Unsupported` for a property it cannot apply at that scope, or on those cells (e.g. text colour on label cells). One call per property, so a property the service refuses does not block the others.
+
+**2. "Whole" is judged without the tracks that hold no data.** A block covers whole rows if it spans every body column; label and spacer columns do not count. A block covers whole columns if it spans every body row; title and spacer rows do not count. The exact rectangles of the block contract are split by title and spacer rows, so they are merged across those tracks before the test. A shared helper does this: `scopes(table, blocks) -> (rows, columns, levels, cells)`, each part with the flags above.
+
+**3. Order of preference, with fallback, never wider.** A block that fits several scopes (a whole row is also a rectangle) is offered to the coarsest scope first: rows, then columns, then cells; head rows: levels, then cells. If that method raises `Unsupported`, the same cells go to the next scope that covers exactly them. A block that covers every body cell is offered as rows first; a client whose service sets a property for all values alike checks that `rows` holds every row. What no scope takes becomes a problem with the block and the property; `strict=True` raises. No method receives a cell that the block does not hold.
+
+**4. Writing a node uses the same dispatch.** `TableClient.table(node)` turns each style field of the node into blocks of equal value (`ranges(table, field)`) and calls `style` with them. So a node from any reader and an edit through `style` reach the service the same way.
+
+**5. Values that must be uniform by row or by column** (decimals, bold): `uniform(table, field, by="row" | "column")` says where a field is uniform. A client may choose an aggregation instead (e.g. the most decimals in the row) and reports it as a problem, so the change is visible.
+
+Checks (added to section 5):
+- a block that covers a whole body row reaches `style_rows`;
+- a block that covers a whole body column, split by a title row into two rectangles, still reaches `style_columns`;
+- a partial block on a client without `style_cells` gives a problem that names the block and the property;
+- a client that raises `Unsupported` in `style_rows` for a whole-row block gets the same cells through `style_cells`, never more.
+
 ## 5. Export formats (question 4)
 
 | Format | Where | Dependencies | What it keeps | Effort |
@@ -319,6 +352,7 @@ Recommendations:
 Checks, as for charts:
 - Golden JSON fixtures of the node; each writer: expected output for the same tables (HTML text, Pandoc JSON, CSV text, Excel cells read back with openpyxl).
 - Round trip: an mpltablelayers table → read → write to mpltablelayers → read gives the same node; a plain matplotlib table → read → write → same pixels.
+- Style scopes (section 4.2): a whole-row block reaches `style_rows`; a whole-column block split by a title row still reaches `style_columns`; a partial block on a client without `style_cells` gives a problem; a refused coarse scope falls back to `style_cells` with the same cells.
 - The in-house table export tests pass on chartbridge (run there, by the owner).
 
 ## 6. What mpltablelayers should expose (question 5)
