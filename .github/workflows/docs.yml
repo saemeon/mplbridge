@@ -21,6 +21,9 @@ jobs:
       - name: Install deps
         run: uv sync --group doc
 
+      - name: Build (strict)
+        run: uv run mkdocs build --strict
+
       - name: Configure git
         run: |
           git config user.name github-actions[bot]

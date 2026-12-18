@@ -162,7 +162,7 @@ class Axis:
 class Format(NamedTuple):
     """What a format string of `Axis.format` or `Cell.format` shows; see `parse_format`.
 
-    Parameters
+    Attributes
     ----------
     kind : {"fixed", "percent", "integer", "exponent", "general", "date", "other"}
         How the value is written: Python's format types "f", "%", "d", "e",

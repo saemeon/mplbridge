@@ -1,0 +1,3 @@
+# mplbridge.write
+
+::: mplbridge.write

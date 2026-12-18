@@ -55,6 +55,7 @@ doc = [
     "mkdocs-material",
     "mkdocstrings[python]",
     "mike",
+    "mkdocs-gallery",
 ]
 dev = [
     "ruff",

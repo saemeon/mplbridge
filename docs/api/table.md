@@ -1,0 +1,3 @@
+# mplbridge.table
+
+::: mplbridge.table
