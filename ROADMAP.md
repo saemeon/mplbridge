@@ -33,7 +33,12 @@ Each step: reader + plotir node + `MatplotlibTarget` (pixel round trip) + `Plotl
 - [x] pie (`Arc`, `Group("pie")`)
 - [x] heatmap (`imshow`, `pcolormesh`, `pcolor`) and its colour scale
 - [x] axis details: scale (log), inverted, number format, tick names on a value axis
-- [ ] period unit kind and the `__crawl__` / `Container` protocol, tested with a small library of its own in the tests; boxes (`Box` mark) come through it, since plain matplotlib keeps no box numbers
+- [x] the `__crawl__` / `Container` protocol and Axes filters, tested with a small library of its own in the tests; boxes (`Box` mark) come through it
+- [ ] periods
+- Q: How does plotir hold periods (e.g. quarters)?
+  - why: the in-house library draws periods on a date axis and notes on the Axes which positions stand for which period; its gallery client takes periods or dates, one kind per chart
+  - options: axis unit "period" with period strings ("2024Q1") | per mark: `periods` next to the datetime x | an `Axis.time_unit` ("year", "quarter", "month", "day"), x values stay datetimes at the period start (Vega-Lite `timeUnit`, Plotly `xperiod`)
+  - proposed: `Axis.time_unit`; the in-house library sets it in its filter from its notes, so plotbridge needs no period conversion
 - [ ] shim to the old records and the export tests, in the in-house library (owner)
 - Q: Do tables go into plotir (like Pandoc's `Table`), or stay out of plotbridge?
   - why: the existing crawl also reads tables; the table drawing moves to mpltablelayers at the same time

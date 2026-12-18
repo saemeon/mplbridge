@@ -180,6 +180,19 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot show an arc")
 
+    def box(self, x: Any, **style: Any) -> Self:
+        """Add box plots from their numbers.
+
+        Parameters
+        ----------
+        x : sequence
+            Position of each box.
+        **style
+            lowerfence, q1, median, q3, upperfence, outliers, mean, width, orient,
+            color, facecolor, label, zorder, yaxis, as in `ir.Box`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show box plots")
+
     def heatmap(self, x: Any, y: Any, values: Any, **style: Any) -> Self:
         """Add cells on a grid, coloured by their values.
 

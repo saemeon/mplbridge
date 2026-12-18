@@ -5,6 +5,8 @@ from __future__ import annotations
 import dataclasses
 import datetime
 import itertools
+import typing
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
@@ -25,10 +27,14 @@ from matplotlib.patches import StepPatch, Wedge
 
 from plotbridge import ir
 
-__all__ = ["read_axes", "read_figure", "relate"]
+__all__ = ["Filter", "read_axes", "read_figure", "relate"]
 
 
-def read_figure(fig: MplFigure) -> ir.Figure:
+#: A filter: takes an Axes and the chart read from it, returns the chart to keep.
+Filter = Callable[[Axes, ir.Chart], ir.Chart]
+
+
+def read_figure(fig: MplFigure, filters: Sequence[Filter] = ()) -> ir.Figure:
     """Return the plotir of a matplotlib figure.
 
     A twin Axes (`twinx`) is read with the Axes it belongs to, as its y2 axis.
@@ -38,10 +44,13 @@ def read_figure(fig: MplFigure) -> ir.Figure:
     ----------
     fig : matplotlib.figure.Figure
         The figure to read.
+    filters : sequence of callable
+        Functions ``filter(ax, chart) -> chart``, applied in order to each chart,
+        as `read_axes` does.
     """
     twins = {id(twin) for ax in fig.axes if (twin := _twin(ax)) is not None}
     charts = tuple(
-        read_axes(ax)
+        read_axes(ax, filters)
         for ax in fig.axes
         if id(ax) not in twins and ax.get_label() != "<colorbar>"
     )
@@ -50,13 +59,22 @@ def read_figure(fig: MplFigure) -> ir.Figure:
     return figure
 
 
-def read_axes(ax: Axes) -> ir.Chart:
+def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
     """Return the plotir of one matplotlib Axes and its twin, if it has one.
+
+    A library extends the reader in two ways. A `Container` (`ax.add_container`)
+    or an artist with a method ``__crawl__(x, y)`` is read by that method: it
+    gets the `ir.Axis` of x and y and returns a plotir mark (a `Group` for
+    several), or None to leave it out; the artists of such a container are not
+    read again. A filter gets the Axes and the chart read from it and returns a
+    changed chart, e.g. with what the library noted on the Axes.
 
     Parameters
     ----------
     ax : matplotlib.axes.Axes
         The Axes to read.
+    filters : sequence of callable
+        Functions ``filter(ax, chart) -> chart``, applied in order.
     """
     axis_unread: list[str] = []
     x = _axis(ax.xaxis, "x", ax.get_xlim(), ax.get_xlabel(), axis_unread)
@@ -82,6 +100,8 @@ def read_axes(ax: Axes) -> ir.Chart:
         legend_order=tuple(t.get_text() for lg in legends for t in lg.get_texts()),
         unread=tuple(unread),
     )
+    for keep in filters:
+        chart = keep(ax, chart)
     return chart
 
 
@@ -128,7 +148,9 @@ def _read_marks(ax: Axes, x: ir.Axis, y: ir.Axis) -> tuple[list[ir.Mark], list[s
         artists = _flat(container)
         in_containers.update(id(artist) for artist in artists)
         first = artists[0] if artists else None
-        if isinstance(container, BarContainer):
+        if hasattr(container, "__crawl__"):
+            add(first, _crawled(container, x, y))
+        elif isinstance(container, BarContainer):
             bar = _bar(container, x, y)
             if not isinstance(bar, str) and container.errorbar is not None:
                 bar = _bar_with_errors(bar, container.errorbar, x, y, unread)
@@ -140,6 +162,10 @@ def _read_marks(ax: Axes, x: ir.Axis, y: ir.Axis) -> tuple[list[ir.Mark], list[s
             add(first, _stems(container, ax, x, y))
         else:
             unread.append(type(container).__name__)
+    for artist in [*ax.collections, *ax.lines, *ax.patches, *ax.texts, *ax.images]:
+        if id(artist) not in in_containers and hasattr(artist, "__crawl__"):
+            add(artist, _crawled(artist, x, y))
+            in_containers.add(id(artist))
     for collection in ax.collections:
         if id(collection) in in_containers:
             continue
@@ -171,12 +197,28 @@ def _read_marks(ax: Axes, x: ir.Axis, y: ir.Axis) -> tuple[list[ir.Mark], list[s
         else:
             add(patch, _rect(patch, ax, x, y))
     for text in ax.texts:
-        add(text, _text(text, ax, x, y))
+        if id(text) not in in_containers:
+            add(text, _text(text, ax, x, y))
     for image in ax.images:
-        add(image, _image(image, ax, x, y))
+        if id(image) not in in_containers:
+            add(image, _image(image, ax, x, y))
     found.sort(key=lambda pair: (_zorder(pair[1]), position.get(id(pair[0]), 0)))
     marks = relate([mark for _, mark in found])
     return marks, unread
+
+
+def _crawled(artist: Any, x: ir.Axis, y: ir.Axis) -> ir.Mark | str | None:
+    """Return what an artist's or container's own `__crawl__` method reads."""
+    mark = artist.__crawl__(x, y)
+    if mark is not None and not isinstance(mark, MARKS):
+        return (
+            f"{type(artist).__name__}.__crawl__ gave {type(mark).__name__}, not a mark"
+        )
+    return mark
+
+
+#: The plotir mark classes `__crawl__` may return.
+MARKS = typing.get_args(ir.Mark)
 
 
 def _zorder(mark: ir.Mark) -> float:
@@ -854,9 +896,10 @@ def _axis(
 def _tick_names(axis: MplAxis) -> tuple[tuple[float, ...], tuple[str, ...]]:
     """Return fixed ticks whose labels name them, e.g. `set_yticks(ticks, labels)`.
 
-    Labels that show their position as a number are not names.
+    Labels that a formatter computes and that show their position as a number
+    are not names; labels set as text (`FixedFormatter`) are kept as they are.
     """
-    from matplotlib.ticker import FixedLocator, ScalarFormatter
+    from matplotlib.ticker import FixedFormatter, FixedLocator, ScalarFormatter
 
     locator, formatter = axis.get_major_locator(), axis.get_major_formatter()
     if not isinstance(locator, FixedLocator) or isinstance(formatter, ScalarFormatter):
@@ -870,6 +913,8 @@ def _tick_names(axis: MplAxis) -> tuple[tuple[float, ...], tuple[str, ...]]:
         except ValueError:
             return False
 
+    if isinstance(formatter, FixedFormatter):
+        return tuple(ticks), tuple(names)
     if all(shows_position(t, n) for t, n in zip(ticks, names, strict=True)):
         return (), ()
     return tuple(ticks), tuple(names)

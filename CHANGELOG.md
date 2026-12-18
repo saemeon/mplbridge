@@ -21,6 +21,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Arc` mark from `Wedge` patches; slices with one centre become `Group("pie")`; `Target.arc` and `Target.pie`.
 - `Heatmap` mark with a Vega-Lite-named colour `Scale` ("threshold" classes or "linear"), from `pcolormesh`, `pcolor` and `imshow`; colour bars are not read as charts; `Target.heatmap`.
 - `Axis.scale`, `Axis.format` (a Python format string such as "{x:.1f}%"), `Axis.ticks` and `Axis.tick_labels`; `Target.set_xscale`, `set_yscale`, `set_xformat`, `set_yformat`, `set_xticks`, `set_yticks`. Inverted axes keep their limits in drawn order.
+- Extension protocol: a `Container` or artist with `__crawl__(x, y)` returns its own mark; `read_axes(ax, filters)` and `read_figure(fig, filters)` apply `filter(ax, chart) -> chart` functions. `Box` mark (Plotly names: lowerfence, q1, median, q3, upperfence, outliers), `Target.box`. Tick labels set as text are kept as `Axis.ticks` and `Axis.tick_labels`.
 - `MatplotlibTarget` (round trip) and `PlotlyChart` clients (`plotbridge.clients`).
 
 ### Changed

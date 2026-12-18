@@ -210,6 +210,43 @@ class PlotlyChart(ChartClient):
         self._layout.setdefault("shapes", []).append(shape)
         return shape
 
+    def box(self, x: Any, **style: Any) -> Self:
+        """Add a box trace from the numbers, and the outliers as markers."""
+        horizontal = style.get("orient", "vertical") == "horizontal"
+        trace: dict[str, Any] = {
+            "type": "box",
+            "y" if horizontal else "x": _values(x),
+            "q1": list(style["q1"]),
+            "median": list(style["median"]),
+            "q3": list(style["q3"]),
+            "lowerfence": list(style["lowerfence"]),
+            "upperfence": list(style["upperfence"]),
+            "line": {"color": style.get("color", "#000000")},
+            "fillcolor": _hex_rgba(style["facecolor"])
+            if style.get("facecolor")
+            else "rgba(0, 0, 0, 0)",
+            "boxpoints": False,
+        }
+        if horizontal:
+            trace["orientation"] = "h"
+        if style.get("mean"):
+            trace["mean"] = list(style["mean"])
+        self._add(trace, style)
+        outliers = style.get("outliers") or ()
+        if any(outliers):
+            at = [p for p, values in zip(x, outliers, strict=True) for _ in values]
+            values = [v for row in outliers for v in row]
+            points = {"type": "scatter", "mode": "markers"}
+            points.update(
+                {"x": values, "y": at} if horizontal else {"x": at, "y": values}
+            )
+            points["marker"] = {
+                "color": style.get("color", "#000000"),
+                "symbol": "circle-open",
+            }
+            self._add(points, {**style, "label": None})
+        return self
+
     def heatmap(self, x: Any, y: Any, values: Any, **style: Any) -> Self:
         """Add a heatmap trace; classes become a colour scale with steps."""
         scale = style.get("scale")

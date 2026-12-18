@@ -94,6 +94,7 @@ CALLS: dict[type, tuple[str, tuple[str, ...]]] = {
     ir.Text: ("text", ("x", "y", "text")),
     ir.Arc: ("arc", ("x", "y", "radius", "theta", "theta2")),
     ir.Heatmap: ("heatmap", ("x", "y", "values")),
+    ir.Box: ("box", ("x",)),
 }
 
 #: A part of a group call: (method, keyword arguments) for a mark, or (group kind,

@@ -28,7 +28,7 @@ The Pandoc pattern: readers → one small neutral format → writers.
 ### 2. Reader (`plotbridge.read`)
 - One stage: artists → plotir. A planned call stage (artists → matplotlib calls → plotir, like ggplotly's `to_basic` before `geom2trace`) was dropped: the target protocol is already matplotlib-shaped, so the matplotlib target replays through `write`.
 - **Relate filters** find stacks (from `bottom`), bars side by side, error bars on bars, labels on points and twin axes, and wrap them in `Group` nodes.
-- **Extension by protocol, not by registry:** a library wraps its artists in a matplotlib `Container` (`ax.add_container`) or gives an artist a `__crawl__` method that returns plotir marks or a `Group`, never matplotlib calls. House-specific parts (texts, periods, own chart types) reach plotir this way and through `meta`.
+- **Extension by protocol, not by registry:** a library wraps its artists in a matplotlib `Container` (`ax.add_container`) or gives an artist a `__crawl__(x, y)` method that returns a plotir mark (a `Group` for several) or None, never matplotlib calls; the artists of such a container are not read again. What a library notes on the Axes reaches plotir through filters: `read_axes(ax, filters)` applies each `filter(ax, chart) -> chart` in order, as Pandoc filters do. House-specific parts (texts, periods, own chart types) reach plotir this way and through `meta`.
 - What the reader cannot read goes into the chart's `unread` list.
 
 ### 3. Writer and clients (`plotbridge.client`)

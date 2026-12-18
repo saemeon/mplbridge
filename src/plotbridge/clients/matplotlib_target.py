@@ -197,6 +197,49 @@ class MatplotlibTarget(Target):
         ax.add_patch(Wedge((x, y), radius, theta, theta2, width=width, **kwargs))
         return self
 
+    def box(self, x: Any, **style: Any) -> Self:
+        """Draw box plots with `Axes.bxp`; see `Target.box`."""
+        import inspect
+
+        ax = self._on(style)
+        n = len(x)
+        means = style.get("mean") or [None] * n
+        outliers = style.get("outliers") or [()] * n
+        stats = [
+            {
+                "whislo": style["lowerfence"][i],
+                "q1": style["q1"][i],
+                "med": style["median"][i],
+                "q3": style["q3"][i],
+                "whishi": style["upperfence"][i],
+                "fliers": list(outliers[i]),
+                "mean": means[i],
+            }
+            for i in range(n)
+        ]
+        line = {"color": style["color"]}
+        kwargs: dict[str, Any] = {
+            "positions": list(x),
+            "widths": style["width"],
+            "patch_artist": style.get("facecolor") is not None,
+            "showmeans": bool(style.get("mean")),
+            "boxprops": {**line, "facecolor": style["facecolor"]}
+            if style.get("facecolor")
+            else line,
+            "whiskerprops": line,
+            "capprops": line,
+            "zorder": style["zorder"],
+        }
+        horizontal = style.get("orient", "vertical") == "horizontal"
+        if "orientation" in inspect.signature(ax.bxp).parameters:  # matplotlib >= 3.10
+            kwargs["orientation"] = "horizontal" if horizontal else "vertical"
+        else:
+            kwargs["vert"] = not horizontal
+        drawn = ax.bxp(stats, **kwargs)
+        if style.get("label") is not None and drawn["boxes"]:
+            drawn["boxes"][0].set_label(style["label"])
+        return self
+
     def heatmap(self, x: Any, y: Any, values: Any, **style: Any) -> Self:
         """Draw cells with `Axes.pcolormesh`, with the colour scale if there is one."""
         import numpy as np

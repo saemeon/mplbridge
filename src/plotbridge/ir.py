@@ -11,6 +11,7 @@ __all__ = [
     "Area",
     "Axis",
     "Bar",
+    "Box",
     "Chart",
     "ErrorBar",
     "Figure",
@@ -486,6 +487,56 @@ class Arc:
 
 
 @dataclass(frozen=True)
+class Box:
+    """Box plots: one box per position, from the numbers that describe it.
+
+    The numbers are named as in Plotly's box trace and Vega-Lite's boxplot.
+
+    Parameters
+    ----------
+    x : tuple
+        Position of each box in data units of the position axis.
+    lowerfence, q1, median, q3, upperfence : tuple of float
+        Per box: the lower whisker end, the first quartile, the median, the
+        third quartile and the upper whisker end.
+    outliers : tuple of tuple of float
+        Per box: the values beyond the whiskers.
+    mean : tuple of float
+        Per box: the mean, if shown; else empty.
+    width : float
+        Box width in data units of the position axis.
+    orient : {"vertical", "horizontal"}
+        "horizontal": the positions are on the y axis, the values on the x axis.
+    color : str
+        Colour of the box outline and whiskers as hex, "#rrggbb".
+    facecolor : str, optional
+        Fill colour as hex with alpha; None for no fill.
+    label : str, optional
+        Legend text. None if the boxes are not in the legend.
+    zorder : float
+        Drawing order; higher is drawn on top.
+    yaxis : str
+        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    """
+
+    x: tuple[Any, ...]
+    lowerfence: tuple[float, ...]
+    q1: tuple[float, ...]
+    median: tuple[float, ...]
+    q3: tuple[float, ...]
+    upperfence: tuple[float, ...]
+    outliers: tuple[tuple[float, ...], ...] = ()
+    mean: tuple[float, ...] = ()
+    width: float = 0.5
+    orient: str = "vertical"
+    color: str = "#000000"
+    facecolor: str | None = None
+    label: str | None = None
+    zorder: float = 2.0
+    yaxis: str = "y"
+
+
+@dataclass(frozen=True)
 class Scale:
     """A colour scale: how values map to colours, named as in Vega-Lite.
 
@@ -576,7 +627,7 @@ class Group:
 
 
 Mark = Union[  # noqa: UP007 - a runtime alias on Python 3.10
-    Line, Bar, Area, Point, ErrorBar, Rule, Rect, Text, Arc, Heatmap, Group
+    Line, Bar, Area, Point, ErrorBar, Box, Rule, Rect, Text, Arc, Heatmap, Group
 ]
 
 
