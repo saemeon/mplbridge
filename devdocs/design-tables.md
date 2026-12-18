@@ -382,6 +382,10 @@ Checks (added to section 5):
 - Fallback as built: a refused row, column or level scope goes to `style_cells` with exactly its cells; there is no step from rows to columns.
 - `chartbridge.write`: `write_table(table, target)` and `write_figure(figure, target)`, both returning the problems; problems of a table start with "table <key>: ".
 - Not built yet: `TableClient.table_spec()` and `table_data()` for the selection engine's mixin, the config bookkeeping and REST verbs of option C.
+- What no scope takes goes to `TableClient.problem(blocks, name, value, error)`. By default it returns the problem text; a client overrides it to word the problem or to count what it leaves out, and returns None to add no problem.
+- `format` is dispatched like a style field, with the same scopes and fallback. A field at its default (no background, not bold, `align` None, no format) gives no blocks, so a plain table gives no style calls.
+- Known limit: styles are resolved per cell, so a whole column of one colour that a whole row of another colour crosses comes as two blocks of that column, not as one column. A client that sets colours by whole rows or columns only loses that column to `style_cells`. The node would need styling intent (section 2.2, verb records) to keep it.
+
 
 ## 5. Export formats (question 4)
 

@@ -262,3 +262,44 @@ def test_write_figure_writes_tables_and_reports_a_target_without_them():
     target = Shown()
     assert write_figure(figure, target) == ["table emissions: not read: CellEllipse"]
     assert target.shown is figure.tables[0]
+
+
+def test_a_plain_table_sends_no_styles():
+    # every style field at its default: no style call, no problem
+    client = Recorder(refuse={"style_cells"}).table(two_groups())
+    assert [call[0] for call in client.calls] == ["set_data", "merge"]
+    assert client.problems == []
+
+
+def test_a_format_on_whole_rows_reaches_style_rows():
+    table = two_groups()
+    r0 = table.bodies[0].rows[0]
+    cells = (r0.cells[0], *(ir.Cell(c.text, format="{x:.1f}") for c in r0.cells[1:]))
+    cells = (*cells[:2], r0.cells[2], cells[3])  # the spacer cell keeps no format
+    first = ir.Body(rows=(ir.Row(cells, key="r0"), table.bodies[0].rows[1]))
+    table = ir.Table(
+        colspecs=table.colspecs,
+        head=table.head,
+        bodies=(first, table.bodies[1]),
+        row_head_columns=1,
+    )
+    client = Recorder().table(table)
+    styles = [call for call in client.calls if call[0].startswith("style")]
+    assert styles == [("style_rows", (0,), False, {"format": "{x:.1f}"})]
+
+
+class Counting(Recorder):
+    """A client that counts the cells it leaves out instead of listing problems."""
+
+    def problem(self, blocks, name, value, error):
+        self.left_out = getattr(self, "left_out", 0) + sum(
+            (r1 - r0) * (c1 - c0) for r0, r1, c0, c1 in blocks
+        )
+
+
+def test_a_client_words_its_own_problems():
+    client = Counting(refuse={"style_cells"})
+    client.node = two_groups()
+    client.style([(1, 3, 1, 2), (4, 5, 3, 4)], italic=True)
+    assert client.problems == []
+    assert client.left_out == 3

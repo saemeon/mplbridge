@@ -428,8 +428,9 @@ class TableClient(TableTarget):
     `style_levels` and `style_cells`, once per property. Each raises
     `Unsupported` here; a subclass overrides what its service can do, and raises
     `Unsupported` for a property it cannot set at that scope. Cells that a
-    coarse scope refuses go to `style_cells`; what no method takes is a
-    problem. A selection is never widened.
+    coarse scope refuses go to `style_cells`; what no method takes goes to
+    `problem`, which words it. Properties at their default (no background, not
+    bold, `align` None) are not dispatched. A selection is never widened.
 
     Attributes
     ----------
@@ -639,10 +640,37 @@ class TableClient(TableTarget):
             try:
                 self.style_cells(cells, **prop)
             except Unsupported as error:
-                key = f"table {self.node.key}: " if self.node.key else ""
-                problem = f"{key}cannot set {name}={value!r} on {list(cells)}: {error}"
-                _note(problems, problem, strict, error)
+                problem = self.problem(cells, name, value, error)
+                if problem is not None:
+                    _note(problems, problem, strict, error)
         return problems
+
+    def problem(
+        self, blocks: tuple[Block, ...], name: str, value: Any, error: Unsupported
+    ) -> str | None:
+        """Return the problem of a style property that no scope took.
+
+        Override it to word the problem, or to count what is left out and
+        report it in another way: None adds no problem.
+
+        Parameters
+        ----------
+        blocks : tuple of tuple of int
+            The cells left out, as exact, disjoint blocks on the drawn grid.
+        name : str
+            The property: a field of `ir.CellStyle`, or "format".
+        value : object
+            Its value.
+        error : chartbridge.client.Unsupported
+            Why `style_cells` refused it.
+        """
+        key = (
+            f"table {self.node.key}: "
+            if self.node is not None and self.node.key
+            else ""
+        )
+        problem = f"{key}cannot set {name}={value!r} on {list(blocks)}: {error}"
+        return problem
 
 
 def _note(problems: list[str], problem: str, strict: bool, error: Exception) -> None:
