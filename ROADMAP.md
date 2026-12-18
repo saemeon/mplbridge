@@ -6,6 +6,7 @@ Bridge charts between plotting libraries through chartir, a neutral, versioned c
 ## Todo
 - [ ] [Reader covers the crawl](#reader-covers-the-crawl)
 - [ ] [dygraphs as the first user](#dygraphs-as-the-first-user)
+- [ ] [Reader gaps from the shim run](#reader-gaps-from-the-shim-run)
 
 ## Review
 
@@ -37,6 +38,30 @@ Each step: reader + chartir node + `MatplotlibTarget` (pixel round trip) + `Plot
 - [x] periods: the inverse of an axis's conversion (`__crawl_values__` on converter, locator or formatter; pandas built in), `Axis.time_unit`
 - [ ] shim to the old records and the export tests, in the in-house library (owner)
 - tables are in scope: the table drawing moves to mpltablelayers, and tables should export through chartir to other formats too [owner 2026-12-18]; design in its own session
+
+#### Reader gaps from the shim run
+done when: each gap below is read, or reported in `unread`, with a test that failed before the fix
+From the first run of the in-house export tests on the reader (2026-12-18), and the design review and coverage audit of the same day.
+- [ ] dates without an inverse: use the drawn numbers (`convert_units`, `num2date`), not `astype` of the data (pandas Periods became period ends)
+- [ ] limits do not go through the inverse (a limit at a period position snapped to the period start)
+- [ ] set or automatic limits: keep whether the user set them (`get_autoscale*_on`)
+- [ ] style fields: `Line` marker size, alpha and marker face colour (hollow markers); hatches; per-bar colours; RGBA rect colours
+- [ ] annotations: arrows with more arrowprops, a lone `FancyArrowPatch`, a text at x in data and y in axes fractions, offset annotations and `bar_label`
+- [ ] `LineCollection` (vlines, hlines, eventplot, network edges), `broken_barh`, `axline`, `quiver`
+- [ ] error bars: `errorevery` (fewer ends than centres breaks `ErrorBar`), limits (`lolims` and the like)
+- [ ] dodged bars on a date axis (no "dodge" today; their offsets must not vote for the time unit)
+- [ ] a stack with one positive and one negative part per position
+- [ ] empty artists (legend handles only) are not marks; hidden artists are skipped; blank texts give no unread note
+- [ ] points coloured by value keep their classes and names; a colourbar as their legend
+- [ ] number formats: "%d" keeps the integer kind; `PercentFormatter` without symbol or with automatic decimals
+- [ ] tick names drop empty labels
+- [ ] transforms compared by identity, not by value (a text in figure coordinates passed as axes coordinates); `axhline` on an empty Axes reads as a line
+- [ ] marker "." in `plot` and `scatter` read the same way
+- [ ] an artist id (`gid`) on marks, for series keys
+- [ ] a line with category or date y values crashes the read; one artist that fails must become an `unread` note, not an exception
+- [ ] silent drops: `Table`, inset and child axes, secondary axes, figure legends, polar and 3D projections land in `unread`
+- [ ] boxplot lines read as `Box`, not as plain lines
+- [ ] legend on the twin axes, figure legends
 
 #### dygraphs as the first user
 done when: a matplotlib time-series figure becomes a dygraphs chart through chartbridge (reader → chartir → a dygraphs client), with tests
