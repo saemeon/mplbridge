@@ -208,6 +208,36 @@ class PlotlyChart(ChartClient):
         self._layout.setdefault("shapes", []).append(shape)
         return shape
 
+    def heatmap(self, x: Any, y: Any, values: Any, **style: Any) -> Self:
+        """Add a heatmap trace; classes become a colour scale with steps."""
+        scale = style.get("scale")
+        if scale is None:
+            raise Unsupported("PlotlyChart needs the colour scale of a heatmap")
+        domain, colors = list(scale["domain"]), [_hex_rgba(c) for c in scale["range"]]
+        if scale["type"] == "threshold":
+            low, high = domain[0], domain[-1]
+            stops = [(d - low) / (high - low) for d in domain]
+            colorscale = [
+                [round(t, 9), color]
+                for i, color in enumerate(colors)
+                for t in (stops[i], stops[i + 1])
+            ]
+        else:
+            low, high = domain
+            n = len(colors) - 1
+            colorscale = [[round(i / n, 9), color] for i, color in enumerate(colors)]
+        trace = {
+            "type": "heatmap",
+            "x": _values(x),
+            "y": _values(y),
+            "z": [list(row) for row in values],
+            "colorscale": colorscale,
+            "zmin": low,
+            "zmax": high,
+        }
+        self._add(trace, style)
+        return self
+
     def pie(self, parts: list[tuple[str, Any]]) -> Self:
         """Add a pie trace over the whole plot area, and hide the axes."""
         arcs = [call for _, call in parts]
@@ -398,6 +428,11 @@ def _error_dicts(errors: dict[str, Any]) -> dict[str, Any]:
                 **style,
             }
     return dicts
+
+
+def _hex_rgba(color: str) -> str:
+    """Return "#rrggbbaa" as Plotly's "rgba(r, g, b, a)"."""
+    return _rgba(color[:7], int(color[7:9] or "ff", 16) / 255)
 
 
 def _rgba(color: str, alpha: float | None) -> str:

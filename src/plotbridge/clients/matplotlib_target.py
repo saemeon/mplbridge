@@ -197,6 +197,40 @@ class MatplotlibTarget(Target):
         ax.add_patch(Wedge((x, y), radius, theta, theta2, width=width, **kwargs))
         return self
 
+    def heatmap(self, x: Any, y: Any, values: Any, **style: Any) -> Self:
+        """Draw cells with `Axes.pcolormesh`, with the colour scale if there is one."""
+        import numpy as np
+        from matplotlib.colors import BoundaryNorm, ListedColormap, Normalize
+
+        ax = self._on(style)
+        grid = np.ma.masked_invalid(
+            np.array(
+                [[np.nan if v is None else v for v in row] for row in values], float
+            )
+        )
+        kwargs: dict[str, Any] = {
+            "edgecolors": style.get("edgecolor") or "none",
+            "linewidth": style.get("linewidth", 0.0),
+            "zorder": style.get("zorder", 1.0),
+        }
+        if style.get("label") is not None:
+            kwargs["label"] = style["label"]
+        edges = list(style["xedges"]), list(style["yedges"])
+        scale = style.get("scale")
+        if scale is None:
+            colors = [[c or "#00000000" for c in row] for row in style["colors"]]
+            ax.pcolormesh(
+                *edges, np.array([[_rgba(c) for c in r] for r in colors]), **kwargs
+            )
+            return self
+        cmap = ListedColormap(list(scale["range"]))
+        if scale["type"] == "threshold":
+            norm = BoundaryNorm(list(scale["domain"]), cmap.N)
+        else:
+            norm = Normalize(*scale["domain"])
+        ax.pcolormesh(*edges, grid, cmap=cmap, norm=norm, **kwargs)
+        return self
+
     def pie(self, parts: list[tuple[str, Any]]) -> Self:
         """Draw slices with `Axes.pie`, which also hides the frame and the ticks."""
         arcs = [call for _, call in parts]
@@ -327,6 +361,12 @@ def _errorbar_kwargs(y: Any, x: Any, style: dict[str, Any]) -> dict[str, Any]:
         high = [hi - c for c, hi in zip(x, style["xhigh"], strict=True)]
         kwargs["xerr"] = [low, high]
     return kwargs
+
+
+def _rgba(color: str) -> tuple[float, ...]:
+    from matplotlib.colors import to_rgba
+
+    return to_rgba(color)
 
 
 def _without_none(style: dict[str, Any]) -> dict[str, Any]:

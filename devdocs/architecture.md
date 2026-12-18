@@ -21,7 +21,7 @@ The Pandoc pattern: readers → one small neutral format → writers.
 - **Series, not a grammar:** most clients (Plotly traces, Highcharts, Excel, ECharts, REST chart services) take lists of typed series.
 - **Nodes:** Document (version, `meta`, figures) → Figure (size, texts, charts) → Chart (axes, marks, legend, unread) → Axis and Mark.
 - **Axes carry a unit kind:** number, date, period or category. Clients then never turn matplotlib date numbers back into dates, periods or category names.
-- **Marks are typed, one kind per class:** line, area, bar, point, errorbar, boxplot, rect, arc, rule, text, arrow. Annotations are marks, so z-order works the same for all. Each mark names its axes by ID (`x`, `y`, `y2`); horizontal bars have `orient: "horizontal"`.
+- **Marks are typed, one kind per class:** line, area, bar, point, errorbar, boxplot, rect, arc, heatmap, rule, text, arrow. A heatmap carries its colour `Scale` (Vega-Lite names: type "threshold" or "linear", domain, range). Annotations are marks, so z-order works the same for all. Each mark names its axes by ID (`x`, `y`, `y2`); horizontal bars have `orient: "horizontal"`.
 - **Relations are `Group` nodes** ("stack", "dodge", "with_errors", or a library's own, such as `mylib.waterfall`), with the plain marks as parts. Groups nest: bars with error bars inside a dodge. A client uses the highest level it knows, else the parts.
 - **Only what the crawl needs today.** No JSON Schema and no `Raw` node until a client needs them.
 

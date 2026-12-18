@@ -11,7 +11,12 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.axis import Axis as MplAxis
 from matplotlib.category import StrCategoryConverter
-from matplotlib.collections import FillBetweenPolyCollection, PathCollection
+from matplotlib.collections import (
+    FillBetweenPolyCollection,
+    PathCollection,
+    PolyQuadMesh,
+    QuadMesh,
+)
 from matplotlib.colors import to_hex, to_rgba
 from matplotlib.container import BarContainer, ErrorbarContainer, StemContainer
 from matplotlib.figure import Figure as MplFigure
@@ -27,6 +32,7 @@ def read_figure(fig: MplFigure) -> ir.Figure:
     """Return the plotir of a matplotlib figure.
 
     A twin Axes (`twinx`) is read with the Axes it belongs to, as its y2 axis.
+    Colour bars are left out: a `Heatmap` holds its colour scale.
 
     Parameters
     ----------
@@ -34,7 +40,11 @@ def read_figure(fig: MplFigure) -> ir.Figure:
         The figure to read.
     """
     twins = {id(twin) for ax in fig.axes if (twin := _twin(ax)) is not None}
-    charts = tuple(read_axes(ax) for ax in fig.axes if id(ax) not in twins)
+    charts = tuple(
+        read_axes(ax)
+        for ax in fig.axes
+        if id(ax) not in twins and ax.get_label() != "<colorbar>"
+    )
     width, height = fig.get_size_inches()
     figure = ir.Figure(charts=charts, size=(float(width), float(height)))
     return figure
@@ -135,6 +145,8 @@ def _read_marks(ax: Axes, x: ir.Axis, y: ir.Axis) -> tuple[list[ir.Mark], list[s
             add(collection, _area(collection, x))
         elif isinstance(collection, PathCollection) and _in_data(ax, collection):
             add(collection, _point(collection, x, y))
+        elif isinstance(collection, (QuadMesh, PolyQuadMesh)):
+            add(collection, _mesh(collection, ax, x, y))
         else:
             unread.append(f"{type(collection).__name__} ({collection.get_label()})")
     for line in ax.lines:
@@ -158,6 +170,8 @@ def _read_marks(ax: Axes, x: ir.Axis, y: ir.Axis) -> tuple[list[ir.Mark], list[s
             add(patch, _rect(patch, ax, x, y))
     for text in ax.texts:
         add(text, _text(text, ax, x, y))
+    for image in ax.images:
+        add(image, _image(image, ax, x, y))
     found.sort(key=lambda pair: (_zorder(pair[1]), position.get(id(pair[0]), 0)))
     marks = relate([mark for _, mark in found])
     return marks, unread
@@ -439,6 +453,108 @@ def _pies(marks: list[ir.Mark]) -> list[ir.Mark]:
 
 def _ring(arc: ir.Arc) -> tuple[float, float, float, float]:
     return arc.x, arc.y, arc.radius, arc.inner_radius
+
+
+def _mesh(mesh: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Heatmap | str:
+    """Return the cells of `pcolormesh` or `pcolor` on a rectilinear grid."""
+    corners = np.asarray(mesh.get_coordinates(), dtype=float)  # (rows+1, cols+1, 2)
+    xs, ys = corners[0, :, 0], corners[:, 0, 1]
+    rectilinear = np.allclose(corners[..., 0], xs) and np.allclose(
+        corners[..., 1], ys[:, None]
+    )
+    if not rectilinear or mesh.get_transform() != ax.transData:
+        return f"{type(mesh).__name__} not on a rectilinear grid in data units"
+    values = np.ma.masked_invalid(np.ma.asarray(mesh.get_array(), dtype=float))
+    if values.ndim != 2:
+        return f"{type(mesh).__name__} of colours, not values"
+    return _cells(mesh, values, xs, ys, x, y)
+
+
+def _image(image: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Heatmap | str:
+    """Return the cells of `imshow`: each pixel of the image is a cell."""
+    values = np.ma.masked_invalid(np.ma.asarray(image.get_array(), dtype=float))
+    if values.ndim != 2 or image.get_transform() != ax.transData:
+        return "image of colours, or not in data units (imshow)"
+    left, right, bottom, top = image.get_extent()
+    rows, columns = values.shape
+    xs = np.linspace(left, right, columns + 1)
+    first, last = (top, bottom) if image.origin == "upper" else (bottom, top)
+    ys = np.linspace(first, last, rows + 1)
+    return _cells(image, values, xs, ys, x, y)
+
+
+def _cells(
+    artist: Any, values: Any, xs: Any, ys: Any, x: ir.Axis, y: ir.Axis
+) -> ir.Heatmap:
+    """Return a heatmap with columns and rows in increasing order."""
+    if xs[-1] < xs[0]:
+        xs, values = xs[::-1], values[:, ::-1]
+    if ys[-1] < ys[0]:
+        ys, values = ys[::-1], values[::-1]
+    colors = np.asarray(artist.to_rgba(values, alpha=artist.get_alpha()), dtype=float)
+    mask: list[list[bool]] = np.ma.getmaskarray(values).tolist()
+    edges = artist.get_edgecolor() if hasattr(artist, "get_edgecolor") else []
+    edge = to_rgba(edges[0]) if len(edges) else (0, 0, 0, 0)
+    widths = np.asarray(getattr(artist, "get_linewidth", lambda: [0.0])(), float)
+    heatmap = ir.Heatmap(
+        x=_coords((xs[:-1] + xs[1:]) / 2, x),
+        y=_coords((ys[:-1] + ys[1:]) / 2, y),
+        values=tuple(
+            tuple(None if m else float(v) for v, m in zip(row, gaps, strict=True))
+            for row, gaps in zip(values.filled(np.nan).tolist(), mask, strict=True)
+        ),
+        xedges=_coords(xs, x),
+        yedges=_coords(ys, y),
+        colors=tuple(
+            tuple(
+                None if m else to_hex(c, keep_alpha=True)
+                for c, m in zip(row, gaps, strict=True)
+            )
+            for row, gaps in zip(colors.tolist(), mask, strict=True)
+        ),
+        scale=_scale(artist),
+        edgecolor=None if edge[3] == 0 else to_hex(edge, keep_alpha=True),
+        linewidth=float(widths.ravel()[0]) if widths.size else 0.0,
+        label=_label(artist.get_label()),
+        zorder=float(artist.get_zorder()),
+    )
+    return heatmap
+
+
+def _scale(mappable: Any) -> ir.Scale:
+    """Return the colour scale of a mappable: classes, or a continuous colour map.
+
+    Classes come from a `BoundaryNorm`, or from a colour map with few colours and
+    a plain norm (equal classes from vmin to vmax).
+    """
+    from matplotlib.colors import BoundaryNorm, ListedColormap
+
+    cmap, norm = mappable.get_cmap(), mappable.norm
+    if isinstance(norm, BoundaryNorm):
+        edges = [float(b) for b in norm.boundaries]
+    elif (
+        isinstance(cmap, ListedColormap)
+        and cmap.N < 256
+        and type(norm).__name__ == "Normalize"
+    ):
+        edges = [float(b) for b in np.linspace(norm.vmin, norm.vmax, cmap.N + 1)]
+    else:
+        colors = cmap(np.linspace(0, 1, cmap.N), alpha=mappable.get_alpha())
+        scale = ir.Scale(
+            type="linear",
+            domain=(float(norm.vmin), float(norm.vmax)),
+            range=tuple(to_hex(c, keep_alpha=True) for c in colors),
+        )
+        return scale
+    middles = [(low + high) / 2 for low, high in itertools.pairwise(edges)]
+    colors = cmap(norm(middles), alpha=mappable.get_alpha())
+    scale = ir.Scale(
+        type="threshold",
+        domain=tuple(edges),
+        range=tuple(to_hex(c, keep_alpha=True) for c in colors),
+        names=tuple(f"{low:g} to {high:g}" for low, high in itertools.pairwise(edges)),
+    )
+    return scale
 
 
 def _stairs(patch: Any, ax: Axes, x: ir.Axis) -> ir.Line | ir.Area | str:

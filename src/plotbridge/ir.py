@@ -15,11 +15,13 @@ __all__ = [
     "ErrorBar",
     "Figure",
     "Group",
+    "Heatmap",
     "Line",
     "Mark",
     "Point",
     "Rect",
     "Rule",
+    "Scale",
     "Text",
 ]
 
@@ -468,6 +470,76 @@ class Arc:
 
 
 @dataclass(frozen=True)
+class Scale:
+    """A colour scale: how values map to colours, named as in Vega-Lite.
+
+    Parameters
+    ----------
+    type : {"threshold", "linear"}
+        "threshold": classes, each value gets the colour of its class.
+        "linear": colours run continuously from the first to the last domain value.
+    domain : tuple of float
+        "threshold": the class edges, from the lowest to the highest (one more
+        than colours). "linear": the lowest and the highest value.
+    range : tuple of str
+        Colours as hex with alpha, "#rrggbbaa". "threshold": one per class.
+        "linear": colours at equal steps from the lowest to the highest value.
+    names : tuple of str
+        "threshold": a name per class, e.g. "3 to 6". "linear": empty.
+    """
+
+    type: str
+    domain: tuple[float, ...]
+    range: tuple[str, ...]
+    names: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Heatmap:
+    """Cells on a grid, coloured by their values (`pcolormesh`, `pcolor`, `imshow`).
+
+    Parameters
+    ----------
+    x : tuple
+        Centre of each column in data units: floats, or `datetime.datetime` on a
+        date axis.
+    y : tuple
+        Centre of each row in data units, from the lowest up.
+    values : tuple of tuple of float
+        A row of values per row, from the lowest row up; None for an empty cell.
+    xedges, yedges : tuple
+        Edges of the columns and rows in data units, one more than columns or rows.
+    colors : tuple of tuple of str
+        Colour of each cell as drawn, as hex with alpha; None for an empty cell.
+    scale : Scale, optional
+        The colour scale the colours come from; None if unknown.
+    edgecolor : str, optional
+        Colour of the lines between cells as hex with alpha; None for none.
+    linewidth : float
+        Width of the lines between cells in points.
+    label : str, optional
+        Legend text. None if the cells are not in the legend.
+    zorder : float
+        Drawing order; higher is drawn on top.
+    yaxis : str
+        ID of the y axis the mark uses: "y", or "y2" for the twin axis.
+    """
+
+    x: tuple[Any, ...]
+    y: tuple[Any, ...]
+    values: tuple[tuple[float | None, ...], ...]
+    xedges: tuple[Any, ...]
+    yedges: tuple[Any, ...]
+    colors: tuple[tuple[str | None, ...], ...]
+    scale: Scale | None = None
+    edgecolor: str | None = None
+    linewidth: float = 0.0
+    label: str | None = None
+    zorder: float = 1.0
+    yaxis: str = "y"
+
+
+@dataclass(frozen=True)
 class Group:
     """Marks that belong together, e.g. a stack of bars.
 
@@ -487,7 +559,9 @@ class Group:
     marks: tuple[Mark, ...]
 
 
-Mark = Union[Line, Bar, Area, Point, ErrorBar, Rule, Rect, Text, Arc, Group]  # noqa: UP007 - a runtime alias on Python 3.10
+Mark = Union[  # noqa: UP007 - a runtime alias on Python 3.10
+    Line, Bar, Area, Point, ErrorBar, Rule, Rect, Text, Arc, Heatmap, Group
+]
 
 
 @dataclass(frozen=True)

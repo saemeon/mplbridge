@@ -180,6 +180,22 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot show an arc")
 
+    def heatmap(self, x: Any, y: Any, values: Any, **style: Any) -> Self:
+        """Add cells on a grid, coloured by their values.
+
+        Parameters
+        ----------
+        x, y : sequence
+            Centres of the columns and of the rows (from the lowest up).
+        values : sequence of sequence of float
+            A row of values per row; None for an empty cell.
+        **style
+            xedges, yedges, colors, scale (a dict as `dataclasses.asdict` gives
+            for `ir.Scale`), edgecolor, linewidth, label, zorder, yaxis, as in
+            `ir.Heatmap`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show a heatmap")
+
     def pie(self, parts: list[tuple[str, Any]]) -> Self:
         """Add a pie: slices with one centre that follow each other.
 
