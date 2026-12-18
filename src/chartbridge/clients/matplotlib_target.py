@@ -245,9 +245,11 @@ class MatplotlibTarget(Target):
         )
         x, x2, y, y2 = mark.x, mark.x2, mark.y, mark.y2
         if mark.xref == "axes" and mark.yref == "data" and y == y2:
-            ax.axhline(y, xmin=x, xmax=x2, **kwargs)
+            _shift(ax.axhline(y, xmin=x, xmax=x2, **kwargs), mark.offset)
         elif mark.xref == "data" and mark.yref == "axes" and x == x2:
-            ax.axvline(x, ymin=y, ymax=y2, **kwargs)
+            _shift(ax.axvline(x, ymin=y, ymax=y2, **kwargs), mark.offset)
+        elif mark.offset != (0.0, 0.0):
+            raise Unsupported("MatplotlibTarget shifts only axhline and axvline rules")
         elif mark.xref == mark.yref == "data":
             # one segment, as `vlines` draws it, so it reads back as a rule
             from matplotlib.collections import LineCollection
@@ -316,14 +318,25 @@ class MatplotlibTarget(Target):
             if not mark.text:  # an arrow alone: its ends are as drawn
                 props.update(shrinkA=0, shrinkB=0)
             xy = (mark.arrow_x, mark.arrow_y)
-            xytext = (mark.x, mark.y)
-            ax.annotate(mark.text, xy=xy, xytext=xytext, arrowprops=props, **kwargs)
-        elif mark.xref == mark.yref:
-            if mark.xref == "axes":
-                kwargs["transform"] = ax.transAxes
-            ax.text(mark.x, mark.y, mark.text, **kwargs)
+            if mark.offset != (0.0, 0.0):
+                if (mark.x, mark.y) != xy:
+                    raise Unsupported(
+                        "MatplotlibTarget shifts a text with an arrow only from "
+                        "the point the arrow points at"
+                    )
+                kwargs.update(xytext=mark.offset, textcoords="offset points")
+            else:
+                kwargs["xytext"] = (mark.x, mark.y)
+            ax.annotate(mark.text, xy=xy, arrowprops=props, **kwargs)
         else:
-            raise Unsupported("MatplotlibTarget cannot place a text in mixed units")
+            transforms = {
+                ("data", "data"): ax.transData,
+                ("axes", "axes"): ax.transAxes,
+                ("data", "axes"): ax.get_xaxis_transform(which="grid"),
+                ("axes", "data"): ax.get_yaxis_transform(which="grid"),
+            }
+            kwargs["transform"] = transforms[(mark.xref, mark.yref)]
+            _shift(ax.text(mark.x, mark.y, mark.text, **kwargs), mark.offset)
         return self
 
     def arc(self, mark: ir.Arc) -> Self:
@@ -759,6 +772,19 @@ def _errorbar_kwargs(mark: ir.ErrorBar) -> dict[str, Any]:
         if any(getattr(mark, field)):
             kwargs[field] = list(getattr(mark, field))
     return kwargs
+
+
+def _shift(artist: Any, offset: tuple[float, float]) -> None:
+    """Shift a drawn artist by `offset` points; a shifted line may leave the plot."""
+    if offset == (0.0, 0.0):
+        return
+    from matplotlib.transforms import offset_copy
+
+    shifted = offset_copy(
+        artist.get_transform(), artist.figure, *offset, units="points"
+    )
+    artist.set_transform(shifted)
+    artist.set_clip_on(False)
 
 
 def _without_none(style: dict[str, Any]) -> dict[str, Any]:

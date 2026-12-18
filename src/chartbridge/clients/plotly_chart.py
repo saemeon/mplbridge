@@ -188,6 +188,8 @@ class PlotlyChart(ChartClient):
 
     def rule(self, mark: ir.Rule) -> Self:
         """Add a line shape to the layout."""
+        if mark.offset != (0.0, 0.0):
+            raise Unsupported("PlotlyChart cannot shift a rule by points")
         shape = self._shape("line", mark)
         shape["line"] = {
             "color": _hex_rgba(mark.color),
@@ -221,6 +223,8 @@ class PlotlyChart(ChartClient):
             "textangle": -mark.rotation,
             "showarrow": False,
         }
+        if mark.offset != (0.0, 0.0):
+            note.update(xshift=_px(mark.offset[0]), yshift=_px(mark.offset[1]))
         if mark.arrow_x is not None:
             if mark.arrowtail != "none":
                 raise Unsupported("PlotlyChart cannot show an arrow at the text")

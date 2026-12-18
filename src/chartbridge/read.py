@@ -557,8 +557,14 @@ def _read_marks(
             add(line, _axline, line, ax, x, y)
         elif transform is ax.transData:
             add(line, _line, line, x, y)
-        elif transform is _across_x(ax) or transform is _across_y(ax):
+        elif (shift := _shifted(transform, ax)) and shift[0] in ACROSS:
             add(line, _rule, line, ax, x, y)
+        elif shift and shift[0] == ("data", "data"):
+            dx, dy = shift[1]
+            unread.append(
+                f"{_name(line)}: shifted by ({dx:g}, {dy:g}) points from its "
+                "data position (only lines across the plot keep a shift)"
+            )
         else:
             unread.append(
                 f"{_name(line)}: not in data coordinates, nor across the plot"
@@ -915,6 +921,33 @@ def _refs(transform: Any, ax: Axes) -> tuple[ir.Ref, ir.Ref] | None:
     return None
 
 
+def _shifted(
+    transform: Any, ax: Axes
+) -> tuple[tuple[ir.Ref, ir.Ref], tuple[float, float]] | None:
+    """Return the refs of a transform and its shift in points, or None.
+
+    The transform is one `_refs` knows, or one of those followed by a pure
+    shift in the display (`ScaledTranslation`, or `offset_copy` in any unit).
+    """
+    refs = _refs(transform, ax)
+    if refs is not None:
+        return refs, (0.0, 0.0)
+    # private API: a composite transform has no getter for its parts
+    first, then = getattr(transform, "_a", None), getattr(transform, "_b", None)
+    if first is None or then is None or not then.is_affine:
+        return None
+    refs = _refs(first, ax)
+    matrix = then.get_matrix()
+    if refs is None or not np.allclose(matrix[:2, :2], np.eye(2)):
+        return None
+    points = np.round(matrix[:2, 2] * 72 / ax.figure.dpi, 9)  # no float noise
+    return refs, (float(points[0]), float(points[1]))
+
+
+#: The refs of a line across the plot (`axhline`, `axvline`).
+ACROSS = (("axes", "data"), ("data", "axes"))
+
+
 def _coord(value: float, ref: str, axis: _AxisReading) -> Any:
     """Return one coordinate of an annotation (rule, rectangle, text, stem)."""
     if ref == "axes":
@@ -958,7 +991,8 @@ def _dash(linestyle: Any) -> ir.Dash | None:
 
 
 def _rule(line: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Rule:
-    xref, yref = _refs(line.get_transform(), ax) or ("data", "data")
+    shift = _shifted(line.get_transform(), ax)
+    (xref, yref), offset = shift or (("data", "data"), (0.0, 0.0))
     xs, ys = list(line.get_xdata()), list(line.get_ydata())
     mark = ir.Rule(
         x=_coord(_number(xs[0], ax.xaxis), xref, x),
@@ -967,6 +1001,7 @@ def _rule(line: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Rule:
         y2=_coord(_number(ys[-1], ax.yaxis), yref, y),
         xref=xref,
         yref=yref,
+        offset=offset,
         color=_hex(line.get_color(), line.get_alpha()),
         dash=_dash(line.get_linestyle()) or "solid",
         linewidth=float(line.get_linewidth()),
@@ -1025,20 +1060,27 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
     from matplotlib.text import Annotation
 
     arrow: dict[str, Any] = {}
+    offset = (0.0, 0.0)
     if isinstance(text, Annotation):
-        ref = ANNOTATION_REFS.get(
-            text.anncoords if isinstance(text.anncoords, str) else ""
-        )
+        anncoords = text.anncoords if isinstance(text.anncoords, str) else ""
+        ref = ANNOTATION_REFS.get(anncoords)
+        if anncoords in OFFSETS and isinstance(text.xycoords, str):
+            ref = ANNOTATION_REFS.get(text.xycoords)
         if ref is None or (text.arrowprops and text.xycoords != "data"):
             return (
-                f"annotation at {text.anncoords!r}, pointing at {text.xycoords!r} "
-                f"(only data or axes fraction, arrows to data) ({text.get_text()!r})"
+                f"text {text.get_text()!r}: an annotation at {text.anncoords!r}, "
+                f"pointing at {text.xycoords!r} (only data or axes fraction, or "
+                "an offset from them; arrows only to data)"
             )
         props = dict(text.arrowprops or {})
         if props and (set(props) - ARROWPROPS or "arrowstyle" not in props):
             other = ", ".join(sorted(set(props) - ARROWPROPS)) or "no arrowstyle"
             return f"annotation arrow with {other} ({text.get_text()!r})"
         position = text.xyann
+        if anncoords in OFFSETS:  # placed at xy, shifted by xyann
+            scale = 1.0 if anncoords == "offset points" else 72 / ax.figure.dpi
+            offset = (float(position[0]) * scale, float(position[1]) * scale)
+            position = text.xy
         xref = yref = ref
         if props:
             ends = ARROWS.get(str(props["arrowstyle"]))
@@ -1048,6 +1090,11 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
             tip = (_number(text.xy[0], ax.xaxis), _number(text.xy[1], ax.yaxis))
             if not text.get_text().strip():  # an arrow alone: its drawn ends
                 start = (_number(position[0], ax.xaxis), _number(position[1], ax.yaxis))
+                if offset != (0.0, 0.0):  # the start in data, where it is drawn
+                    pixels = ax.transData.transform(start)
+                    pixels += np.multiply(offset, ax.figure.dpi / 72)
+                    start = tuple(ax.transData.inverted().transform(pixels))
+                    offset = (0.0, 0.0)
                 position, tip = _shrunk(
                     ax, start, tip, props.get("shrinkA", 2), props.get("shrinkB", 2)
                 )
@@ -1061,10 +1108,10 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
                 "arrowwidth": None if width is None else float(width),
             }
     else:
-        refs = _refs(text.get_transform(), ax)
-        if refs is None:
+        shift = _shifted(text.get_transform(), ax)
+        if shift is None:
             return f"text {text.get_text()!r}: not in data or axes coordinates"
-        xref, yref = refs
+        (xref, yref), offset = shift
         position = text.get_position()
     mark = ir.Text(
         x=_coord(
@@ -1076,6 +1123,7 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
         text=text.get_text(),
         xref=xref,
         yref=yref,
+        offset=offset,
         color=_hex(text.get_color()),
         fontsize=float(text.get_fontsize()),
         align=text.get_ha(),
@@ -1089,6 +1137,8 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
 
 #: Annotation coordinates the reader reads -> `ir.Text.xref` and `yref`.
 ANNOTATION_REFS: dict[str, ir.Ref] = {"data": "data", "axes fraction": "axes"}
+#: Annotation offsets the reader reads.
+OFFSETS = ("offset points", "offset pixels")
 #: Annotation `arrowprops` the reader reads.
 ARROWPROPS = {"arrowstyle", "color", "linewidth", "lw", "shrinkA", "shrinkB"}
 

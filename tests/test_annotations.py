@@ -86,13 +86,12 @@ def test_rectangle_patch_in_data(round_trip):
     assert round_trip(fig) == []
 
 
-def test_other_patches_and_offset_annotations_are_unread():
+def test_other_patches_are_unread():
     _fig, ax = small_figure()
     ax.add_patch(Circle((0.5, 0.5), 0.1))
-    ax.annotate("x", xy=(0.5, 0.5), xytext=(5, 5), textcoords="offset points")
     chart = read_axes(ax)
     assert chart.marks == ()
-    assert len(chart.unread) == 2
+    assert len(chart.unread) == 1
 
 
 def test_alpha_is_rounded_as_agg_draws_it(round_trip):

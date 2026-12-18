@@ -98,3 +98,6 @@ The owner chose that the first in-house user shows the reader's notes to its use
 
 ## [2026-12-18] done | Reader gaps from the second shim run
 Group A of the second shim run (35 of 56 failures): tick formats with a factor or automatic decimals, arrows alone (annotations without text, arrow patches, quiver), annotations in axes fractions, a sloped axline clipped in x and y, error bar limits, fill_betweenx, legend handles that name series without a drawn legend, and clearer unread notes. Commits 77c096f to this one. The format "{x:d}" for "%d" was already read; the shim did not parse it.
+
+## [2026-12-18] decision | A shift in points is a field, not a new position
+An artist drawn at a data position and then shifted by points (an annotation at "offset points", `ScaledTranslation`, `offset_copy`) keeps its data position; `Text.offset` and `Rule.offset` hold the shift (right, up) in points. So clients that can shift by pixels (Plotly's xshift and yshift, Vega-Lite's dx and dy) keep the design, and the others can drop the shift. A line extended over the ticks is two rules across the plot, shifted along themselves; the reader does not merge them. The reader takes the parts of a composite transform from the private `_a` and `_b` (a guard test covers them), as subtracting transforms gave wrong shifts.

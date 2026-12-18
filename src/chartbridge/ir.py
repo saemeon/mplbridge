@@ -446,6 +446,9 @@ class Rule:
     xref, yref : {"data", "axes"}
         "data": data units; "axes": a fraction of the plot area, 0 to 1. A
         horizontal line across the plot has `xref="axes"`, x 0 and x2 1.
+    offset : tuple of float
+        Shift (right, up) in points from the position, as drawn, e.g. by
+        `offset_copy`; a shift along the line can extend it past the plot.
     color : str
         Colour as hex with alpha, "#rrggbbaa".
     dash : str or tuple of float
@@ -469,6 +472,7 @@ class Rule:
     y2: Any
     xref: Ref = "data"
     yref: Ref = "data"
+    offset: tuple[float, float] = (0.0, 0.0)
     color: str = "#000000ff"
     dash: Dash = "solid"
     linewidth: float = 1.5
@@ -541,6 +545,9 @@ class Text:
         (arrow_x, arrow_y), at the ends as drawn.
     xref, yref : {"data", "axes"}
         As in `Rule`.
+    offset : tuple of float
+        Shift (right, up) of the text in points from (x, y), as drawn, e.g. by
+        `annotate` with `textcoords="offset points"` or by `offset_copy`.
     color : str
         Colour as hex with alpha, "#rrggbbaa".
     fontsize : float
@@ -574,6 +581,7 @@ class Text:
     text: str
     xref: Ref = "data"
     yref: Ref = "data"
+    offset: tuple[float, float] = (0.0, 0.0)
     color: str = "#000000ff"
     fontsize: float = 10.0
     align: Literal["left", "center", "right"] = "left"

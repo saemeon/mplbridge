@@ -18,6 +18,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - `write` returns the problems and no longer adds them to `target.problems`; `ChartClient.from_chart(chart)` keeps them.
 
 ### Added
+- Shifts in points: `Text.offset` and `Rule.offset`. The reader reads annotations at `offset points` or `offset pixels`, and texts and lines across the plot whose transform is followed by a pure shift (`ScaledTranslation`, `offset_copy`), e.g. a line extended over the ticks and its label. An arrow alone from an offset is read at its drawn start. `MatplotlibTarget` draws shifts and texts at x in data and y in axes fractions; `PlotlyChart` shifts texts and refuses shifted rules.
 - `fill_betweenx` is read as an `Area` with `orient="horizontal"`; `MatplotlibTarget` draws it back, `PlotlyChart` refuses it.
 - Labelled artists that draw nothing (legend handles) name the unlabelled series of their colour also when no legend is drawn (owner's decision, 2026-12-18).
 - Error bar limits: `ErrorBar.lolims`, `uplims`, `xlolims` and `xuplims` per point, read from the arrows `errorbar` draws (they were read as plain caps, with a note). `MatplotlibTarget` draws them; `PlotlyChart` refuses them.

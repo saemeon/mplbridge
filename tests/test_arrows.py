@@ -1,5 +1,6 @@
 """Arrows alone: annotations without text, arrow patches and quiver."""
 
+import numpy as np
 import pytest
 from conftest import small_figure
 from matplotlib.figure import Figure
@@ -136,8 +137,46 @@ def test_annotation_in_axes_fraction_round_trip(round_trip):
     assert round_trip(fig) == []
 
 
-def test_annotation_offset_in_points_is_unread():
+def test_annotation_offset_in_points(round_trip):
+    fig, ax = small_figure()
+    ax.annotate("off", xy=(0.5, 0.5), xytext=(5, -3), textcoords="offset points")
+    (note,) = read_axes(ax).marks
+    assert (note.x, note.y, note.xref, note.offset) == (0.5, 0.5, "data", (5.0, -3.0))
+    assert round_trip(fig) == []
+
+
+def test_annotation_offset_in_pixels_with_an_arrow(round_trip):
+    fig, ax = small_figure()  # 100 dpi: 50 pixels are 36 points
+    ax.annotate(
+        "off",
+        xy=(0.5, 0.5),
+        xytext=(50, 0),
+        textcoords="offset pixels",
+        arrowprops={"arrowstyle": "->"},
+    )
+    (note,) = read_axes(ax).marks
+    assert note.offset == (36.0, 0.0)
+    assert (note.arrow_x, note.arrow_y) == (0.5, 0.5)
+    assert round_trip(fig) == []
+
+
+def test_an_arrow_alone_from_an_offset_starts_where_it_is_drawn():
+    fig, ax = small_figure()
+    ax.set(xlim=(0, 4), ylim=(0, 3))
+    props = {"arrowstyle": "->", "shrinkA": 0, "shrinkB": 0}
+    ax.annotate(
+        "", xy=(1, 1), xytext=(72, 0), textcoords="offset points", arrowprops=props
+    )
+    (arrow,) = read_axes(ax).marks
+    one = ax.transData.inverted().transform(
+        ax.transData.transform((1, 1)) + np.array([fig.dpi, 0])  # 72 points: 1 inch
+    )
+    assert arrow.offset == (0.0, 0.0)
+    assert np.allclose((arrow.x, arrow.y), one)
+
+
+def test_annotation_in_figure_points_is_unread():
     _fig, ax = small_figure()
-    ax.annotate("off", xy=(0.5, 0.5), xytext=(5, 5), textcoords="offset points")
+    ax.annotate("off", xy=(0.5, 0.5), xytext=(5, 5), textcoords="figure points")
     (note,) = read_axes(ax).unread
-    assert note.startswith("annotation at 'offset points'")
+    assert note.startswith("text 'off': an annotation at 'figure points'")
