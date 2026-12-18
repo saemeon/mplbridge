@@ -99,7 +99,7 @@ Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next
 - [x] writer: LaTeX booktabs (`mplbridge.clients.latex_table`)
 - [ ] compile the LaTeX and Typst outputs (no TeX or Typst where they were built)
 - [x] writer: Typst (`mplbridge.clients.typst_table`)
-- [ ] writer: great_tables (`mplbridge[gt]`)
+- [x] writer: great_tables (`mplbridge[gt]`, `mplbridge.clients.gt_table`)
 - [ ] writer: Plotly `go.Table`
 - [ ] fallback reader for a plain matplotlib or blume `Table` (texts, no values); matplotlib round trip
 - [ ] proposals M1–M12 of the design to mpltablelayers' roadmap, in its own session

@@ -413,13 +413,14 @@ Writers that report problems (2026-12-18, owner's task): each is a `TableClient`
 - Excel (`excel_table`, `mplbridge[excel]`): data cells keep their values, with an Excel number format from `Cell.format` (`number_format`: fixed, grouped, percent, integer, text around, strftime dates; others are problems); merged cells, fills, fonts, alignment (a cell without its own takes its column's), indents rounded to whole levels, borders by width (thin, medium, thick), notes as cell comments. Excel has no alpha, so a transparent colour is a problem.
 - LaTeX (`latex_table`), booktabs: head rows end with `\midrule`, foot rows start after one; spans as `\multicolumn` and `\multirow`; a cell alignment other than its column's as `\multicolumn{1}`; colours through colortbl (`\usepackage[table]{xcolor}`); bottom borders as `\cmidrule` with their width, black only; line breaks as a nested tabular. The first output line is a comment with the packages used. Not compiled where it was built (no TeX).
 - Typst (`typst_table`): shows every style field; colours keep their alpha. Markup characters are escaped with a backslash, and a text that starts with "." or "(" too, so it cannot continue a call before it. Not compiled where it was built (no Typst).
+- great_tables (`gt_table`, `mplbridge[gt]`): the first label column is the stub; a title row starts a row group named by its first cell's text (groups with the same text merge, as in great_tables); the last head row gives the column labels, each head row above it a spanner level. Texts go in as HTML through an identity `fmt`, so rich text and note marks stay. Styles map to `loc.body`, `loc.stub`, `loc.column_labels`, `loc.stubhead`, `loc.spanner_labels` and `loc.row_groups`; a cell with no such place is refused. Checked against `as_raw_html()` fragments.
 - Markdown (`markdown_table`): one head row, so head rows are joined per column (a problem); no spans; bold and italic; alignment of whole columns only; notes as GFM footnotes.
 
 Recommendations:
 - **In mplbridge, no dependencies**: HTML, Pandoc JSON, CSV. Pandoc JSON is the lever: one writer gives Word, LaTeX, Markdown and more, and Pandoc's table model is the node's model.
 - **In mplbridge, optional**: Plotly (the extra exists), Excel behind `mplbridge[excel]`, imported inside the client. Excel is where values and number formats pay off; `Cell.format` → an Excel number format needs a small translator ("{x:,.1f}" → "#,##0.0"), as the Plotly client already translates axis formats.
 - **Elsewhere**: the chart service client (in-house), the mpltablelayers target (mpltablelayers). excel_export_utils is R and its future is open; a Python port would rather depend on mplbridge than the other way round (ROADMAP question).
-- **Not now**: a pandas Styler or great_tables writer; Ideas.
+- **Not now**: a pandas Styler writer; Ideas. (great_tables: built on the owner's request, 2026-12-18, see above.)
 
 Checks, as for charts:
 - Golden JSON fixtures of the node; each writer: expected output for the same tables (HTML text, Pandoc JSON, CSV text, Excel cells read back with openpyxl).

@@ -261,3 +261,63 @@ def test_typst_rowspans_fonts_caption_and_escapes():
         "  caption: [Shares],\n"
         ")\n"
     )
+
+
+# great_tables ------------------------------------------------------------------------
+
+
+def gt_html(table):
+    pytest.importorskip(
+        "great_tables", reason="great_tables is missing: install mplbridge[gt]"
+    )
+    from mplbridge.clients.gt_table import GtWriter
+
+    writer = GtWriter.from_table(table)
+    found = writer.to_gt().as_raw_html()
+    return found[found.index("<table") :], writer.problems
+
+
+def test_great_tables_of_the_emissions_table():
+    text, problems = gt_html(emissions_table())
+    assert problems == [
+        "table emissions: great_tables has no spacer rows: 1 left out",
+        "table emissions: cannot set indent=1.0 on [(4, 5, 0, 1)]: "
+        "great_tables cannot show indent",
+        "table emissions: not read: CellEllipse",
+    ]
+    expected = [
+        # the year is a spanner over both quarters, bold with a rule below
+        '<th class="gt_center gt_columns_top_border gt_column_spanner_outer" '
+        'rowspan="1" colspan="2" style="text-align: center;font-weight: bold; '
+        "border-bottom: 0.5pt solid #000000;",
+        '<span class="gt_column_spanner">2024</span>',
+        'scope="col" id="c1">Q1</th>',
+        # the title row is an italic row group
+        'id="Emissions" style="font-style: italic;">Emissions</th>',
+        # the stub keeps its rich text
+        'class="gt_row gt_left gt_stub">CO<sub>2</sub></th>',
+        '<td style="color: var(--_gt-text-dark); background-color: #ffeecc; '
+        'font-weight: bold;" headers="Emissions stub-1 2024 c2" '
+        'class="gt_row gt_right">2.50<sup>1</sup></td>',
+        '<col style="width:50%;"/>',
+        '<span class="gt_from_md"><sup>1</sup> Provisional.</span>',
+    ]
+    for part in expected:
+        assert part in text
+    assert text.count("<tr>") == 2  # the spacer row is left out
+
+
+def test_great_tables_foot_rows_are_a_problem():
+    table = ir.Table(
+        colspecs=(ir.ColSpec(),),
+        head=(ir.Row((ir.Cell("A"),)),),
+        bodies=(ir.Body(rows=(ir.Row((ir.Cell("1"),)),)),),
+        foot=(ir.Row((ir.Cell("9", style=ir.CellStyle(bold=True)),)),),
+    )
+    text, problems = gt_html(table)
+    assert problems == [
+        "great_tables has no foot rows: 1 left out",
+        "cannot set bold=True on [(2, 3, 0, 1)]: "
+        "great_tables has no place for this cell",
+    ]
+    assert ">9<" not in text

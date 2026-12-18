@@ -38,6 +38,7 @@ excel = [
 ]
 gt = [
     "great-tables>=0.17",
+    "pandas>=2",
 ]
 
 [dependency-groups]
