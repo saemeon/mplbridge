@@ -751,6 +751,8 @@ class Figure:
         Width and height in inches.
     meta : dict
         Free metadata; libraries put their own entries here.
+    unread : tuple of str
+        What the reader could not read outside the charts, e.g. a figure legend.
     version : str
         Version of chartir.
     """
@@ -758,6 +760,7 @@ class Figure:
     charts: tuple[Chart, ...]
     size: tuple[float, float] = (6.4, 4.8)
     meta: dict[str, Any] = field(default_factory=dict, hash=False)
+    unread: tuple[str, ...] = ()
     version: str = VERSION
 
 

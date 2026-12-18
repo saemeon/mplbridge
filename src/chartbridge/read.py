@@ -57,7 +57,10 @@ def read_figure(fig: MplFigure, filters: Sequence[Filter] = ()) -> ir.Figure:
         if id(ax) not in twins and ax.get_label() != "<colorbar>"
     )
     width, height = fig.get_size_inches()
-    figure = ir.Figure(charts=charts, size=(float(width), float(height)))
+    unread = tuple(
+        f"figure legend ({len(lg.get_texts())} labels)" for lg in fig.legends
+    )
+    figure = ir.Figure(charts=charts, size=(float(width), float(height)), unread=unread)
     return figure
 
 
@@ -83,6 +86,8 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
     y = _axis(ax.yaxis, "y", "left", ax.get_ylim(), ax.get_ylabel(), axis_unread)
     marks, unread = _read_marks(ax, x, y)
     unread += axis_unread
+    if ax.name != "rectilinear":
+        unread.append(f"{ax.name} projection: read as x and y")
     readings = [x, y]
     twins = _twins(ax)
     for twin, direction in twins:
@@ -156,7 +161,11 @@ def _read_marks(
     found: list[tuple[Any, ir.Mark]] = []
     unread: list[str] = []
 
-    def add(artist: Any, mark: ir.Mark | str | None) -> None:
+    def add(artist: Any, read: Callable[..., Any], *args: Any) -> None:
+        try:
+            mark = read(*args)
+        except Exception as error:
+            mark = f"{_name(artist)}: {type(error).__name__}: {error}"
         if isinstance(mark, str):
             unread.append(mark)
         elif mark is not None:
@@ -167,68 +176,108 @@ def _read_marks(
         for c in ax.containers
         if isinstance(c, BarContainer) and c.errorbar is not None
     }
-    in_containers = set()
+    done = set()  # artists read, or left out on purpose
     for container in ax.containers:
         artists = _flat(container)
-        in_containers.update(id(artist) for artist in artists)
+        done.update(id(artist) for artist in artists)
         first = artists[0] if artists else None
+        if not any(_shown(artist) for artist in artists):
+            continue
         if hasattr(container, "__crawl__"):
-            add(first, _crawled(container, x, y))
+            add(first, _crawled, container, x, y)
         elif isinstance(container, BarContainer):
-            bar = _bar(container, x, y)
-            if not isinstance(bar, str) and container.errorbar is not None:
-                bar = _bar_with_errors(bar, container.errorbar, x, y, unread)
-            add(first, bar)
+            add(first, _bars_and_errors, container, x, y, unread)
         elif isinstance(container, ErrorbarContainer):
             if id(container) not in of_bars:
-                add(first, _errorbar_mark(container, x, y))
+                add(first, _errorbar_mark, container, x, y)
         elif isinstance(container, StemContainer):
-            add(first, _stems(container, ax, x, y))
+            add(first, _stems, container, ax, x, y)
         else:
             unread.append(type(container).__name__)
-    for artist in [*ax.collections, *ax.lines, *ax.patches, *ax.texts, *ax.images]:
-        if id(artist) not in in_containers and hasattr(artist, "__crawl__"):
-            add(artist, _crawled(artist, x, y))
-            in_containers.add(id(artist))
+    artists = [*ax.collections, *ax.lines, *ax.patches, *ax.texts, *ax.images]
+    for artist in [*artists, *ax.artists]:
+        if id(artist) in done:
+            continue
+        if not _shown(artist) or _empty(artist):
+            done.add(id(artist))
+        elif hasattr(artist, "__crawl__"):
+            add(artist, _crawled, artist, x, y)
+            done.add(id(artist))
     for collection in ax.collections:
-        if id(collection) in in_containers:
+        if id(collection) in done:
             continue
         if isinstance(collection, FillBetweenPolyCollection):
-            add(collection, _area(collection, x))
+            add(collection, _area, collection, x)
         elif isinstance(collection, PathCollection) and _in_data(ax, collection):
-            add(collection, _point(collection, x, y))
+            add(collection, _point, collection, x, y)
         elif isinstance(collection, (QuadMesh, PolyQuadMesh)):
-            add(collection, _mesh(collection, ax, x, y))
+            add(collection, _mesh, collection, ax, x, y)
         else:
-            unread.append(f"{type(collection).__name__} ({collection.get_label()})")
+            unread.append(_name(collection))
     for line in ax.lines:
-        if id(line) in in_containers:
+        if id(line) in done:
             continue
         transform = line.get_transform()
-        if transform == ax.transData:
-            add(line, _line(line, x, y))
-        elif transform in (_across_x(ax), _across_y(ax)):
-            add(line, _rule(line, ax, x, y))
+        if transform is ax.transData:
+            add(line, _line, line, x, y)
+        elif transform is _across_x(ax) or transform is _across_y(ax):
+            add(line, _rule, line, ax, x, y)
         else:
             unread.append(f"Line2D not in data coordinates ({line.get_label()})")
     for patch in ax.patches:
-        if id(patch) in in_containers:
+        if id(patch) in done:
             continue
         if isinstance(patch, StepPatch):
-            add(patch, _stairs(patch, ax, x))
+            add(patch, _stairs, patch, ax, x)
         elif isinstance(patch, Wedge):
-            add(patch, _arc(patch, ax))
+            add(patch, _arc, patch, ax)
         else:
-            add(patch, _rect(patch, ax, x, y))
+            add(patch, _rect, patch, ax, x, y)
     for text in ax.texts:
-        if id(text) not in in_containers:
-            add(text, _text(text, ax, x, y))
+        if id(text) not in done:
+            add(text, _text, text, ax, x, y)
     for image in ax.images:
-        if id(image) not in in_containers:
-            add(image, _image(image, ax, x, y))
+        if id(image) not in done:
+            add(image, _image, image, ax, x, y)
+    unread += [_name(a) for a in ax.artists if id(a) not in done]
+    unread += [f"table ({_name(table)})" for table in ax.tables]
+    unread += [f"inset or secondary axes ({_name(child)})" for child in ax.child_axes]
     found.sort(key=lambda pair: (_zorder(pair[1]), position.get(id(pair[0]), 0)))
     marks = relate([mark for _, mark in found])
     return marks, unread
+
+
+def _name(artist: Any) -> str:
+    """Return how an unread note names an artist: its type and its label."""
+    label = _label(artist.get_label()) if hasattr(artist, "get_label") else None
+    return f"{type(artist).__name__} ({label})" if label else type(artist).__name__
+
+
+def _shown(artist: Any) -> bool:
+    return bool(artist.get_visible()) if hasattr(artist, "get_visible") else True
+
+
+def _empty(artist: Any) -> bool:
+    """Return whether an artist draws nothing: a legend handle only, a blank text."""
+    from matplotlib.lines import Line2D
+    from matplotlib.text import Text
+
+    if isinstance(artist, Line2D):
+        return len(artist.get_xdata()) == 0
+    if isinstance(artist, Text):
+        return not artist.get_text().strip()
+    if isinstance(artist, PathCollection):
+        return len(artist.get_offsets()) == 0
+    return False
+
+
+def _bars_and_errors(
+    container: Any, x: _AxisReading, y: _AxisReading, unread: list[str]
+) -> ir.Mark | str:
+    bar = _bar(container, x, y)
+    if not isinstance(bar, str) and container.errorbar is not None:
+        return _bar_with_errors(bar, container.errorbar, x, y, unread)
+    return bar
 
 
 def _crawled(artist: Any, x: _AxisReading, y: _AxisReading) -> ir.Mark | str | None:
@@ -343,13 +392,18 @@ def _across_y(ax: Axes) -> Any:
 
 
 def _refs(transform: Any, ax: Axes) -> tuple[ir.Ref, ir.Ref] | None:
-    if transform == ax.transData:
+    """Return what the coordinates of a transform refer to, or None if unknown.
+
+    Transforms are compared by identity: a transform in figure fractions can
+    equal `transAxes` by value when the Axes fills the figure.
+    """
+    if transform is ax.transData:
         return "data", "data"
-    if transform == _across_x(ax):
+    if transform is _across_x(ax):
         return "axes", "data"
-    if transform == _across_y(ax):
+    if transform is _across_y(ax):
         return "data", "axes"
-    if transform == ax.transAxes:
+    if transform is ax.transAxes:
         return "axes", "axes"
     return None
 
@@ -1110,11 +1164,12 @@ def _tick_names(axis: MplAxis) -> tuple[tuple[float, ...], tuple[str, ...]]:
         except ValueError:
             return False
 
-    if isinstance(formatter, FixedFormatter):
-        return tuple(ticks), tuple(names)
-    if all(shows_position(t, n) for t, n in zip(ticks, names, strict=True)):
+    pairs = [(t, n) for t, n in zip(ticks, names, strict=True) if n]
+    if not isinstance(formatter, FixedFormatter) and all(
+        shows_position(t, n) for t, n in pairs
+    ):
         return (), ()
-    return tuple(ticks), tuple(names)
+    return tuple(t for t, _ in pairs), tuple(n for _, n in pairs)
 
 
 def _number_format(axis: MplAxis, unread: list[str]) -> str | None:

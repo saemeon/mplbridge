@@ -52,16 +52,16 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [ ] error bars: `errorevery` (fewer ends than centres breaks `ErrorBar`), limits (`lolims` and the like)
 - [ ] dodged bars on a date axis (no "dodge" today; their offsets must not vote for the time unit)
 - [ ] a stack with one positive and one negative part per position
-- [ ] empty artists (legend handles only) are not marks; hidden artists are skipped; blank texts give no unread note
+- [x] empty artists (legend handles only) are not marks; hidden artists are skipped; blank texts give no unread note
 - [ ] points coloured by value keep their classes and names; a colourbar as their legend
 - [ ] number formats: "%d" keeps the integer kind; `PercentFormatter` without symbol or with automatic decimals
-- [ ] tick names drop empty labels
-- [ ] transforms compared by identity, not by value (a text in figure coordinates passed as axes coordinates); `axhline` on an empty Axes reads as a line
+- [x] tick names drop empty labels
+- [x] transforms compared by identity, not by value (a text in figure coordinates passed as axes coordinates); `axhline` on an empty Axes reads as a line
 - [x] marker "." in `plot` and `scatter` read the same way
 - [ ] an artist id (`gid`) on marks, for series keys
 - [x] a line with category or date y values crashes the read
-- [ ] one artist that fails must become an `unread` note, not an exception
-- [ ] silent drops: `Table`, inset and child axes, secondary axes, figure legends, polar and 3D projections land in `unread`
+- [x] one artist that fails must become an `unread` note, not an exception
+- [x] silent drops: `Table`, inset and child axes, secondary axes, figure legends (`Figure.unread`), polar and 3D projections land in `unread`
 - [ ] boxplot lines read as `Box`, not as plain lines
 - [ ] legend on the twin axes, figure legends
 

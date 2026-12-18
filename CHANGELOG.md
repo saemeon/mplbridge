@@ -18,6 +18,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - JSON form of chartir: `ir.to_dict`, `ir.from_dict`, `ir.to_json`, `ir.from_json`, with a version check and golden fixtures.
 - `Target.group` for a library's own group kinds.
 - `twiny` is read as the axis "x2".
+- The reader never raises on one artist: a failure becomes an `unread` note. Hidden and empty artists are left out. Tables, inset and secondary axes, artists added with `add_artist`, other projections and figure legends (`Figure.unread`) are reported. Transforms are compared by identity, so `axhline` on an empty Axes is a rule and a text in figure fractions is not read as axes fractions. Empty tick labels are left out.
 - The point marker "." is read as a circle of a quarter of the area; a `Line` keeps its alpha and marker size; a line with names or dates on y is read instead of failing.
 - chartir nodes `Figure`, `Chart`, `Axis` (unit kinds number, date, category), `Line`, `Bar`, `Group` (`chartbridge.ir`).
 - Reader for lines and bars, with stacked bars as `Group("stack")` (`chartbridge.read`).
