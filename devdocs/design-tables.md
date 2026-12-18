@@ -206,6 +206,9 @@ Owner, 2026-12-18, on a pandas-style key engine on the `Table` node (a user edit
 | Empty rows as data, also an empty last row (kept for a chart row) | `Row.spacer`; nothing forbids a spacer row at the end of the last body | state it: an empty last row is a spacer row at the end of the last body, not dropped |
 | Title rows as data, not derived from the index | `Body.head`: a title row starts a new body | none; a title row at any drawn position splits the body there |
 | The label-column count as data, one for the whole table (in "titles" mode it differs from the number of index levels) | `Body.row_head_columns`, per body; Pandoc allows it to differ between bodies | add `Table.row_head_columns` (or a rule: every body has the same count); head rows and title rows carry cells for the label columns too, so the grid stays rectangular |
+| Each drawn track's region and position, for `table_spec()` (section 4.1) | head rows: their order gives the header position (0 at the top); body rows and columns: data positions follow by counting rows and columns that are neither spacer, title nor label; title and spacer tracks: the data position they stand before follows the same way | none for positions. `Row.header_level` above is needed only to map a head row to a column level's name, not for the track |
+| The label of each title row as given (`title_labels`) | a title row's text is in its cells; `Row.key` exists on every row | state it: a title row's `Row.key` holds its label as given. This replaces the proposed `Body.key`, and it also covers two title rows above one group |
+| Foot rows on the engine's grid | `Table.foot` exists (Pandoc); the engine's tracks have no foot region | the grids agree only for tables without foot rows. Options: the engine adds a region "foot" (mpltablelayers' choice), or `table_spec()` refuses a table with foot rows and `ranges` still covers them. Proposed: refuse for now, since no reader fills `foot` yet |
 
 The gaps are small fields with defaults or rules, so adding them now costs little and keeps the JSON stable when the engine comes. They are proposals for the owner's review of section 2, not yet part of the sketch.
 
@@ -260,6 +263,32 @@ Owner, 2026-12-18 (log: "Table clients take cell blocks; the selection engine mi
 3. **Selection.** A tuple of exact, disjoint rectangles in row-major order. Each selected cell is in exactly one rectangle, and no unselected cell is in any. The fewest rectangles is not required. On the engine side this is a new method `Cells.rects()` (not built yet; on mpltablelayers' roadmap). Its `Cells.blocks()` stays a drawing choice of the engine and may skip title and empty rows, so it is not the contract.
 4. **Same grid on both sides.** The engine's drawn grid has, as rows, one header row per column level, then the body rows with title rows and empty rows inserted, an empty last row kept for a chart row included; as columns, the label columns, then the body columns with empty spacer columns inserted. In "titles" mode a first-level index label moves to a title row of its own, so the number of label columns differs from the number of index levels. The two grids agree only if the node records spacer columns, empty rows, title rows and the label-column count as data, not derived from the index. Section 2.3 lists what the node still lacks for this.
 5. **Mixin.** The selectors (`loc`, `header`, `cells`, conditions) come as a mixin from the engine package. It reads only `host.table_spec()` and `host.table_data()`; the engine's indexer takes `(spec, select, data=None, wrap=None)`. A client class mixes it in on top of `TableClient`, e.g. `class MyClient(EngineMixin, TableClient)`, and its selections end as `style(selection.rects(), ...)`. chartbridge does not import the engine; a client that already has positions calls the block methods directly.
+
+**What `host.table_spec()` returns** (agreed with the mpltablelayers coordinator, 2026-12-18, pending the owner's review like the block format): any object of the shape below. The engine defines it as a structural `Protocol` in its own package; chartbridge never imports it.
+
+```
+GridLike:
+  index: pd.Index                    # data row keys; levels and names (MultiIndex allowed)
+  columns: pd.Index                  # data column keys; levels and names
+  drawn_rows: Sequence[TrackLike]    # one per drawn row, top to bottom
+  drawn_cols: Sequence[TrackLike]    # one per drawn column, left to right
+  title_labels: Sequence[Hashable]   # the label of each title row, in drawn order
+TrackLike:
+  region: str  # rows: "header" | "title" | "empty" | "body"; columns: "label" | "empty" | "body"
+  pos: int     # body: data position; header and label: level (0 at the top or left);
+               # title and empty: the data position it stands before (len: after the last)
+```
+
+The engine derives the shape, the region, the data key and the level of each position from this. Level names come from `index.names` and `columns.names`. `table_data()` gives the DataFrame, a separate argument the engine needs only for function keys, `pd.col` keys and `where`.
+
+From the node, `TableClient.table_spec()` builds it as follows; pandas is imported inside `table_spec()` and `table_data()` only, so chartbridge gets no pandas dependency:
+- `drawn_rows` from the rows of `grid(table)`: head rows are "header" with their order as `pos`; title rows (`Body.head`) "title"; spacer rows "empty"; other body rows "body" with their data position. `pos` of a title or empty track is the data position of the next body row (the number of body rows after the last).
+- `drawn_cols` from `colspecs`: the first `row_head_columns` are "label" with their order as `pos`; spacer columns "empty" with the data position of the next body column; the others "body".
+- `index` from the `Row.key` of the body rows (a MultiIndex if the keys are tuples), with `Table.index_names`; `columns` from the `ColSpec.key` of the body columns, with `Table.column_names`.
+- `title_labels` from the `Row.key` of the title rows.
+- `table_data()`: the `Cell.value` of the body cells in the body columns, with that index and those columns.
+
+Section 2.3 lists what the node lacks for this (level names, one label-column count, title labels on `Row.key`, foot rows).
 
 On the chartbridge side:
 - `ranges(table, field)` returns blocks in this format.
