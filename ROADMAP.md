@@ -75,7 +75,8 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 done when: chartbridge and mpltablelayers agree in writing on the block format that the table client interface takes and the selection engine's `Cells` gives, and the tables design (`devdocs/design-tables.md`) states it
 - chartbridge defines the table client interface on plain cell blocks and does not depend on the selection engine; the engine is mixed in on top [owner 2026-12-18]
 - [x] agree the block format with the mpltablelayers coordinator: half-open row and column ranges on `grid(table)`, exact disjoint rectangles (their `Cells.rects()`), the node records spacer columns, empty rows, title rows and the label-column count
-- [ ] the tables design states the block format, the base class on blocks and the mixin
+- [x] the tables design states the block format, the base class on blocks and the mixin (section 4.1 on the tables branch, 7fb79eb)
+- [ ] agree what `host.table_spec()` returns: mpltablelayers' own `TableSpec`, or a smaller spec interface that a chartbridge `TableClient` can build from the node
 
 #### dygraphs as the first user
 done when: a matplotlib time-series figure becomes a dygraphs chart through chartbridge (reader → chartir → a dygraphs client), with tests
