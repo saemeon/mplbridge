@@ -94,3 +94,56 @@ def test_a_container_that_iterates_live_holds_layers_added_later():
     figure = read_figure(fig)
     assert figure.charts == ()
     assert len(figure.tables) == 1
+
+
+def test_table_values_from_numpy_and_pandas_become_json_values():
+    import datetime
+    import json
+
+    import numpy as np
+    import pandas as pd
+    from matplotlib.container import Container
+    from matplotlib.patches import Rectangle
+
+    from chartbridge import ir
+
+    class Crawled(Container):
+        def __crawl__(self, x, y):
+            return table
+
+    cells = (
+        ir.Cell("3", np.int64(3)),
+        ir.Cell("", float("nan")),
+        ir.Cell("", pd.NA),
+        ir.Cell("", pd.NaT),
+        ir.Cell("", pd.Timestamp("2025-01-01")),
+        ir.Cell("", np.datetime64("2025-02-01")),
+        ir.Cell("", np.float32(0.5)),
+    )
+    table = ir.Table(
+        colspecs=(
+            ir.ColSpec(key=pd.Period("2025Q1", "Q")),
+            *(ir.ColSpec(key=np.int64(i)) for i in range(6)),
+        ),
+        bodies=(ir.Body(rows=(ir.Row(cells, key=(np.int64(1), "a")),)),),
+    )
+    fig, ax = small_figure()
+    ax.set_axis_off()
+    ax.add_container(Crawled([ax.add_patch(Rectangle((0, 0), 1, 1))]))
+    (read,) = read_figure(fig).tables
+    values = [cell.value for cell in read.bodies[0].rows[0].cells]
+    assert values == [
+        3,
+        None,
+        None,
+        None,
+        datetime.datetime(2025, 1, 1),
+        datetime.datetime(2025, 2, 1),
+        0.5,
+    ]
+    assert [type(v) for v in values[:1]] == [int]
+    assert read.colspecs[0].key == "2025Q1"
+    assert read.colspecs[0].start == datetime.datetime(2025, 1, 1)
+    assert read.bodies[0].rows[0].key == (1, "a")
+    assert ir.from_dict(ir.to_dict(read)) == read  # JSON round trip, equal node
+    json.dumps(ir.to_dict(read))  # numpy scalars would raise a TypeError

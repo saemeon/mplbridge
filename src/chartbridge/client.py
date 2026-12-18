@@ -630,14 +630,20 @@ class TableClient(TableTarget):
         problems: list[str] = []
         parts = tables.scopes(self.node, blocks)
         calls = {
-            "rows": lambda s, p: self.style_rows(s.index, s.flag, **p),
-            "columns": lambda s, p: self.style_columns(s.index, s.flag, **p),
+            "rows": lambda s, p: self.style_rows(s.index, s.labels, **p),
+            "columns": lambda s, p: self.style_columns(s.index, s.header, **p),
             "levels": lambda s, p: self.style_levels(s.index, **p),
         }
         for name, value in props.items():
             prop = {name: value}
             refused: list[Block] = []
             for scope in parts:
+                if scope.kind == "partial":
+                    error = Unsupported("part of a merged cell")
+                    problem = self.problem(scope.blocks, name, value, error)
+                    if problem is not None:
+                        _note(problems, problem, strict, error)
+                    continue
                 if scope.kind == "cells":
                     refused += scope.blocks
                     continue

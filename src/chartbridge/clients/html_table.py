@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import re
 from typing import TYPE_CHECKING
 
 from chartbridge import ir
@@ -115,7 +116,9 @@ def css(style: ir.CellStyle, align: str | None = None) -> str:
     if style.fontsize is not None:
         found.append(f"font-size: {_number(style.fontsize)}pt")
     if style.fontfamily is not None:
-        found.append(f"font-family: {style.fontfamily}")
+        # a font name cannot end the declaration or the attribute
+        name = re.sub(r"""[;"'{}<>\\]""", "", style.fontfamily)
+        found.append(f"font-family: '{name}'")
     if (style.align or align) is not None:
         found.append(f"text-align: {style.align or align}")
     if style.baseline is not None:
@@ -190,6 +193,9 @@ def _inlines(content: tuple[ir.Inline, ...]) -> str:
 
 def _color(color: str) -> str:
     """Return "#rrggbbaa" as CSS: without the alpha if it is opaque."""
+    if not re.fullmatch(r"#[0-9a-fA-F]{8}", color):
+        msg = f"colour {color!r}: give it as '#rrggbbaa'"
+        raise ValueError(msg)
     return color[:7] if color.lower().endswith("ff") and len(color) == 9 else color
 
 

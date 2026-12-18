@@ -16,9 +16,9 @@ def write_table(
     """Write one table to a target and return what it could not show.
 
     The target's `table` method gets the whole table. A `TableClient` writes its
-    data, spans and styles and returns its problems; another target either shows
-    the table or raises `Unsupported`. The target is not asked to keep the
-    problems.
+    data, spans and styles and keeps the problems in its `problems`, as its
+    `table` method does; another target either shows the table or raises
+    `Unsupported`.
 
     Parameters
     ----------
@@ -43,6 +43,8 @@ def write_table(
             raise ValueError(f"{key}{error}") from error
         problems.append(f"{key}{error}")
     problems += [f"{key}not read: {what}" for what in table.unread]
+    if isinstance(target, TableClient):
+        target.problems = list(problems)
     return problems
 
 

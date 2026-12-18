@@ -1,5 +1,6 @@
 """Table writers: HTML, CSV and Pandoc JSON, against hand-written outputs."""
 
+import pytest
 from test_table_node import emissions_table
 
 from chartbridge import ir
@@ -146,3 +147,29 @@ def test_writers_are_table_targets():
     assert len(csv.texts) == 2
     assert len(pandoc.to_document()["blocks"]) == 4
     assert write_table(small_table(), HtmlWriter()) == []
+
+
+def one_cell(cell):
+    return ir.Table(
+        colspecs=(ir.ColSpec(),), bodies=(ir.Body(rows=(ir.Row((cell,)),)),)
+    )
+
+
+def test_html_quotes_font_names_and_refuses_other_colours():
+    style = ir.CellStyle(fontfamily='Arial"; color: red')
+    assert "font-family: &#x27;Arial color: red&#x27;" in to_html(
+        one_cell(ir.Cell("a", style=style))
+    )
+    with pytest.raises(ValueError, match="#rrggbbaa"):
+        to_html(one_cell(ir.Cell("a", style=ir.CellStyle(color="red; x"))))
+
+
+def test_csv_quotes_commas_quotes_and_line_breaks():
+    cell = ir.Cell('a, "b"\nc')
+    assert to_csv(one_cell(cell), values=False) == '"a, ""b""\nc"\n'
+
+
+def test_pandoc_writes_a_line_break_in_a_text():
+    ((table, *_),) = [to_pandoc(one_cell(ir.Cell("a\nb")))]
+    cell = table["c"][4][0][3][0][1][0]
+    assert cell[4] == plain(string("a"), {"t": "LineBreak"}, string("b"))

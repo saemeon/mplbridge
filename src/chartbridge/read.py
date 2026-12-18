@@ -603,6 +603,65 @@ def _read_marks(
     return marks, unread
 
 
+def _plain_table(table: ir.Table) -> ir.Table:
+    """Return a table whose values and keys are JSON values (`ir.to_dict`).
+
+    numpy scalars become Python numbers, NaN, NaT and `pandas.NA` None, a
+    `pandas.Timestamp` or `numpy.datetime64` a `datetime.datetime`, and a
+    `pandas.Period` key its text, with its start in `ColSpec.start`.
+    """
+
+    def row(line: ir.Row) -> ir.Row:
+        cells = tuple(
+            dataclasses.replace(cell, value=_plain(cell.value)) for cell in line.cells
+        )
+        return dataclasses.replace(line, cells=cells, key=_plain(line.key))
+
+    def rows(lines: tuple[ir.Row, ...]) -> tuple[ir.Row, ...]:
+        return tuple(row(line) for line in lines)
+
+    def colspec(spec: ir.ColSpec) -> ir.ColSpec:
+        start = spec.start
+        if start is None and hasattr(spec.key, "start_time"):  # a pandas.Period
+            start = spec.key.start_time
+        return dataclasses.replace(spec, key=_plain(spec.key), start=_plain(start))
+
+    bodies = tuple(
+        dataclasses.replace(body, rows=rows(body.rows), head=rows(body.head))
+        for body in table.bodies
+    )
+    plain = dataclasses.replace(
+        table,
+        colspecs=tuple(colspec(spec) for spec in table.colspecs),
+        head=rows(table.head),
+        bodies=bodies,
+        foot=rows(table.foot),
+    )
+    return plain
+
+
+def _plain(value: Any) -> Any:
+    """Return a value of a table as a JSON value of chartir."""
+    if isinstance(value, tuple):
+        return tuple(_plain(v) for v in value)
+    if isinstance(value, np.datetime64):
+        if np.isnat(value):
+            return None
+        return value.astype("datetime64[us]").item()
+    if isinstance(value, np.generic):
+        value = value.item()
+    if type(value).__module__.startswith("pandas"):
+        if hasattr(value, "to_pydatetime"):  # Timestamp, or NaT
+            return None if value != value else value.to_pydatetime()
+        if hasattr(value, "start_time"):  # Period
+            return str(value)
+        if str(value) == "<NA>":
+            return None
+    if isinstance(value, float) and value != value:
+        return None
+    return value
+
+
 def _keyed_table(table: ir.Table, artist: Any) -> ir.Table:
     """Return a table with the artist's `gid` as its key, if it has none."""
     gid = artist.get_gid() if hasattr(artist, "get_gid") else None
@@ -695,7 +754,7 @@ def _crawled(
     """
     mark = artist.__crawl__(x.ir, y.ir)
     if isinstance(mark, ir.Table):
-        return mark
+        return _plain_table(mark)
     if mark is not None and not isinstance(mark, MARKS):
         return (
             f"{type(artist).__name__}.__crawl__ gave {type(mark).__name__}, not a mark"

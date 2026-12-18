@@ -27,6 +27,13 @@ __all__ = [
 #: half-open as Python slices.
 Block = tuple[int, int, int, int]
 
+#: The region of a drawn row ("header", "title", "empty", "body", "foot") or
+#: column ("label", "empty", "body").
+Region = Literal["header", "title", "empty", "body", "foot", "label"]
+
+#: What a `Scope` covers.
+ScopeKind = Literal["rows", "columns", "levels", "cells", "partial"]
+
 #: The fields `ranges`, `uniform` and the style scopes know: those of `ir.CellStyle`,
 #: and `format` of `ir.Cell`.
 STYLE_FIELDS = (*(f.name for f in dataclasses.fields(ir.CellStyle)), "format")
@@ -47,12 +54,12 @@ class Track:
         before (the number of data rows or columns after the last one).
     """
 
-    region: str
+    region: Region
     pos: int
 
 
 class Grid:
-    """The drawn grid of a table, with spans expanded.
+    """The drawn grid of a table, with spans expanded; made by `grid`.
 
     Attributes
     ----------
@@ -329,33 +336,41 @@ class Scope:
 
     Parameters
     ----------
-    kind : {"rows", "columns", "levels", "cells"}
-        Whole data rows, whole data columns, whole head rows, or single cells.
+    kind : {"rows", "columns", "levels", "cells", "partial"}
+        Whole data rows, whole data columns, whole head rows, single cells, or
+        positions of merged cells that the selection holds only in part.
     index : tuple of int
         Data positions of the rows or columns, head rows of the levels; empty for
-        "cells".
-    flag : bool
-        "rows": the row's label cells are in the selection too. "columns": the
-        column's head cells are. False for the others.
+        "cells" and "partial".
+    labels : bool
+        "rows": the rows' label cells are in the selection too.
+    header : bool
+        "columns": the columns' head cells are in the selection too.
     blocks : tuple of Block
         The grid positions the scope covers, as exact blocks.
     """
 
-    kind: str
+    kind: ScopeKind
     index: tuple[int, ...]
-    flag: bool
+    labels: bool
+    header: bool
     blocks: tuple[Block, ...]
 
 
 def scopes(table: ir.Table, blocks: Sequence[Block]) -> tuple[Scope, ...]:
     """Return a selection split into whole rows, whole columns, whole levels and cells.
 
-    A selection covers a data row if it holds every data cell of the row; label
-    and spacer columns do not count. It covers a data column if it holds every
-    data cell of the column; title and spacer rows do not count, so blocks split
-    by them still cover the column. Rows come first, then columns on the cells
-    left, then head rows, then single cells. Positions on spacer tracks hold no
-    data and are dropped; no scope covers a position outside the selection.
+    A merged cell is styled whole or not at all: if the selection holds only
+    part of it, those positions form the scope "partial", which no style method
+    takes. Of the rest, a selection covers a data row if it holds every data
+    cell of the row; label and spacer columns do not count. It covers a data
+    column if it holds every data cell of the column; title and spacer rows do
+    not count, so blocks split by them still cover the column, and selected
+    title cells stay for the scope "cells". Rows come first, then columns on the
+    cells left, then head rows, then single cells. Positions on spacer rows and
+    columns hold nothing to style and are dropped. Every other selected position
+    is in exactly one scope, and no scope covers a position outside the
+    selection.
 
     Parameters
     ----------
@@ -366,31 +381,41 @@ def scopes(table: ir.Table, blocks: Sequence[Block]) -> tuple[Scope, ...]:
     """
     drawn = grid(table)
     n_rows, n_cols = drawn.shape
-    left: set[tuple[int, int]] = set()
+    selected: set[tuple[int, int]] = set()
     for r0, r1, c0, c1 in blocks:
         if not (0 <= r0 <= r1 <= n_rows and 0 <= c0 <= c1 <= n_cols):
             msg = f"block {(r0, r1, c0, c1)} is outside the grid {n_rows} x {n_cols}"
             raise ValueError(msg)
-        left |= {(r, c) for r in range(r0, r1) for c in range(c0, c1)}
+        selected |= {(r, c) for r in range(r0, r1) for c in range(c0, c1)}
+    empty_rows, empty_cols = drawn.where("rows", "empty"), drawn.where("cols", "empty")
+    selected = {
+        (r, c) for r, c in selected if r not in empty_rows and c not in empty_cols
+    }
+    spacers = {(r, c) for r in empty_rows for c in range(n_cols)}
+    spacers |= {(r, c) for r in range(n_rows) for c in empty_cols}
+    partial = {
+        pos for pos in selected if not _extent(drawn, *pos) - spacers <= selected
+    }
+    left = selected - partial
     body_rows, body_cols = drawn.where("rows", "body"), drawn.where("cols", "body")
     labels, head = drawn.where("cols", "label"), drawn.where("rows", "header")
-    no_data_rows = drawn.where("rows", "empty", "title")
-    empty_rows, empty_cols = drawn.where("rows", "empty"), drawn.where("cols", "empty")
     found: list[Scope] = []
 
-    def take(kind: str, groups: dict[bool, list[tuple[int, set]]]) -> None:
+    def take(kind: ScopeKind, groups: dict[bool, list[tuple[int, set]]]) -> None:
         for flag in (False, True):
             if groups[flag]:
                 index = tuple(pos for pos, _ in groups[flag])
                 cells = set().union(*(positions for _, positions in groups[flag]))
-                found.append(Scope(kind, index, flag, rects(cells)))
+                with_labels = flag and kind == "rows"
+                with_header = flag and kind == "columns"
+                found.append(Scope(kind, index, with_labels, with_header, rects(cells)))
 
     rows: dict[bool, list[tuple[int, set]]] = {False: [], True: []}
     for r in body_rows:
         if body_cols and all((r, c) in left for c in body_cols):
             with_labels = bool(labels) and all((r, c) in left for c in labels)
             cells = {(r, c) for c in (*body_cols, *(labels if with_labels else ()))}
-            left -= cells | {(r, c) for c in empty_cols}
+            left -= cells
             rows[with_labels].append((drawn.rows[r].pos, cells))
     take("rows", rows)
     columns: dict[bool, list[tuple[int, set]]] = {False: [], True: []}
@@ -398,17 +423,27 @@ def scopes(table: ir.Table, blocks: Sequence[Block]) -> tuple[Scope, ...]:
         if body_rows and all((r, c) in left for r in body_rows):
             with_head = bool(head) and all((r, c) in left for r in head)
             cells = {(r, c) for r in (*body_rows, *(head if with_head else ()))}
-            left -= cells | {(r, c) for r in no_data_rows}
+            left -= cells
             columns[with_head].append((drawn.cols[c].pos, cells))
     take("columns", columns)
     levels: dict[bool, list[tuple[int, set]]] = {False: [], True: []}
     for r in head:
         if body_cols and all((r, c) in left for c in body_cols):
             cells = {(r, c) for c in body_cols}
-            left -= cells | {(r, c) for c in empty_cols}
+            left -= cells
             levels[False].append((drawn.rows[r].pos, cells))
     take("levels", levels)
-    left = {(r, c) for r, c in left if r not in empty_rows and c not in empty_cols}
     if left:
-        found.append(Scope("cells", (), False, rects(left)))
+        found.append(Scope("cells", (), False, False, rects(left)))
+    if partial:
+        found.append(Scope("partial", (), False, False, rects(partial)))
     return tuple(found)
+
+
+def _extent(drawn: Grid, row: int, col: int) -> set[tuple[int, int]]:
+    """Return the positions of the cell drawn at a position, spans included."""
+    r0, c0 = drawn.origin(row, col)
+    cell = drawn.cell(row, col)
+    rows = range(r0, r0 + cell.rowspan)
+    found = {(r, c) for r in rows for c in range(c0, c0 + cell.colspan)}
+    return found

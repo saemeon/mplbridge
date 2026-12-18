@@ -1,5 +1,8 @@
 """The drawn grid, cell blocks, style scopes and table clients."""
 
+import ast
+import random
+
 import pytest
 from test_table_node import emissions_table
 
@@ -125,19 +128,38 @@ def test_uniform_by_row_column_and_level():
 
 def test_a_full_row_block_is_a_row_with_its_label():
     (scope,) = scopes(two_groups(), [(1, 2, 0, 4)])
-    assert (scope.kind, scope.index, scope.flag) == ("rows", (0,), True)
+    assert (scope.kind, scope.index, scope.labels) == ("rows", (0,), True)
     assert scope.blocks == ((1, 2, 0, 2), (1, 2, 3, 4))  # not the spacer cell
 
 
 def test_a_column_split_by_a_title_row_is_a_column():
     (scope,) = scopes(two_groups(), [(1, 3, 3, 4), (4, 5, 3, 4)])
-    assert (scope.kind, scope.index, scope.flag) == ("columns", (1,), False)
+    assert (scope.kind, scope.index, scope.header) == ("columns", (1,), False)
 
 
-def test_a_column_with_its_head_cell_and_the_title_cell_in_between():
-    (scope,) = scopes(two_groups(), [(0, 5, 1, 2)])
-    assert (scope.kind, scope.index, scope.flag) == ("columns", (0,), True)
-    assert scope.blocks == ((0, 3, 1, 2), (4, 5, 1, 2))  # not the title cell
+def test_a_column_with_its_head_cell_and_a_part_of_the_title_in_between():
+    column, partial = scopes(two_groups(), [(0, 5, 1, 2)])
+    assert (column.kind, column.index, column.header) == ("columns", (0,), True)
+    assert column.blocks == ((0, 3, 1, 2), (4, 5, 1, 2))
+    # the title spans the whole row: one position of it is part of a merged cell
+    assert (partial.kind, partial.blocks) == ("partial", ((3, 4, 1, 2),))
+
+
+def test_selected_title_cells_of_a_column_are_not_lost():
+    # the review's case: the whole title cell (3, 0..4) and data column A
+    column, cells = scopes(two_groups(), [(3, 4, 0, 4), (1, 3, 1, 2), (4, 5, 1, 2)])
+    assert (column.kind, column.index, column.header) == ("columns", (0,), False)
+    assert (cells.kind, cells.blocks) == ("cells", ((3, 4, 0, 2), (3, 4, 3, 4)))
+
+
+def test_a_head_cell_that_spans_past_the_selection_is_partial():
+    # "2024" spans columns 1 and 2 of the emissions table; the selection has column 1
+    column, cells, partial = scopes(emissions_table(), [(0, 6, 1, 2)])
+    assert (column.kind, column.index, column.header) == ("columns", (0,), False)
+    assert column.blocks == ((3, 5, 1, 2),)  # row 5 is a spacer row
+    assert (cells.kind, cells.blocks) == ("cells", ((1, 2, 1, 2),))  # "Q1"
+    # "2024" and the title span past column 1
+    assert (partial.kind, partial.blocks) == ("partial", ((0, 1, 1, 2), (2, 3, 1, 2)))
 
 
 def test_a_head_row_is_a_level_and_its_corner_a_cell():
@@ -332,3 +354,93 @@ def test_style_cells_that_take_all_blocks_report_nothing():
     client.node = two_groups()
     client.style([(1, 2, 1, 2)], bold=True)
     assert client.problems == []
+
+
+def test_every_selected_cell_reaches_one_scope_and_no_scope_widens():
+    # a property test over random selections, against a count by hand of positions
+    rng = random.Random(0)
+    for table in (two_groups(), emissions_table()):
+        drawn = grid(table)
+        n_rows, n_cols = drawn.shape
+        spacer_rows = drawn.where("rows", "empty")
+        spacer_cols = drawn.where("cols", "empty")
+        for _ in range(500):
+            chosen = {
+                (r, c)
+                for r in range(n_rows)
+                for c in range(n_cols)
+                if rng.random() < 0.7
+            }
+            found = scopes(table, rects(chosen))
+            covered = [pos for scope in found for pos in positions(scope.blocks)]
+            assert len(covered) == len(set(covered))  # each in exactly one scope
+            expected = {
+                (r, c)
+                for r, c in chosen
+                if r not in spacer_rows and c not in spacer_cols
+            }
+            assert set(covered) == expected
+            for scope in found:
+                if scope.kind == "partial":
+                    continue
+                for pos in positions(scope.blocks):
+                    r0, c0 = drawn.origin(*pos)
+                    cell = drawn.cell(*pos)
+                    whole = {
+                        (r, c)
+                        for r in range(r0, r0 + cell.rowspan)
+                        for c in range(c0, c0 + cell.colspan)
+                        if r not in spacer_rows and c not in spacer_cols
+                    }
+                    assert whole <= chosen  # a styled merged cell lies wholly inside
+
+
+def positions(blocks):
+    return [
+        (r, c)
+        for r0, r1, c0, c1 in blocks
+        for r in range(r0, r1)
+        for c in range(c0, c1)
+    ]
+
+
+def test_every_selected_cell_reaches_a_method_or_a_problem():
+    rng = random.Random(1)
+    table = emissions_table()
+    drawn = grid(table)
+    n_rows, n_cols = drawn.shape
+    for refuse in ((), ("style_rows", "style_columns", "style_levels")):
+        for _ in range(200):
+            chosen = {
+                (r, c)
+                for r in range(n_rows)
+                for c in range(n_cols)
+                if rng.random() < 0.6 and r != 5  # row 5 is a spacer row
+            }
+            client = Recorder(refuse=refuse)
+            client.node = table
+            client.style(rects(chosen), bold=True)
+            reached = []
+            for call in client.calls:
+                name, *args, _props = call
+                if name == "style_cells":
+                    reached += positions(args[0])
+                else:
+                    (scope,) = [
+                        s
+                        for s in scopes(table, rects(chosen))
+                        if s.kind == name[6:] and s.index == args[0]
+                    ]
+                    reached += positions(scope.blocks)
+            for problem in client.problems:
+                reached += positions(
+                    ast.literal_eval(problem.split(" on ")[1].split(":")[0])
+                )
+            assert sorted(reached) == sorted(chosen)
+
+
+def test_write_table_keeps_the_problems_on_the_client():
+    client = Recorder(refuse={"merge"})
+    problems = write_table(emissions_table(), client)
+    assert client.problems == problems
+    assert "table emissions: not read: CellEllipse" in client.problems

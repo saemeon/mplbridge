@@ -23,6 +23,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `TableClient.problem`, a hook that words or counts what no style scope takes.
 - `TableClient.style_cells` can leave out some blocks: `Unsupported(..., blocks=...)` names them.
 - `ColSpec.start`: the start of the period a column shows, next to its key as given.
+- Style scopes after review: a merged cell is styled whole or not at all (the scope "partial" for parts of one, reported as problems); selected title cells of a covered column are no longer dropped; `Scope.labels` and `Scope.header` replace `Scope.flag`.
+- The reader turns numpy scalars, NaN, NaT, `pandas.NA`, timestamps and `Period` keys of a crawled table into JSON values.
+- `write_table` keeps the problems in a `TableClient`'s `problems`. HTML checks colours and quotes font names; Pandoc writes newlines as line breaks.
 - Table writers without dependencies: HTML (`chartbridge.clients.html_table`), CSV with values or texts (`chartbridge.clients.csv_table`) and Pandoc's JSON AST (`chartbridge.clients.pandoc_table`), each a function and a `TableTarget`.
 - The reader names unlabelled series after the legend entry of their colour, when the entry's symbol fits the mark (seaborn labels only its handles), with a note when one entry names several marks. A scatter with one colour per class gets `Point.classes`. Seaborn's subtitles become entry groups. Figure legends, legends added with `add_artist` and colour bars are read.
 - `Point.values` and `Point.scale` keep the values of `scatter(c=values)` and their colour scale.

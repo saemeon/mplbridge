@@ -169,10 +169,14 @@ def _runs(content: tuple[ir.Inline, ...]) -> list[dict[str, Any]]:
 
 
 def _words(text: str) -> list[dict[str, Any]]:
-    """Return plain text as Pandoc `Str` and `Space` inlines."""
+    """Return plain text as Pandoc `Str`, `Space` and `LineBreak` inlines."""
     found: list[dict[str, Any]] = []
-    for part in re.split(r"(\s+)", text):
-        if not part:
-            continue
-        found.append({"t": "Space"} if part.isspace() else {"t": "Str", "c": part})
+    for n, line in enumerate(text.split("\n")):
+        if n:
+            found.append({"t": "LineBreak"})
+        for part in re.split(r"(\s+)", line):
+            if not part:
+                continue
+            word = {"t": "Space"} if part.isspace() else {"t": "Str", "c": part}
+            found.append(word)
     return found
