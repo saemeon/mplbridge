@@ -29,6 +29,14 @@ SYMBOLS = {
 }
 #: `ir.Line.step` -> Plotly line shape.
 SHAPES = {"pre": "vh", "mid": "hvh", "post": "hv"}
+#: `ir.Axis.time_unit` -> Plotly `xperiod`: months as "M<n>", else milliseconds.
+XPERIODS = {
+    "year": "M12",
+    "quarter": "M3",
+    "month": "M1",
+    "week": 7 * 86_400_000,
+    "day": 86_400_000,
+}
 #: Points to CSS pixels.
 PX_PER_PT = 96 / 72
 
@@ -383,6 +391,15 @@ class PlotlyChart(ChartClient):
         """Set `layout.yaxis.range`, or `layout.yaxis2` for the twin."""
         axis = self._axis(yaxis)
         axis["range"] = _range(axis, [bottom, top])
+        return self
+
+    def set_xtimeunit(self, unit: str) -> Self:
+        """Set `xperiod` on the traces of the marks, aligned at the period start."""
+        if unit not in XPERIODS:
+            raise Unsupported(f"PlotlyChart cannot show {unit!r} periods")
+        for trace in self._traces:
+            if trace.get("type") in ("scatter", "bar") and "x" in trace:
+                trace.update(xperiod=XPERIODS[unit], xperiodalignment="start")
         return self
 
     def set_xscale(self, value: str) -> Self:

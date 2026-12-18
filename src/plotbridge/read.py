@@ -21,13 +21,14 @@ from matplotlib.collections import (
 )
 from matplotlib.colors import to_hex, to_rgba
 from matplotlib.container import BarContainer, ErrorbarContainer, StemContainer
+from matplotlib.dates import DateConverter
 from matplotlib.figure import Figure as MplFigure
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import StepPatch, Wedge
 
 from plotbridge import ir
 
-__all__ = ["Filter", "read_axes", "read_figure", "relate"]
+__all__ = ["Filter", "Inverse", "read_axes", "read_figure", "relate"]
 
 
 #: A filter: takes an Axes and the chart read from it, returns the chart to keep.
@@ -88,12 +89,14 @@ def read_axes(ax: Axes, filters: Sequence[Filter] = ()) -> ir.Chart:
         twin_marks, twin_unread = _read_marks(twin, x, y2)
         marks += [_on_y2(mark) for mark in twin_marks]
         unread += twin_unread
+    x_ir, y_ir = x.finish(unread), y.finish(unread)
+    y2_ir = None if y2 is None else y2.finish(unread)
     legends = [a.get_legend() for a in (ax, twin) if a is not None]
     legends = [legend for legend in legends if legend is not None]
     chart = ir.Chart(
-        x=x,
-        y=y,
-        y2=y2,
+        x=x_ir,
+        y=y_ir,
+        y2=y2_ir,
         marks=tuple(marks),
         title=ax.get_title(),
         legend=bool(legends),
@@ -122,7 +125,9 @@ def _on_y2(mark: ir.Mark) -> ir.Mark:
     return dataclasses.replace(mark, yaxis="y2")
 
 
-def _read_marks(ax: Axes, x: ir.Axis, y: ir.Axis) -> tuple[list[ir.Mark], list[str]]:
+def _read_marks(
+    ax: Axes, x: _AxisReading, y: _AxisReading
+) -> tuple[list[ir.Mark], list[str]]:
     """Return the related marks of one Axes in drawing order, and what is unread.
 
     matplotlib draws by zorder, and in the order the artists were added where the
@@ -207,9 +212,9 @@ def _read_marks(ax: Axes, x: ir.Axis, y: ir.Axis) -> tuple[list[ir.Mark], list[s
     return marks, unread
 
 
-def _crawled(artist: Any, x: ir.Axis, y: ir.Axis) -> ir.Mark | str | None:
+def _crawled(artist: Any, x: _AxisReading, y: _AxisReading) -> ir.Mark | str | None:
     """Return what an artist's or container's own `__crawl__` method reads."""
-    mark = artist.__crawl__(x, y)
+    mark = artist.__crawl__(x.ir, y.ir)
     if mark is not None and not isinstance(mark, MARKS):
         return (
             f"{type(artist).__name__}.__crawl__ gave {type(mark).__name__}, not a mark"
@@ -227,7 +232,7 @@ def _zorder(mark: ir.Mark) -> float:
     return mark.zorder
 
 
-def _errorbar_mark(container: Any, x: ir.Axis, y: ir.Axis) -> ir.Mark | str:
+def _errorbar_mark(container: Any, x: _AxisReading, y: _AxisReading) -> ir.Mark | str:
     """Return the error bars of `ax.errorbar`, with their data line if drawn."""
     data_line = container.lines[0]
     label = _label(container.get_label())
@@ -241,7 +246,7 @@ def _errorbar_mark(container: Any, x: ir.Axis, y: ir.Axis) -> ir.Mark | str:
 
 
 def _bar_with_errors(
-    bar: ir.Bar, container: Any, x: ir.Axis, y: ir.Axis, unread: list[str]
+    bar: ir.Bar, container: Any, x: _AxisReading, y: _AxisReading, unread: list[str]
 ) -> ir.Mark:
     tops = tuple(b + h for b, h in zip(bar.bottom, bar.height, strict=True))
     centres = (tops, bar.x) if bar.orient == "horizontal" else (bar.x, tops)
@@ -254,8 +259,8 @@ def _bar_with_errors(
 
 def _errors(
     container: Any,
-    x: ir.Axis,
-    y: ir.Axis,
+    x: _AxisReading,
+    y: _AxisReading,
     centres: tuple[tuple[Any, ...], tuple[Any, ...]] | None,
     label: str | None,
 ) -> ir.ErrorBar | str:
@@ -299,12 +304,12 @@ def _errors(
     return mark
 
 
-def _coords(numbers: Any, axis: ir.Axis) -> tuple[Any, ...]:
+def _coords(numbers: Any, axis: _AxisReading) -> tuple[Any, ...]:
     """Return coordinates in data units: dates on a date axis, else floats."""
     if numbers is None:
         return ()
     if axis.unit == "date":
-        return tuple(_dates([float(n) for n in numbers]))
+        return tuple(axis.to_dates([float(n) for n in numbers]))
     return tuple(float(n) for n in numbers)
 
 
@@ -330,7 +335,7 @@ def _refs(transform: Any, ax: Axes) -> tuple[ir.Ref, ir.Ref] | None:
     return None
 
 
-def _coord(value: float, ref: str, axis: ir.Axis) -> Any:
+def _coord(value: float, ref: str, axis: _AxisReading) -> Any:
     if ref == "axes":
         return float(value)
     return _coords([value], axis)[0]
@@ -340,7 +345,7 @@ def _alpha(rgba: Any) -> float | None:
     return None if rgba[3] == 1 else float(rgba[3])
 
 
-def _rule(line: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Rule:
+def _rule(line: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Rule:
     xref, yref = _refs(line.get_transform(), ax) or ("data", "data")
     xs, ys = list(line.get_xdata()), list(line.get_ydata())
     color = to_rgba(line.get_color(), line.get_alpha())
@@ -366,7 +371,7 @@ def _number(value: Any, axis: MplAxis) -> float:
     return float(axis.convert_units(value))
 
 
-def _rect(patch: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Rect | str:
+def _rect(patch: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Rect | str:
     from matplotlib.patches import Rectangle
 
     refs = _refs(patch.get_data_transform(), ax)
@@ -399,7 +404,7 @@ def _rect(patch: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Rect | str:
     return mark
 
 
-def _text(text: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Text | str:
+def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | str:
     from matplotlib.text import Annotation
 
     arrow: dict[str, Any] = {}
@@ -499,7 +504,7 @@ def _ring(arc: ir.Arc) -> tuple[float, float, float, float]:
     return arc.x, arc.y, arc.radius, arc.inner_radius
 
 
-def _mesh(mesh: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Heatmap | str:
+def _mesh(mesh: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Heatmap | str:
     """Return the cells of `pcolormesh` or `pcolor` on a rectilinear grid."""
     corners = np.asarray(mesh.get_coordinates(), dtype=float)  # (rows+1, cols+1, 2)
     xs, ys = corners[0, :, 0], corners[:, 0, 1]
@@ -514,7 +519,7 @@ def _mesh(mesh: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Heatmap | str:
     return _cells(mesh, values, xs, ys, x, y)
 
 
-def _image(image: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Heatmap | str:
+def _image(image: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Heatmap | str:
     """Return the cells of `imshow`: each pixel of the image is a cell."""
     values = np.ma.masked_invalid(np.ma.asarray(image.get_array(), dtype=float))
     if values.ndim != 2 or image.get_transform() != ax.transData:
@@ -528,7 +533,7 @@ def _image(image: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Heatmap | str:
 
 
 def _cells(
-    artist: Any, values: Any, xs: Any, ys: Any, x: ir.Axis, y: ir.Axis
+    artist: Any, values: Any, xs: Any, ys: Any, x: _AxisReading, y: _AxisReading
 ) -> ir.Heatmap:
     """Return a heatmap with columns and rows in increasing order."""
     if xs[-1] < xs[0]:
@@ -601,7 +606,7 @@ def _scale(mappable: Any) -> ir.Scale:
     return scale
 
 
-def _stairs(patch: Any, ax: Axes, x: ir.Axis) -> ir.Line | ir.Area | str:
+def _stairs(patch: Any, ax: Axes, x: _AxisReading) -> ir.Line | ir.Area | str:
     """Return `ax.stairs` as a step line, or as a step area down to the baseline.
 
     The last value is repeated at the last edge. The sides that unfilled stairs
@@ -655,7 +660,9 @@ def _stairs(patch: Any, ax: Axes, x: ir.Axis) -> ir.Line | ir.Area | str:
 LINESTYLES = {"solid": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}
 
 
-def _stems(container: Any, ax: Axes, x: ir.Axis, y: ir.Axis) -> ir.Group | str:
+def _stems(
+    container: Any, ax: Axes, x: _AxisReading, y: _AxisReading
+) -> ir.Group | str:
     """Return a stem plot: its heads as `Point`, a `Rule` per stem, and the base."""
     heads, stems, base = container.markerline, container.stemlines, container.baseline
     segments = np.asarray(stems.get_segments(), dtype=float).reshape(-1, 2, 2)
@@ -867,18 +874,94 @@ def _is_dodge(bars: list[ir.Bar]) -> bool:
     return bool(np.allclose(np.diff(sorted(moves)), width))
 
 
+#: An inverse of an axis's unit conversion: numbers -> (values, time unit or None).
+Inverse = Callable[[Sequence[float]], tuple[Sequence[Any], "str | None"]]
+
+
+@dataclasses.dataclass
+class _AxisReading:
+    """An axis while it is read: its plotir node and the inverse of its conversion.
+
+    The inverse turns the numbers matplotlib draws back into values. Each call
+    reports a time unit ("quarter", ...) or None; the axis gets a time unit only
+    if all calls on marks report the same one.
+    """
+
+    ir: ir.Axis
+    mpl: MplAxis
+    inverse: Inverse | None = None
+    time_units: set[str | None] = dataclasses.field(default_factory=set)
+
+    @property
+    def unit(self) -> str:
+        return self.ir.unit
+
+    @property
+    def categories(self) -> tuple[str, ...]:
+        return self.ir.categories
+
+    def to_dates(self, numbers: Sequence[float]) -> list[datetime.datetime]:
+        """Return the values of axis numbers on a date axis, and note the time unit."""
+        if self.inverse is None:
+            return _dates(list(numbers))
+        values, time_unit = self.inverse([float(n) for n in numbers])
+        self.time_units.add(time_unit)
+        return [_datetime(v) for v in values]
+
+    def finish(self, unread: list[str]) -> ir.Axis:
+        """Return the plotir axis, with the time unit all its marks agree on."""
+        units = self.time_units
+        if len(units) == 1 and None not in units:
+            return dataclasses.replace(self.ir, time_unit=next(iter(units)))
+        if len(units) > 1 and units != {None}:
+            unread.append(
+                f"periods and dates mixed on the {self.ir.id} axis: read as dates"
+            )
+        return self.ir
+
+
+def _inverse(axis: MplAxis) -> Inverse | None:
+    """Return the inverse of the axis's conversion, if a library gives one.
+
+    Looked for as a method ``__crawl_values__(axis, numbers)`` on the converter,
+    the major locator and the major formatter, in this order; plotbridge brings
+    the inverse of pandas' own time axis.
+    """
+    for owner in (
+        _converter(axis),
+        axis.get_major_locator(),
+        axis.get_major_formatter(),
+    ):
+        method = getattr(owner, "__crawl_values__", None)
+        if method is not None:
+            return lambda numbers, method=method: method(axis, numbers)
+    return _pandas_inverse(axis.get_major_formatter())
+
+
 def _axis(
     axis: MplAxis, name: str, limits: tuple[float, float], label: str, unread: list[str]
-) -> ir.Axis:
+) -> _AxisReading:
     converter = _converter(axis)
     if isinstance(converter, StrCategoryConverter):
         # private API: UnitData keeps the names by position only in `_mapping`
         mapping = axis.get_units()._mapping
         categories = tuple(sorted(mapping, key=mapping.__getitem__))
-        return ir.Axis(name, "category", _floats(limits), categories, label)
-    if converter is not None and type(converter).__module__ == "matplotlib.dates":
+        return _AxisReading(
+            ir.Axis(name, "category", _floats(limits), categories, label), axis
+        )
+    inverse = _inverse(axis)
+    if inverse is not None:
+        dates, _ = inverse([float(n) for n in limits])
+        low, high = (_datetime(d) for d in dates)
+        return _AxisReading(
+            ir.Axis(name, "date", (low, high), label=label), axis, inverse
+        )
+    if converter is not None and (
+        type(converter).__module__ == "matplotlib.dates"
+        or isinstance(converter, DateConverter)  # also pandas' DatetimeConverter
+    ):
         low, high = _dates(list(limits))
-        return ir.Axis(name, "date", (low, high), label=label)
+        return _AxisReading(ir.Axis(name, "date", (low, high), label=label), axis)
     ticks, names = _tick_names(axis)
     result = ir.Axis(
         name,
@@ -890,7 +973,53 @@ def _axis(
         ticks=ticks,
         tick_labels=names,
     )
-    return result
+    return _AxisReading(result, axis)
+
+
+#: The first letters of a pandas period frequency -> `ir.Axis.time_unit`.
+TIME_UNITS = {
+    "Y": "year",
+    "A": "year",
+    "Q": "quarter",
+    "M": "month",
+    "W": "week",
+    "D": "day",
+}
+
+
+def _pandas_inverse(formatter: Any) -> Inverse | None:
+    """Return the inverse of pandas' time axis: period numbers to period starts.
+
+    pandas plots a series with a `PeriodIndex`, or a `DatetimeIndex` with a
+    regular frequency, at period numbers (2024Q1 is 216) and keeps the frequency
+    in its own formatter. A number between two periods lies between their starts.
+    """
+    if type(formatter).__name__ != "TimeSeries_DateFormatter" or not type(
+        formatter
+    ).__module__.startswith("pandas."):
+        return None
+    import pandas as pd
+
+    freq = formatter.freq
+
+    def period(ordinal: int) -> Any:  # pandas types it as Period or NaT
+        return pd.Period(ordinal=ordinal, freq=freq)
+
+    code = period(0).freqstr.split("-")[0].upper()
+    time_unit = TIME_UNITS.get(code)
+
+    def inverse(numbers: Sequence[float]) -> tuple[list[datetime.datetime], str | None]:
+        starts = []
+        for number in numbers:
+            whole = int(np.floor(number))
+            start = period(whole).start_time
+            if number != whole:
+                end = period(whole + 1).start_time
+                start = start + (end - start) * (number - whole)
+            starts.append(start.to_pydatetime())
+        return starts, time_unit
+
+    return inverse
 
 
 def _tick_names(axis: MplAxis) -> tuple[tuple[float, ...], tuple[str, ...]]:
@@ -967,8 +1096,11 @@ def _floats(limits: tuple[float, float]) -> tuple[float, float]:
     return (float(limits[0]), float(limits[1]))
 
 
-def _values(values: Any, axis: ir.Axis) -> tuple[Any, ...]:
+def _values(values: Any, axis: _AxisReading) -> tuple[Any, ...]:
     array = np.asarray(values)
+    if axis.unit == "date" and axis.inverse is not None:
+        numbers = np.asarray(axis.mpl.convert_units(values), dtype=float)
+        return tuple(axis.to_dates(numbers.tolist()))
     if axis.unit == "date":
         return tuple(_datetime(v) for v in array.astype("datetime64[us]").tolist())
     if axis.unit == "category":
@@ -986,7 +1118,7 @@ def _label(label: str | None) -> str | None:
     return None if not label or label.startswith("_") else label
 
 
-def _line(line: Any, x: ir.Axis) -> ir.Line:
+def _line(line: Any, x: _AxisReading) -> ir.Line:
     marker = line.get_marker()
     mark = ir.Line(
         x=_values(line.get_xdata(orig=True), x),
@@ -1006,7 +1138,7 @@ def _line(line: Any, x: ir.Axis) -> ir.Line:
 STEPS = {"steps": "pre", "steps-pre": "pre", "steps-mid": "mid", "steps-post": "post"}
 
 
-def _bar(container: BarContainer, x: ir.Axis, y: ir.Axis) -> ir.Bar | str:
+def _bar(container: BarContainer, x: _AxisReading, y: _AxisReading) -> ir.Bar | str:
     patches = list(container.patches)
     horizontal = container.orientation == "horizontal"
     if horizontal:  # positions along y, values along x
@@ -1036,7 +1168,7 @@ def _bar(container: BarContainer, x: ir.Axis, y: ir.Axis) -> ir.Bar | str:
     return mark
 
 
-def _positions(centres: list[float], axis: ir.Axis) -> tuple[Any, ...] | None:
+def _positions(centres: list[float], axis: _AxisReading) -> tuple[Any, ...] | None:
     """Return positions in data units, or None if they are not on the categories."""
     if axis.unit == "category":
         indices = [round(c) for c in centres]
@@ -1046,11 +1178,11 @@ def _positions(centres: list[float], axis: ir.Axis) -> tuple[Any, ...] | None:
             return None
         return tuple(axis.categories[i] for i in indices)
     if axis.unit == "date":
-        return tuple(_dates(centres))
+        return tuple(axis.to_dates(centres))
     return tuple(float(c) for c in centres)
 
 
-def _area(collection: Any, x: ir.Axis) -> ir.Area | str | None:
+def _area(collection: Any, x: _AxisReading) -> ir.Area | str | None:
     """Return the area of a `fill_between`, read from its polygons.
 
     A polygon of n points is: the first point of edge 2, the n points of edge 1
@@ -1104,7 +1236,7 @@ def _in_data(ax: Axes, collection: Any) -> bool:
     return collection.get_offset_transform().contains_branch(ax.transData)
 
 
-def _point(collection: Any, x: ir.Axis, y: ir.Axis) -> ir.Point | str | None:
+def _point(collection: Any, x: _AxisReading, y: _AxisReading) -> ir.Point | str | None:
     """Return the markers of `ax.scatter`; colours mapped by value are resolved."""
     label = collection.get_label()
     xy = np.asarray(collection.get_offsets(), dtype=float)

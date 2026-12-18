@@ -307,6 +307,16 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot set y limits")
 
+    def set_xtimeunit(self, unit: str) -> Self:
+        """Say that the x values stand for periods, each value at its start.
+
+        Parameters
+        ----------
+        unit : {"year", "quarter", "month", "week", "day"}
+            The period.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show x values as periods")
+
     def set_xscale(self, value: str) -> Self:
         """Set the scale of the x axis.
 

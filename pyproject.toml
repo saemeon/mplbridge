@@ -36,6 +36,7 @@ plotly = [
 
 [dependency-groups]
 test = [
+    "pandas>=2",
     "plotly>=5",
     "pytest",
     "pytest-cov",

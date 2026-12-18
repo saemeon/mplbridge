@@ -22,6 +22,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Heatmap` mark with a Vega-Lite-named colour `Scale` ("threshold" classes or "linear"), from `pcolormesh`, `pcolor` and `imshow`; colour bars are not read as charts; `Target.heatmap`.
 - `Axis.scale`, `Axis.format` (a Python format string such as "{x:.1f}%"), `Axis.ticks` and `Axis.tick_labels`; `Target.set_xscale`, `set_yscale`, `set_xformat`, `set_yformat`, `set_xticks`, `set_yticks`. Inverted axes keep their limits in drawn order.
 - Extension protocol: a `Container` or artist with `__crawl__(x, y)` returns its own mark; `read_axes(ax, filters)` and `read_figure(fig, filters)` apply `filter(ax, chart) -> chart` functions. `Box` mark (Plotly names: lowerfence, q1, median, q3, upperfence, outliers), `Target.box`. Tick labels set as text are kept as `Axis.ticks` and `Axis.tick_labels`.
+- Periods: the reader asks the axis's converter, locator or formatter for `__crawl_values__(axis, numbers)`, the inverse of its conversion; the inverse of pandas' own time axis is built in. `Axis.time_unit` ("year", "quarter", "month", "week", "day"); periods and dates mixed on one axis are read as dates and reported. `Target.set_xtimeunit`; Plotly sets `xperiod`. pandas' `DatetimeConverter` (`x_compat=True`) is read as a date axis.
 - `MatplotlibTarget` (round trip) and `PlotlyChart` clients (`plotbridge.clients`).
 
 ### Changed

@@ -64,6 +64,8 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
             attempt("set_ylim", *_limits(chart.y2), yaxis="y2")
         if chart.y2.label:
             attempt("set_ylabel", chart.y2.label, yaxis="y2")
+    if chart.x.time_unit is not None:
+        attempt("set_xtimeunit", chart.x.time_unit)
     for name, axis, which in axes:
         if axis.format is not None:
             attempt(f"set_{name}format", axis.format, **which)

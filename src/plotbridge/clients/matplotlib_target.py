@@ -373,6 +373,10 @@ class MatplotlibTarget(Target):
         self._on({"yaxis": yaxis}).set_ylim(bottom, top)
         return self
 
+    def set_xtimeunit(self, unit: str) -> Self:
+        """Do nothing: the marks are already drawn at the starts of their periods."""
+        return self
+
     def set_xscale(self, value: str) -> Self:
         """Set the x scale; see `Target.set_xscale`."""
         self.ax.set_xscale(value)

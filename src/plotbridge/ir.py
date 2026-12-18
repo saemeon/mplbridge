@@ -62,6 +62,10 @@ class Axis:
         the tick positions; else empty.
     tick_labels : tuple of str
         The names at `ticks`, in the same order.
+    time_unit : str, optional
+        Date axis whose values stand for periods: "year", "quarter", "month",
+        "week" or "day", each value the start of its period (as Vega-Lite's
+        `timeUnit`). None for plain dates.
     """
 
     id: str
@@ -73,6 +77,7 @@ class Axis:
     format: str | None = None
     ticks: tuple[float, ...] = ()
     tick_labels: tuple[str, ...] = ()
+    time_unit: str | None = None
 
 
 @dataclass(frozen=True)
