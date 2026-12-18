@@ -83,3 +83,6 @@ The owner: chartbridge does not need to depend on the selection engine; it can t
 
 ## [2026-12-18] decision | Cell block format agreed with mpltablelayers
 A block is (row_start, row_stop, col_start, col_stop), 0-based and half-open, on the drawn grid of the whole table with spans expanded; the part follows from the grid. A selection is a tuple of exact, disjoint rectangles in row-major order (mpltablelayers adds `Cells.rects()`; its `Cells.blocks()` may skip title and empty rows and is not the contract). Both grids agree only if the Table node records spacer columns, empty rows, title rows and the label-column count as data. The mixin reads `host.table_spec()` and `host.table_data()`.
+
+## [2026-12-18] decision | The grid interface between table hosts and the selection engine
+Agreed with the mpltablelayers coordinator, pending the owner's review: `host.table_spec()` returns any object of the shape `GridLike`: `index` and `columns` (pandas Index, levels and names), `drawn_rows` and `drawn_cols` (tracks with `region` and `pos`), `title_labels`. The engine defines it as a structural Protocol and derives every lookup from it; chartbridge satisfies it by shape, builds it from the Table node, and imports pandas only inside `table_spec()`.
