@@ -1,6 +1,7 @@
 """The drawn grid, cell blocks, style scopes and table clients."""
 
 import ast
+import dataclasses
 import random
 
 import pytest
@@ -8,7 +9,7 @@ from test_table_node import emissions_table
 
 from mplbridge import ir
 from mplbridge.client import TableClient, TableTarget, Target, Unsupported
-from mplbridge.table import Track, grid, ranges, rects, scopes, uniform
+from mplbridge.table import Track, grid, layers, ranges, rects, scopes, uniform
 from mplbridge.write import write_figure, write_table
 
 
@@ -444,3 +445,173 @@ def test_write_table_keeps_the_problems_on_the_client():
     problems = write_table(emissions_table(), client)
     assert client.problems == problems
     assert "table emissions: not read: CellEllipse" in client.problems
+
+
+# painter's order ---------------------------------------------------------------------
+
+
+def crossed() -> ir.Table:
+    """Three data rows and columns; column B red, crossed by row r1 in blue.
+
+    Drawn rows: 0 head, 1-3 rows r0-r2. Drawn columns: 0 label, 1-3 A-C.
+    """
+    red, blue = (
+        ir.CellStyle(background="#ff0000ff"),
+        ir.CellStyle(background="#0000ffff"),
+    )
+    rows = []
+    for r in range(3):
+        cells = [ir.Cell(f"r{r}")]
+        for c in range(3):
+            style = blue if r == 1 else red if c == 1 else ir.CellStyle()
+            cells.append(ir.Cell(str(r * 3 + c), style=style))
+        rows.append(ir.Row(tuple(cells), key=f"r{r}"))
+    table = ir.Table(
+        colspecs=(ir.ColSpec(), *(ir.ColSpec(key=k) for k in "ABC")),
+        head=(ir.Row(plain("", "A", "B", "C")),),
+        bodies=(ir.Body(rows=tuple(rows)),),
+        row_head_columns=1,
+    )
+    return table
+
+
+class Layered(Recorder):
+    layered = True
+
+
+def test_a_crossed_column_comes_in_pieces_by_default():
+    client = Recorder()
+    client.write(crossed())
+    assert client.calls[1:] == [
+        ("style_cells", ((1, 2, 2, 3), (3, 4, 2, 3)), {"background": "#ff0000ff"}),
+        ("style_rows", (1,), False, {"background": "#0000ffff"}),
+    ]
+
+
+def test_a_layered_client_gets_the_whole_column_then_the_row():
+    client = Layered()
+    client.write(crossed())
+    assert client.calls[1:] == [
+        ("style_columns", (1,), False, {"background": "#ff0000ff"}),
+        ("style_rows", (1,), False, {"background": "#0000ffff"}),
+    ]
+
+
+def test_a_refused_layered_column_falls_back_to_its_own_cells_only():
+    client = Layered(refuse={"style_columns"})
+    client.write(crossed())
+    assert client.calls[1:] == [
+        ("style_rows", (1,), False, {"background": "#0000ffff"}),
+        ("style_cells", ((1, 2, 2, 3), (3, 4, 2, 3)), {"background": "#ff0000ff"}),
+    ]
+
+
+class Painter(TableClient):
+    """A client that paints backgrounds on the grid; a later call overwrites."""
+
+    def set_data(self, table):
+        self.drawn, self.painted = grid(table), {}
+        return self
+
+    def merge(self, block):
+        return self
+
+    def _paint_at(self, positions, props):
+        ((name, value),) = props.items()
+        if name != "background":
+            return self
+        for pos in positions:
+            self.painted[pos] = value
+        return self
+
+    def _tracks(self, axis, region, index):
+        tracks = self.drawn.rows if axis == "rows" else self.drawn.cols
+        return [
+            i for i, t in enumerate(tracks) if t.region == region and t.pos in index
+        ]
+
+    def style_rows(self, rows, labels, **props):
+        cols = self.drawn.where("cols", "body", *(("label",) if labels else ()))
+        found = [(r, c) for r in self._tracks("rows", "body", rows) for c in cols]
+        return self._paint_at(found, props)
+
+    def style_columns(self, columns, header, **props):
+        rows = self.drawn.where("rows", "body", *(("header",) if header else ()))
+        found = [(r, c) for c in self._tracks("cols", "body", columns) for r in rows]
+        return self._paint_at(found, props)
+
+    def style_levels(self, levels, **props):
+        cols = self.drawn.where("cols", "body")
+        found = [(r, c) for r in self._tracks("rows", "header", levels) for c in cols]
+        return self._paint_at(found, props)
+
+    def style_cells(self, blocks, **props):
+        return self._paint_at(positions(blocks), props)
+
+
+class LayeredPainter(Painter):
+    layered = True
+
+
+def restyled(table, rng):
+    """Return a table whose cells have random backgrounds, off the spacers."""
+    colours = (None, "#ff0000ff", "#0000ffff")
+
+    def row(line):
+        if line.spacer:
+            return line
+        cells = tuple(
+            dataclasses.replace(
+                cell, style=ir.CellStyle(background=rng.choice(colours))
+            )
+            for cell in line.cells
+        )
+        return dataclasses.replace(line, cells=cells)
+
+    bodies = tuple(
+        dataclasses.replace(
+            body,
+            rows=tuple(row(line) for line in body.rows),
+            head=tuple(row(line) for line in body.head),
+        )
+        for body in table.bodies
+    )
+    found = dataclasses.replace(
+        table, head=tuple(row(line) for line in table.head), bodies=bodies
+    )
+    return found
+
+
+@pytest.mark.parametrize("client", [Painter, LayeredPainter])
+def test_every_styled_cell_ends_with_its_own_value(client):
+    # a property test over random styles: paint the calls in order, then compare
+    rng = random.Random(2)
+    for base in (two_groups(), emissions_table(), crossed()):
+        for _ in range(300):
+            table = restyled(base, rng)
+            drawn = grid(table)
+            painter = client()
+            assert painter.write(table) == []
+            spacer_rows = drawn.where("rows", "empty")
+            spacer_cols = drawn.where("cols", "empty")
+            n_rows, n_cols = drawn.shape
+            expected = {
+                (r, c): drawn.cell(r, c).style.background
+                for r in range(n_rows)
+                for c in range(n_cols)
+                if drawn.cell(r, c).style.background is not None
+                and r not in spacer_rows
+                and c not in spacer_cols
+            }
+            assert painter.painted == expected
+
+
+def test_layers_paint_columns_before_rows_and_cells():
+    table = crossed()
+    found = layers(table, ranges(table, "background"))
+    assert [(value, scope.kind, scope.index) for value, scope in found] == [
+        ("#ff0000ff", "columns", (1,)),
+        ("#0000ffff", "rows", (1,)),
+    ]
+    # the column holds the crossed cell, painted over by the row
+    assert found[0][1].blocks == ((1, 4, 2, 3),)

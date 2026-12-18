@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Callable, Mapping, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 if TYPE_CHECKING:
     from typing_extensions import Self
 
     from mplbridge import ir
-    from mplbridge.table import Block
+    from mplbridge.table import Block, Scope
 
 __all__ = [
     "Change",
@@ -592,7 +592,8 @@ class TableClient(TableTarget):
     `Unsupported` for a property it cannot set at that scope. Cells that a
     coarse scope refuses go to `style_cells`; what no method takes goes to
     `problem`, which words it. Properties at their default (no background, not
-    bold, `align` None) are not dispatched. A selection is never widened.
+    bold, `align` None) are not dispatched. A selection is never widened,
+    except in painter's order on a client that sets `layered`.
 
     Attributes
     ----------
@@ -601,6 +602,13 @@ class TableClient(TableTarget):
     problems : list of str
         What the client could not show of that table, and of later `style` calls.
     """
+
+    #: If True, the client declares that a later style overwrites an earlier one
+    #: on the same cell. `write` then sends each style field in painter's order
+    #: (`mplbridge.table.layers`): whole columns first, then rows, head rows and
+    #: cells, so a column crossed by a row of another value comes whole. If
+    #: False, no call covers a cell outside its value's selection.
+    layered: ClassVar[bool] = False
 
     def __init__(self) -> None:
         self.node: ir.Table | None = None
@@ -668,7 +676,12 @@ class TableClient(TableTarget):
                     problem = f"{key}cannot merge {block}: {error}"
                     _note(problems, problem, strict, error)
         for field in tables.STYLE_FIELDS:
-            for value, blocks in tables.ranges(table, field).items():
+            found = tables.ranges(table, field)
+            if self.layered:
+                ordered = tables.layers(table, found)
+                problems += self._paint(field, ordered, found, strict)
+                continue
+            for value, blocks in found.items():
                 problems += self._style(blocks, {field: value}, strict)
         return problems
 
@@ -776,40 +789,57 @@ class TableClient(TableTarget):
         if self.node is None:
             msg = "write a table to the client before styling it"
             raise ValueError(msg)
-        problems: list[str] = []
         parts = tables.scopes(self.node, blocks)
+        problems: list[str] = []
+        for name, value in props.items():
+            ordered = [(value, scope) for scope in parts]
+            problems += self._paint(name, ordered, {value: blocks}, strict)
+        return problems
+
+    def _paint(
+        self,
+        name: str,
+        ordered: Sequence[tuple[Any, Scope]],
+        selections: Mapping[Any, Sequence[Block]],
+        strict: bool,
+    ) -> list[str]:
+        """Call the scope methods in order, then `style_cells` with what they refused.
+
+        A refused scope falls back to the cells of its own value in it, never
+        to the cells of other values that a layered column holds.
+        """
+        from mplbridge import table as tables
+
         calls = {
             "rows": lambda s, p: self.style_rows(s.index, s.labels, **p),
             "columns": lambda s, p: self.style_columns(s.index, s.header, **p),
             "levels": lambda s, p: self.style_levels(s.index, **p),
         }
-        for name, value in props.items():
+        own = {value: set(_positions(blocks)) for value, blocks in selections.items()}
+        problems: list[str] = []
+        refused: dict[Any, list[tuple[int, int]]] = {}
+        for value, scope in ordered:
             prop = {name: value}
-            refused: list[Block] = []
-            for scope in parts:
-                if scope.kind == "partial":
-                    error = Unsupported("part of a merged cell")
-                    problem = self.problem(scope.blocks, name, value, error)
-                    if problem is not None:
-                        _note(problems, problem, strict, error)
-                    continue
-                if scope.kind == "cells":
-                    refused += scope.blocks
-                    continue
-                try:
-                    calls[scope.kind](scope, prop)
-                except Unsupported:
-                    refused += scope.blocks
-            if not refused:
+            if scope.kind == "partial":
+                error = Unsupported("part of a merged cell")
+                problem = self.problem(scope.blocks, name, value, error)
+                if problem is not None:
+                    _note(problems, problem, strict, error)
                 continue
-            cells = tables.rects(
-                (r, c)
-                for r0, r1, c0, c1 in refused
-                for r in range(r0, r1)
-                for c in range(c0, c1)
-            )
+            if scope.kind == "cells":
+                refused.setdefault(value, []).extend(_positions(scope.blocks))
+                continue
             try:
-                self.style_cells(cells, **prop)
+                calls[scope.kind](scope, prop)
+            except Unsupported:
+                cells = [p for p in _positions(scope.blocks) if p in own[value]]
+                refused.setdefault(value, []).extend(cells)
+        for value, positions in refused.items():
+            if not positions:
+                continue
+            cells = tables.rects(positions)
+            try:
+                self.style_cells(cells, **{name: value})
             except Unsupported as error:
                 left = cells if error.blocks is None else error.blocks
                 if not left:
@@ -845,6 +875,15 @@ class TableClient(TableTarget):
         )
         problem = f"{key}cannot set {name}={value!r} on {list(blocks)}: {error}"
         return problem
+
+
+def _positions(blocks: Sequence[Block]) -> list[tuple[int, int]]:
+    return [
+        (r, c)
+        for r0, r1, c0, c1 in blocks
+        for r in range(r0, r1)
+        for c in range(c0, c1)
+    ]
 
 
 def _note(problems: list[str], problem: str, strict: bool, error: Exception) -> None:

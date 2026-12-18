@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import itertools
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -17,6 +17,7 @@ __all__ = [
     "Scope",
     "Track",
     "grid",
+    "layers",
     "ranges",
     "rects",
     "scopes",
@@ -380,6 +381,60 @@ def scopes(table: ir.Table, blocks: Sequence[Block]) -> tuple[Scope, ...]:
         The selection.
     """
     drawn = grid(table)
+    selected, partial = _selected(drawn, blocks)
+    found = _split(drawn, selected - partial, partial, set())
+    return found
+
+
+def layers(
+    table: ir.Table, selections: Mapping[Any, Sequence[Block]]
+) -> tuple[tuple[Any, Scope], ...]:
+    """Return the scopes of several values of one property, in painter's order.
+
+    For a client whose later style overwrites an earlier one on the same cell
+    (`TableClient.layered`). Each value's selection is split as `scopes` does,
+    with one change: a data column counts as whole if each of its data cells is
+    in the selection or in a whole data row of any value, since those rows are
+    painted later. So a column of one colour crossed by a row of another comes
+    as the whole column, then the row. The order is: the columns of all
+    values, then the rows, then the head rows, then single cells, then the
+    "partial" scopes. A column's blocks hold the crossed cells too; every other
+    scope holds only cells of its own value.
+
+    Parameters
+    ----------
+    table : mplbridge.ir.Table
+        The table.
+    selections : mapping
+        The selection of each value, as `ranges` gives them: disjoint across
+        values.
+    """
+    drawn = grid(table)
+    split = {value: _selected(drawn, blocks) for value, blocks in selections.items()}
+    first = {
+        value: _split(drawn, selected - partial, partial, set())
+        for value, (selected, partial) in split.items()
+    }
+    painted = {
+        pos
+        for found in first.values()
+        for scope in found
+        if scope.kind == "rows"
+        for pos in _positions(scope.blocks)
+    }
+    order: list[ScopeKind] = ["columns", "rows", "levels", "cells", "partial"]
+    every: list[tuple[Any, Scope]] = []
+    for value, (selected, partial) in split.items():
+        found = _split(drawn, selected - partial, partial, painted)
+        every += [(value, scope) for scope in found]
+    ordered = tuple(sorted(every, key=lambda item: order.index(item[1].kind)))
+    return ordered
+
+
+def _selected(
+    drawn: Grid, blocks: Sequence[Block]
+) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
+    """Return the selected positions off spacers, and those of them that are partial."""
     n_rows, n_cols = drawn.shape
     selected: set[tuple[int, int]] = set()
     for r0, r1, c0, c1 in blocks:
@@ -396,7 +451,17 @@ def scopes(table: ir.Table, blocks: Sequence[Block]) -> tuple[Scope, ...]:
     partial = {
         pos for pos in selected if not _extent(drawn, *pos) - spacers <= selected
     }
-    left = selected - partial
+    return selected, partial
+
+
+def _split(
+    drawn: Grid,
+    left: set[tuple[int, int]],
+    partial: set[tuple[int, int]],
+    painted: set[tuple[int, int]],
+) -> tuple[Scope, ...]:
+    """Split selected positions into scopes; `painted` cells count for columns."""
+    left = set(left)
     body_rows, body_cols = drawn.where("rows", "body"), drawn.where("cols", "body")
     labels, head = drawn.where("cols", "label"), drawn.where("rows", "header")
     found: list[Scope] = []
@@ -420,9 +485,11 @@ def scopes(table: ir.Table, blocks: Sequence[Block]) -> tuple[Scope, ...]:
     take("rows", rows)
     columns: dict[bool, list[tuple[int, set]]] = {False: [], True: []}
     for c in body_cols:
-        if body_rows and all((r, c) in left for r in body_rows):
+        column = [(r, c) for r in body_rows]
+        whole = all(pos in left or pos in painted for pos in column)
+        if body_rows and whole and any(pos in left for pos in column):
             with_head = bool(head) and all((r, c) in left for r in head)
-            cells = {(r, c) for r in (*body_rows, *(head if with_head else ()))}
+            cells = {*column, *((r, c) for r in (head if with_head else ()))}
             left -= cells
             columns[with_head].append((drawn.cols[c].pos, cells))
     take("columns", columns)
@@ -438,6 +505,15 @@ def scopes(table: ir.Table, blocks: Sequence[Block]) -> tuple[Scope, ...]:
     if partial:
         found.append(Scope("partial", (), False, False, rects(partial)))
     return tuple(found)
+
+
+def _positions(blocks: Iterable[Block]) -> list[tuple[int, int]]:
+    return [
+        (r, c)
+        for r0, r1, c0, c1 in blocks
+        for r in range(r0, r1)
+        for c in range(c0, c1)
+    ]
 
 
 def _extent(drawn: Grid, row: int, col: int) -> set[tuple[int, int]]:

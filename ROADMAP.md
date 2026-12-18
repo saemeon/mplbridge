@@ -101,6 +101,7 @@ Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next
 - [x] writer: Typst (`mplbridge.clients.typst_table`)
 - [x] writer: great_tables (`mplbridge[gt]`, `mplbridge.clients.gt_table`)
 - [ ] writer: Plotly `go.Table`
+- [x] painter's order: `TableClient.layered` and `mplbridge.table.layers` [owner 2026-12-18]
 - [ ] fallback reader for a plain matplotlib or blume `Table` (texts, no values); matplotlib round trip
 - [ ] proposals M1–M12 of the design to mpltablelayers' roadmap, in its own session
 - Q: Does a library return a table through the same `__crawl__` as marks, or through a method of its own?

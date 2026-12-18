@@ -133,3 +133,6 @@ Owner's decision. The package gets its new name, mplbridge, before the first rel
 
 ## [2026-12-18] decision | Excel writer in `mplbridge[excel]`
 Owner's task, through the coordinator session: the Excel writer lives in mplbridge as the optional extra `mplbridge[excel]` (openpyxl), imported inside the writer. This answers the roadmap question "Where does the Excel client live?" with its proposed option.
+
+## [2026-12-18] decision | Painter's order for layered table clients
+Owner's decision, through the coordinator session. A `TableClient` may set `layered = True` to declare that a later style overwrites an earlier one on the same cell. `write` then sends each style field in painter's order (`mplbridge.table.layers`): whole columns, then rows, head rows and cells; a column crossed by a row of another value counts as whole. Reason: on a client that styles only whole rows or columns, a coloured column crossed by a row of another colour arrived in pieces, and the pieces fell to `style_cells`. The default stays as before, with no widening. Design section 4.4.

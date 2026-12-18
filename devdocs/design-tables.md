@@ -389,7 +389,18 @@ Checks (added to section 5):
 - Rules of `scopes`, after review: a merged cell is styled whole or not at all. Positions of a merged cell that the selection holds only in part form the scope "partial"; no style method gets them, and each property on them is a problem ("part of a merged cell"), through `problem`. So `labels` (rows) and `header` (columns) are True only if the spanning label or head cells lie wholly inside the selection, and no part of a merged cell reaches `style_cells`. Selected title cells of a covered column go on to cells. Positions on spacer rows and columns are dropped without a problem: a spacer holds nothing to style. Every other selected position is in exactly one scope; a property test over random selections checks this, and that every selected position reaches a style method or a problem.
 - `Scope` has `labels` (rows) and `header` (columns) as two fields; `Scope.kind` and `Track.region` are `Literal` types. `write_table` keeps the problems in a `TableClient`'s `problems`, as `TableClient.table` does.
 - The reader makes a table's values and keys JSON values (section 2.1): numpy scalars, NaN, NaT, `pandas.NA`, `Timestamp`, `datetime64` and `Period` keys.
-- Known limit: styles are resolved per cell, so a whole column of one colour that a whole row of another colour crosses comes as two blocks of that column, not as one column. A client that sets colours by whole rows or columns only loses that column to `style_cells`. The node would need styling intent (section 2.2, verb records) to keep it.
+- Known limit, for the default: styles are resolved per cell, so a whole column of one colour that a whole row of another colour crosses comes as two blocks of that column, not as one column. A client that sets colours by whole rows or columns only loses that column to `style_cells`. Section 4.4 lifts this for clients that declare painter's order.
+
+### 4.4 Painter's order
+
+Owner's decision, 2026-12-18. A client may declare `layered = True` (a class attribute of `TableClient`): a later style overwrites an earlier one on the same cell. For such a client, `write` splits each style field with `mplbridge.table.layers(table, ranges(table, field))` instead of one `scopes` call per value:
+- Each value's selection is split as `scopes` does, except that a data column counts as whole if each of its data cells is in the selection or in a whole data row of any value. Those rows are painted later, so the column can go whole.
+- Order: the columns of all values, then the rows, then the head rows, then single cells, so the finer scope paints last.
+- A column's blocks hold the crossed cells; every other scope holds cells of its own value only. Two values never claim the same column: a cell outside every row scope belongs to one value only.
+- A refused column falls back to `style_cells` with the cells of its own value only, not the crossed cells.
+- Known limit: if a crossing row is refused and `style_cells` refuses its cells too, those cells keep the column's value; the problem names them.
+
+The default stays `layered = False`: no call covers a cell outside its value's selection. Tests: the crossing case both ways, a refused layered column, and a property test over random backgrounds on three tables that paints the calls in order and finds every styled cell with its own value, in both modes.
 
 
 ## 5. Export formats (question 4)
