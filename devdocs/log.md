@@ -22,3 +22,9 @@ Replaces the writer order of "Scope of the first version". The first user is an 
 
 ## [2026-12-18] decision | Client vocabulary
 Server calls follow datawrapper's REST verbs: `get(chart_id)`, `create`, `update` (server), `publish`, `delete`, `duplicate`, `export_png/svg/pdf`. Local conversion follows Python: `to_config`, `to_data`, `from_config` (not datawrapper's `serialize_model`: Python's verbs come first). The local merge is `update_config`, so `update` keeps its REST meaning. Plotting and axis methods follow matplotlib; `show` is shared by matplotlib, plotly and dygraphs. Builder methods return the client itself.
+
+## [2026-12-18] finding | Spike through all three layers
+A line chart on a date axis (two lines, one dashed with markers, legend, title) and a stacked bar chart on a category axis go reader → plotir → `write` into three targets. The matplotlib replay is pixel-identical to the original for both figures (`np.array_equal` on Agg RGBA, 400×300); a changed replay is detected. `PlotlyChart` gives the hand-written trace dicts and Plotly accepts them (`go.Figure`). A fake `RestChartClient` keeps unknown keys through `from_config` → `update_config` → `to_config`, and round-trips create, get, update, duplicate and export. `uv run pytest -q`: 19 passed. Not run: Python 3.10 (development ran on 3.14).
+
+## [2026-12-18] finding | `Target` below `ChartClient`; the reader skips the call stage for now
+The matplotlib target draws and has no config, so the protocol is its own class: `Target` ← `ChartClient` ← `RestChartClient`. The reader goes from artists straight to plotir; the planned call stage (artists → matplotlib calls) was not needed, because `write` already speaks matplotlib-shaped calls. Kept open as a question until the reader covers more artists. Axis limits are stored in data units (datetimes on a date axis), so writers need no matplotlib.

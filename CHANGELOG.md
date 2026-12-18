@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- plotir nodes `Figure`, `Chart`, `Axis` (unit kinds number, date, category), `Line`, `Bar`, `Group` (`plotbridge.ir`).
+- Reader for lines and bars, with stacked bars as `Group("stack")` (`plotbridge.read`).
+- `write(chart, target)` with one problems channel (`plotbridge.write`).
+- `Target`, `ChartClient` and `RestChartClient` base classes, and `merge` (`plotbridge.client`).
+- `MatplotlibTarget` (round trip) and `PlotlyChart` clients (`plotbridge.clients`).
 
 ### Changed
 

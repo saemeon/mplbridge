@@ -20,14 +20,26 @@ maintainers = [
     { name = "Simon Niederberger", email = "s.niederberger@hotmail.com" },
 ]
 requires-python = ">=3.10"
-dependencies = []
+dependencies = [
+    "matplotlib>=3.8",
+    "numpy>=1.24",
+]
 
 [project.urls]
 Homepage = "https://github.com/saemeon/plotbridge"
 Repository = "https://github.com/saemeon/plotbridge"
 
+[project.optional-dependencies]
+plotly = [
+    "plotly>=5",
+]
+
 [dependency-groups]
-test = ["pytest", "pytest-cov"]
+test = [
+    "plotly>=5",
+    "pytest",
+    "pytest-cov",
+]
 doc = [
     "mkdocs",
     "mkdocs-material",
@@ -73,7 +85,9 @@ select = ["E", "W", "F", "N", "I", "UP", "D"]
 # for code that others import.
 extend-select = ["ANN", "D417", "B", "C4", "SIM", "RUF", "PERF"]
 # Module, package and __init__ docstrings are not asked for.
-ignore = ["D100", "D104", "D107", "E203"]
+# ANN401: data and style pass through to the plotting libraries as Any, as in the
+# sibling libraries (busdayaxis, dygraphs, binstats).
+ignore = ["D100", "D104", "D107", "E203", "ANN401"]
 
 [tool.ruff.lint.per-file-ignores]
 # Annotations and docstrings are for what others import, not for tests.

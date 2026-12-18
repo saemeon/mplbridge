@@ -26,26 +26,28 @@ The Pandoc pattern: readers → one small neutral format → writers.
 - **Only what the crawl needs today.** No JSON Schema and no `Raw` node until a client needs them.
 
 ### 2. Reader (`plotbridge.read`)
-- Two stages, like ggplotly's `to_basic` (37 methods) before `geom2trace` (11 methods): artists → matplotlib calls (Axes API names and parameters) → plotir.
+- Planned as two stages, like ggplotly's `to_basic` (37 methods) before `geom2trace` (11 methods): artists → matplotlib calls → plotir. The spike reads artists → plotir directly: the target protocol is already matplotlib-shaped, so the matplotlib target replays through `write` and a separate call stage was not needed (open question in ROADMAP.md).
 - **Relate filters** find stacks (from `bottom`), bars side by side, error bars on bars, labels on points and twin axes, and wrap them in `Group` nodes.
 - **Extension by protocol, not by registry:** a library wraps its artists in a matplotlib `Container` (`ax.add_container`) or gives an artist a `__crawl__` method that returns its own marks or `Group`. House-specific parts (texts, periods, own chart types) reach plotir this way and through `meta`.
 - What the reader cannot read goes into the chart's `unread` list.
 
 ### 3. Writer and clients (`plotbridge.client`)
-`write(plotir, client)` dispatches by mark kind and calls the client's target protocol. One problems channel collects what a client cannot show; `strict=True` raises instead.
+`write(chart, target)` dispatches by mark kind and calls the target protocol. One problems channel collects what a target cannot show; `strict=True` raises instead. A `Group` goes to the target's method of its kind (e.g. `stack(bars)`) if the target has one, else its parts are written.
 
-**`ChartClient`**: a local builder, no server.
+**`Target`**: the protocol, named after matplotlib's Axes API (`line`, `bar`, `stack`, `set_title`, `set_xlabel`, `set_ylabel`, `set_xlim`, `set_ylim`, `legend`). Every method raises `Unsupported`; a target overrides what it can show. The matplotlib target is a plain `Target`: it draws, it has no config.
+
+**`ChartClient(Target)`**: a local builder, no server.
 - State: the raw config that was loaded, plus the parts the builder set. `to_config()` lays the built parts over the raw config, so unknown keys survive a round trip (as datawrapper does; highcharts-core's `from_dict` loses them).
 - `to_config()`, `to_data()`: the config and the data table, always apart. `from_config(config, data)`: a client of an existing chart.
 - `update_config(change, overwrite=False)`: a dict merged by path (None removes a setting, lists of entries with a `key` merge by key) or a function of the config.
 - Series bookkeeping: unique keys, find, remove, `**extra` passthrough on each entry.
 - `check()` returns the problems; `copy()`; `show()`.
 - Builder methods return the client itself, so calls chain (as in plotly, dygraphs, datawrapper).
-- The target protocol: matplotlib-shaped methods (`line`, `bar`, `area`, `scatter`, `errorbar`, `axhline`, `axvspan`, `text`, `annotate`, `set_xlim`, `set_xlabel`, `legend`, …). A subclass implements the ones its client supports; a missing one is a problem, not a crash.
+- It inherits the target protocol; a subclass overrides the methods its client supports. A missing one is a problem, not a crash. More methods (`area`, `scatter`, `errorbar`, `axhline`, `axvspan`, `text`, `annotate`) come with the reader coverage.
 
 **`RestChartClient(ChartClient)`**: adds a chart service.
 - `chart_id`, and the REST verbs of datawrapper's `BaseChart`: `get(chart_id)` (classmethod), `create()`, `update()` (sends the full config and data), `publish()`, `delete()`, `duplicate()`, `export_png()`, `export_svg()`, `export_pdf()`.
-- One abstract transport hook, which a subclass fills with the calls of its raw client.
+- One transport hook, the classmethod `_send(action, chart_id, config, data, **options)`, which a subclass fills with the calls of its raw client. `create` and `update` raise when `check()` finds problems, unless `strict=False`.
 - Local edits never touch the service; only these calls do.
 
 **In the subclasses, not in the base classes:** plot types and their arguments, field names and config assembly, validation rules, colour palettes, layout fixes. Palette snapping is an optional helper function.

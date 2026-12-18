@@ -6,3 +6,7 @@ Gotchas, quirks and "deliberate, not a bug". Curated: rewrite entries as things 
 - `.git/info/forbidden-words` lists words (one per line, case ignored) that must never enter the repo. `.git/info/wordcheck.sh` checks the staged content and file names (`content`) and the commit message (`message`).
 - It is registered as config-based git hooks (git 2.54 and later) in `.git/config`: `hook.wordcheck-content` on `pre-commit`, `hook.wordcheck-message` on `commit-msg`. prek registers itself the same way (`hook.prek-managed-pre-commit`), so the two do not overwrite each other.
 - All of it is untracked, so a new clone has no check: copy the two files and the four `git config` lines from the owner's checkout. Test without committing: `git hook run pre-commit`, `git hook run commit-msg -- <file>`.
+
+## Private matplotlib APIs
+- `read._axis` reads category names from `UnitData._mapping` (no public getter). `tests/test_spike.py::test_guard_category_mapping_is_private_api` fails if it changes.
+- `read._converter` uses `Axis.get_converter()` (matplotlib >= 3.10) and falls back to `Axis.converter`. A date axis is detected by the converter's module (`matplotlib.dates`), because the default date converter class is private.

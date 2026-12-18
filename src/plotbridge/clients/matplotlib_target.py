@@ -1,0 +1,83 @@
+"""Replay plotir on a new matplotlib figure: the round-trip target."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from plotbridge.client import Target
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from typing_extensions import Self
+
+__all__ = ["MatplotlibTarget"]
+
+
+class MatplotlibTarget(Target):
+    """Draw what `plotbridge.write` sends on a matplotlib Axes.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes, optional
+        The Axes to draw on. If None, a new figure with one Axes.
+    figsize : tuple of float, optional
+        Size of the new figure in inches, if `ax` is None.
+    """
+
+    def __init__(
+        self, ax: Axes | None = None, figsize: tuple[float, float] | None = None
+    ) -> None:
+        if ax is None:
+            from matplotlib.figure import Figure
+
+            ax = Figure(figsize=figsize).add_subplot()
+        self.ax = ax
+
+    def line(self, x: Any, y: Any, **style: Any) -> Self:
+        """Draw a line with `Axes.plot`; see `Target.line`."""
+        kwargs = _without_none(style)
+        self.ax.plot(list(x), list(y), **kwargs)
+        return self
+
+    def bar(self, x: Any, height: Any, **style: Any) -> Self:
+        """Draw bars with `Axes.bar`; see `Target.bar`."""
+        kwargs = _without_none(style)
+        orient = kwargs.pop("orient", "vertical")
+        if orient != "vertical":
+            kwargs["orientation"] = orient
+        self.ax.bar(list(x), list(height), **kwargs)
+        return self
+
+    def set_title(self, title: str) -> Self:
+        """Set the title; see `Target.set_title`."""
+        self.ax.set_title(title)
+        return self
+
+    def set_xlabel(self, label: str) -> Self:
+        """Set the x-axis label; see `Target.set_xlabel`."""
+        self.ax.set_xlabel(label)
+        return self
+
+    def set_ylabel(self, label: str) -> Self:
+        """Set the y-axis label; see `Target.set_ylabel`."""
+        self.ax.set_ylabel(label)
+        return self
+
+    def set_xlim(self, left: Any, right: Any) -> Self:
+        """Set the x limits; see `Target.set_xlim`."""
+        self.ax.set_xlim(left, right)
+        return self
+
+    def set_ylim(self, bottom: Any, top: Any) -> Self:
+        """Set the y limits; see `Target.set_ylim`."""
+        self.ax.set_ylim(bottom, top)
+        return self
+
+    def legend(self) -> Self:
+        """Show a legend; see `Target.legend`."""
+        self.ax.legend()
+        return self
+
+
+def _without_none(style: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in style.items() if v is not None}
