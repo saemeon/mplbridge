@@ -66,9 +66,12 @@ def test_read_axline():
     ax.set_ylim(0, 10)
     ax.axline((1, 1), slope=2, color="red")
     ax.axline((2, 0), (2, 1))  # vertical
-    sloped, vertical = read_axes(ax).marks
+    ax.axline((0, 3), slope=0)  # horizontal
+    sloped, vertical, flat = read_axes(ax).marks
     assert (sloped.x, sloped.x2, sloped.y, sloped.y2) == (0.0, 4.0, -1.0, 7.0)
-    assert (vertical.x, vertical.x2, vertical.y, vertical.y2) == (2.0, 2.0, 0.0, 10.0)
+    # straight across the plot, as axvline and axhline
+    assert (vertical.x, vertical.y, vertical.y2, vertical.yref) == (2.0, 0, 1, "axes")
+    assert (flat.x, flat.x2, flat.xref, flat.y, flat.y2) == (0, 1, "axes", 3.0, 3.0)
 
 
 def test_axline_in_axes_fractions_is_unread():

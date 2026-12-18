@@ -1249,9 +1249,11 @@ def _boxes(collection: Any, x: _AxisReading, y: _AxisReading) -> list[ir.Mark] |
 def _axline(
     line: Any, ax: Axes, x: _AxisReading, y: _AxisReading
 ) -> ir.Rule | str | None:
-    """Return an `axline` as a `Rule` from one edge of the view to the other.
+    """Return an `axline` as a `Rule`.
 
-    chartir has no line without ends: a client that changes the limits shows a
+    A horizontal or vertical axline spans the plot, as `axhline` and `axvline`
+    do. chartir has no sloped line without ends: a sloped axline runs from one
+    edge of the view to the other, and a client that changes the limits shows a
     segment.
     """
     # private API: AxLine keeps the transform of its points only in `_transform`
@@ -1263,20 +1265,29 @@ def _axline(
         slope = np.inf if x2 == x1 else (y2 - y1) / (x2 - x1)
     else:
         slope = line.get_slope()
-    (left, right), (bottom, top) = ax.get_xlim(), ax.get_ylim()
-    if np.isinf(slope):
-        ends = ((x1, bottom), (x1, top))
-    else:
-        ends = ((left, y1 + slope * (left - x1)), (right, y1 + slope * (right - x1)))
-    (xa, ya), (xb, yb) = ends
     dash = _dash(line.get_linestyle())
     if dash is None:  # no line drawn
         return None
+    (left, right) = ax.get_xlim()
+    if np.isinf(slope):  # across the plot, as `axvline`
+        ends = ((x1, "data"), (x1, "data"), (0.0, "axes"), (1.0, "axes"))
+    elif slope == 0:  # across the plot, as `axhline`
+        ends = ((0.0, "axes"), (1.0, "axes"), (y1, "data"), (y1, "data"))
+    else:
+        ends = (
+            (left, "data"),
+            (right, "data"),
+            (y1 + slope * (left - x1), "data"),
+            (y1 + slope * (right - x1), "data"),
+        )
+    (xa, xref), (xb, _), (ya, yref), (yb, _) = ends
     mark = ir.Rule(
-        x=_coord(xa, "data", x),
-        x2=_coord(xb, "data", x),
-        y=_coord(ya, "data", y),
-        y2=_coord(yb, "data", y),
+        x=_coord(xa, xref, x),
+        x2=_coord(xb, xref, x),
+        y=_coord(ya, yref, y),
+        y2=_coord(yb, yref, y),
+        xref=xref,
+        yref=yref,
         color=_hex(line.get_color(), line.get_alpha()),
         dash=dash,
         linewidth=float(line.get_linewidth()),
