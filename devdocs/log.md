@@ -92,3 +92,9 @@ A Python format string can scale only by 100, and only with "%". Tick labels of 
 
 ## [2026-12-18] decision | An arrow alone is a Text with empty text
 An annotation without text, a straight `FancyArrowPatch` and the vectors of a `Quiver` become `Text` marks with `text=""` and an arrow from (x, y) to (arrow_x, arrow_y), not a new mark kind: Plotly draws an arrow alone the same way (an annotation with empty text), and every client already writes `Text`. For an arrow alone the ends are where matplotlib draws them (moved in by `shrinkA` and `shrinkB` points); a text's arrow keeps its anchors. Seen in the second shim run: 11 of 56 failures.
+
+## [2026-12-18] decision | Unread notes are user-facing text
+The owner chose that the first in-house user shows the reader's notes to its users, not wording of its own. So each note names the artist first (type and label, no private names such as "_child0") and then says what is missing or what the reader reads instead. Tests that pin a note pin this wording.
+
+## [2026-12-18] done | Reader gaps from the second shim run
+Group A of the second shim run (35 of 56 failures): tick formats with a factor or automatic decimals, arrows alone (annotations without text, arrow patches, quiver), annotations in axes fractions, a sloped axline clipped in x and y, error bar limits, fill_betweenx, legend handles that name series without a drawn legend, and clearer unread notes. Commits 77c096f to this one. The format "{x:d}" for "%d" was already read; the shim did not parse it.

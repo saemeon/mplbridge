@@ -1,10 +1,11 @@
 """What the reader cannot read is reported, never raised and never lost."""
 
 import numpy as np
+import pytest
 from conftest import small_figure
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
-from matplotlib.patches import Circle
+from matplotlib.patches import Circle, Polygon, Rectangle
 
 from chartbridge import ir
 from chartbridge.read import read_axes, read_figure
@@ -69,7 +70,7 @@ def test_text_in_figure_fractions_is_not_in_axes_fractions():
     ax.text(0.5, 0.5, "figure", transform=fig.transFigure)
     chart = read_axes(ax)
     assert chart.marks == ()
-    assert chart.unread == ("text not in data or axes coordinates (figure)",)
+    assert chart.unread == ("text 'figure': not in data or axes coordinates",)
 
 
 def test_axhline_on_an_empty_axes_is_a_rule():
@@ -118,3 +119,32 @@ def test_zero_size_rectangles_are_left_out():
     ax.add_patch(Rectangle((0.2, 0.2), 0.1, 0))  # one side only: still drawn
     marks = read_axes(ax).marks
     assert [type(m).__name__ for m in marks] == ["Rect", "Line"]
+
+
+@pytest.mark.parametrize(
+    ("add", "expected"),
+    [
+        (
+            lambda ax: ax.add_patch(Polygon([[0, 0], [1, 0], [0, 1]], label="shape")),
+            "Polygon 'shape': only rectangles, wedges, stairs and straight arrows "
+            "are read of patches",
+        ),
+        (
+            lambda ax: ax.add_patch(Rectangle((0, 0), 1, 1, angle=30)),
+            "Rectangle: rotated by 30 degrees",
+        ),
+        (
+            lambda ax: ax.contour([[0, 1], [1, 2]]),
+            "QuadContourSet: only areas, markers, meshes, straight segments, "
+            "rectangles and quiver are read of collections",
+        ),
+        (
+            lambda ax: ax.plot([0, 1], [0, 1], transform=ax.figure.transFigure),
+            "Line2D: not in data coordinates, nor across the plot",
+        ),
+    ],
+)
+def test_notes_name_the_artist_and_what_is_read(add, expected):
+    _fig, ax = small_figure()
+    add(ax)
+    assert read_axes(ax).unread == (expected,)

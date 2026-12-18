@@ -511,7 +511,7 @@ def _read_marks(
         elif isinstance(container, StemContainer):
             add(first, _stems, container, ax, x, y)
         else:
-            unread.append(type(container).__name__)
+            unread.append(f"{_name(container)}: a container the reader does not know")
     artists = [*ax.collections, *ax.lines, *ax.patches, *ax.texts, *ax.images]
     for artist in [*artists, *ax.artists]:
         if id(artist) in done:
@@ -545,7 +545,10 @@ def _read_marks(
         elif type(collection) is PolyCollection and _paths_in_data(ax, collection):
             add(collection, _boxes, collection, x, y)
         else:
-            unread.append(_name(collection))
+            unread.append(
+                f"{_name(collection)}: only areas, markers, meshes, straight "
+                "segments, rectangles and quiver are read of collections"
+            )
     for line in ax.lines:
         if id(line) in done:
             continue
@@ -557,7 +560,9 @@ def _read_marks(
         elif transform is _across_x(ax) or transform is _across_y(ax):
             add(line, _rule, line, ax, x, y)
         else:
-            unread.append(f"Line2D not in data coordinates ({line.get_label()})")
+            unread.append(
+                f"{_name(line)}: not in data coordinates, nor across the plot"
+            )
     for patch in ax.patches:
         if id(patch) in done:
             continue
@@ -576,7 +581,7 @@ def _read_marks(
         if id(image) not in done:
             add(image, _image, image, ax, x, y)
     unread += [
-        _name(a)
+        f"{_name(a)}: an artist added with add_artist"
         for a in ax.artists
         if id(a) not in done and not isinstance(a, MplLegend)  # read as legends
     ]
@@ -623,9 +628,9 @@ def _pattern(artist: Any) -> _Pattern:
 
 
 def _name(artist: Any) -> str:
-    """Return how an unread note names an artist: its type and its label."""
+    """Return how an unread note names an artist: its type and its label, if any."""
     label = _label(artist.get_label()) if hasattr(artist, "get_label") else None
-    return f"{type(artist).__name__} ({label})" if label else type(artist).__name__
+    return f"{type(artist).__name__} {label!r}" if label else type(artist).__name__
 
 
 def _shown(artist: Any) -> bool:
@@ -780,15 +785,15 @@ def _errors(
         xs = at.get("x", _value_ends(ends, "x", limits.get("xuplims")))
         ys = at.get("y", _value_ends(ends, "y", limits.get("uplims")))
         if xs is None or ys is None:
-            return f"error bars without bars ({container.get_label()})"
+            return f"{_name(container)}: error bars without bars"
         positions = _positions(list(xs), x), _positions(list(ys), y)
         if positions[0] is None or positions[1] is None:
-            return f"error bars between category positions ({container.get_label()})"
+            return f"{_name(container)}: error bars between category positions"
         centres = (positions[0], positions[1])
     elif drawn is not None:
         kept = _drawn_at(drawn, at)
         if kept is None:
-            return f"error bars away from their centres ({container.get_label()})"
+            return f"{_name(container)}: error bars away from their centres"
         if len(kept) < len(centres[0]):
             centres = (
                 tuple(centres[0][i] for i in kept),
@@ -980,8 +985,15 @@ def _rect(patch: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Rect | s
     from matplotlib.patches import Rectangle
 
     refs = _refs(patch.get_data_transform(), ax)
-    if not isinstance(patch, Rectangle) or refs is None or patch.get_angle() != 0:
-        return f"{type(patch).__name__} ({patch.get_label()})"
+    if not isinstance(patch, Rectangle):
+        return (
+            f"{_name(patch)}: only rectangles, wedges, stairs and straight arrows "
+            "are read of patches"
+        )
+    if refs is None:
+        return f"{_name(patch)}: not in data or axes coordinates"
+    if patch.get_angle() != 0:
+        return f"{_name(patch)}: rotated by {patch.get_angle():g} degrees"
     xref, yref = refs
     (left, bottom), width, height = (
         patch.get_xy(),
@@ -1051,7 +1063,7 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
     else:
         refs = _refs(text.get_transform(), ax)
         if refs is None:
-            return f"text not in data or axes coordinates ({text.get_text()})"
+            return f"text {text.get_text()!r}: not in data or axes coordinates"
         xref, yref = refs
         position = text.get_position()
     mark = ir.Text(
@@ -1114,12 +1126,12 @@ def _arrow_patch(
     style = type(patch.get_arrowstyle()).__name__
     connection = patch.get_connectionstyle()
     if ends is None or patch.get_transform() is not ax.transData:
-        return f"FancyArrowPatch not between two points in data ({patch.get_label()})"
+        return f"{_name(patch)}: not a straight arrow between two points in data"
     if getattr(connection, "rad", 0) != 0 or type(connection).__name__ != "Arc3":
-        return f"FancyArrowPatch that bends ({type(connection).__name__})"
+        return f"{_name(patch)}: an arrow that bends ({type(connection).__name__})"
     tails = PATCH_ARROWS.get(style)
     if tails is None:
-        return f"FancyArrowPatch of style {style}"
+        return f"{_name(patch)}: an arrow of style {style}"
     start = (_number(ends[0][0], ax.xaxis), _number(ends[0][1], ax.yaxis))
     end = (_number(ends[1][0], ax.xaxis), _number(ends[1][1], ax.yaxis))
     start, end = _shrunk(ax, start, end, patch.shrinkA, patch.shrinkB)
@@ -1212,7 +1224,7 @@ BASELINES: dict[str, Any] = {
 
 def _arc(patch: Any, ax: Axes) -> ir.Arc | str:
     if patch.get_transform() != ax.transData:
-        return f"wedge not in data coordinates ({patch.get_label()})"
+        return f"{_name(patch)}: not in data coordinates"
     radius = float(patch.r)
     arc = ir.Arc(
         x=float(patch.center[0]),
@@ -1366,9 +1378,9 @@ def _stairs(patch: Any, ax: Axes, x: _AxisReading) -> ir.Line | ir.Area | str:
     values, edges, baseline = patch.get_data()
     label = _label(patch.get_label())
     if patch.orientation != "vertical" or patch.get_transform() != ax.transData:
-        return f"stairs not vertical or not in data coordinates ({patch.get_label()})"
+        return f"{_name(patch)}: stairs not vertical or not in data coordinates"
     if patch.get_fill() and baseline is None:
-        return f"filled stairs without a baseline ({patch.get_label()})"
+        return f"{_name(patch)}: filled stairs without a baseline"
     xs = _values(np.asarray(edges), x)
     top = [float(v) for v in values]
     top.append(top[-1])
@@ -1410,7 +1422,7 @@ def _stems(
     heads, stems, base = container.markerline, container.stemlines, container.baseline
     segments = np.asarray(stems.get_segments(), dtype=float).reshape(-1, 2, 2)
     if not np.allclose(segments[:, 0, 0], segments[:, 1, 0]):
-        return f"horizontal stems ({container.get_label()})"
+        return f"{_name(container)}: horizontal stems"
     marks: list[ir.Mark] = []
     shape = _shape(heads.get_marker(), float(heads.get_markersize()) ** 2)
     if shape is not None:
@@ -1729,7 +1741,7 @@ def _axline(
     """
     # private API: AxLine keeps the transform of its points only in `_transform`
     if line._transform is not ax.transData:
-        return f"axline not in data coordinates ({line.get_label()})"
+        return f"{_name(line)}: an axline not in data coordinates"
     x1, y1 = _number_pair(line.get_xy1(), ax)
     if line.get_xy2() is not None:
         x2, y2 = _number_pair(line.get_xy2(), ax)
@@ -2345,7 +2357,7 @@ def _bar(
         bottom = [p.get_y() for p in patches]
     positions = _positions(centres, y if horizontal else x)
     if positions is None:
-        return f"bars between category positions ({container.get_label()})"
+        return f"{_name(container)}: bars between category positions"
     first = patches[0]
     faces = [_hex(p.get_facecolor()) for p in patches]
     mark = ir.Bar(
@@ -2392,7 +2404,7 @@ def _area(collection: Any, x: _AxisReading, y: _AxisReading) -> ir.Area | str | 
     across = collection.t_direction == "y"
     step = collection._step  # private API: no getter for the step
     if step not in (None, "post"):
-        return f"fill_between with step={step!r} ({label})"
+        return f"{_name(collection)}: fill_between with step={step!r}"
     paths = collection.get_paths()
     if not paths:
         return None
@@ -2409,7 +2421,7 @@ def _area(collection: Any, x: _AxisReading, y: _AxisReading) -> ir.Area | str | 
     low, high = np.concatenate(lows), np.concatenate(highs)
     positions = _positions([float(v) for v in np.concatenate(xs)], y if across else x)
     if positions is None:
-        return f"area between category positions ({label})"
+        return f"{_name(collection)}: an area between category positions"
     edges = collection.get_edgecolor()
     mark = ir.Area(
         x=positions,
@@ -2461,7 +2473,7 @@ def _point(collection: Any, x: _AxisReading, y: _AxisReading) -> ir.Point | str 
     sizes = np.broadcast_to(np.asarray(collection.get_sizes(), float), (len(xy),))
     xs, ys = _positions(list(xy[:, 0]), x), _positions(list(xy[:, 1]), y)
     if xs is None or ys is None:
-        return f"markers between category positions ({label})"
+        return f"{_name(collection)}: markers between category positions"
     same_color = bool(np.allclose(faces, faces[0]))
     if not len(edges):
         edgecolor = None

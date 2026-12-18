@@ -105,7 +105,7 @@ def test_bars_between_categories_are_unread():
     ax.bar([0.4, 1.4], [1.0, 2.0], width=0.4)
     chart = read_axes(ax)
     assert len(chart.marks) == 1
-    assert chart.unread == ("bars between category positions (_container1)",)
+    assert chart.unread == ("BarContainer: bars between category positions",)
 
 
 def one_up_one_down():

@@ -89,7 +89,7 @@ def test_sloped_axline_is_clipped_to_the_view_in_x_and_y():
 def test_axline_in_axes_fractions_is_unread():
     ax = Figure().add_subplot()
     ax.axline((0, 0), (1, 1), transform=ax.transAxes)
-    assert read_axes(ax).unread == ("axline not in data coordinates (_child0)",)
+    assert read_axes(ax).unread == ("AxLine: an axline not in data coordinates",)
 
 
 def test_guard_axline_transform_is_private_api():

@@ -67,7 +67,7 @@ def test_a_bent_arrow_patch_is_unread():
     ax.add_patch(FancyArrowPatch((0, 0), (100, 100), connectionstyle="arc3,rad=0.3"))
     chart = read_axes(ax)
     assert arrows(chart) == []
-    assert chart.unread == ("FancyArrowPatch that bends (Arc3)",)
+    assert chart.unread == ("FancyArrowPatch: an arrow that bends (Arc3)",)
 
 
 def test_quiver_in_data_units():
