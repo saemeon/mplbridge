@@ -96,6 +96,7 @@ class Row:
     key: Any = None  # the row's data key, also when it repeats
     level: int = 0  # nesting level: 0 top, 1 a child, ...
     spacer: bool = False  # an empty row
+    height: float | None = None  # in points, as drawn; None if not known
 
 
 @dataclass(frozen=True)
@@ -119,6 +120,8 @@ class CellStyle:
     color: str | None = None  # of the text
     bold: bool = False
     italic: bool = False
+    fontsize: float | None = None  # in points
+    fontfamily: str | None = None
     indent: float = 0.0  # in em
     edges: Edges | None = None  # lines on the four sides: width in points and colour
 
@@ -220,11 +223,13 @@ Checks, as for charts:
 
 Proposals for mpltablelayers' own roadmap; nothing is changed there now. The aim: its `__crawl__` builds the node from its own records, never from reading its artists back.
 
+Scope set by the owner in mpltablelayers (its ROADMAP item "Table outputs design", after its release 0.2): an export covers structure and cell styling (multi-level headers with spans, title rows, row indents, notes, footnotes, and the cell and text properties set with `Selection.set`: fill, edges, font, alignment, heights). Layers (brackets, connection lines, charts in cells, data bars, icons) may be rudimentary or left out. Its internal description (`TableSpec`, `HeaderLayout`, `RowLayout`, what `set` records, and from 0.2 one size record per table in points and em) is what the export reads. The in-house exporter comes first; HTML, Excel and dashboard tables are candidates. The list below fits that scope: M1–M10 and M13 are in it, M11 is out of it, M12 is optional.
+
 | # | Proposal | Why |
 |---|---|---|
-| M1 | A `Container` per table that holds the table artist and every layer artist it adds (shades, span texts, footnote marks, shapes), with `__crawl__` returning an `ir.Table`; chartbridge imported inside `__crawl__` only, as an optional dependency | the reader then reads the table once and its layers not as chart marks; no hard dependency |
+| M1 | A `Container` per table that holds the table artist and every layer artist it adds (shades, span texts, footnote marks, shapes, cell axes), with `__crawl__` returning an `ir.Table`; chartbridge imported inside `__crawl__` only, as an optional dependency | the reader then reads the table once and its layers not as chart marks, even the layers the export leaves out; no hard dependency |
 | M2 | Keep the drawn text and, where known, the format string of each body cell (from `formats` and from a Styler's format), next to `Table.data` | N1, N2: values and decimals as drawn; a callable format gives text only |
-| M3 | Keep the resolved style of each drawn cell (fill, text colour, weight, style, alignment, indent, edges) as data, updated by `Selection.set`, the Styler and the presets | the node holds resolved styles; reading them from `Cell` patches misses span texts and shades |
+| M3 | Keep the resolved style of each drawn cell (fill, edges, text colour, font size and family, weight, style, alignment, indent) as data, updated by `Selection.set`, the Styler and the presets; one record that the presets and the Styler write into, not a second path next to the artists | the node holds resolved styles; reading them from `Cell` patches misses span texts and shades |
 | M4 | Record spans as data: the header spans (`HeaderLayout`) and every span cell (`SpanCell`) with its drawn rectangle | N5; span cells are artists today |
 | M5 | Keep the regions (`TableSpec` tracks) public or documented as stable: header → head, title → intermediate head, empty → spacer, label → row-head column, body → body | the map to Pandoc's parts is then one loop |
 | M6 | Expose the row level of each body row (from `RowLayout`) and the indent unit (em) | N7 |
@@ -232,8 +237,9 @@ Proposals for mpltablelayers' own roadmap; nothing is changed there now. The aim
 | M8 | Keep footnotes as data: mark, text and the cells that refer to it | N15 |
 | M9 | Keep the markup runs of each text (bold, italic, scripts, breaks) that the Styler reader parses | N14 |
 | M10 | Give the table artist a gid, or take one (`table(..., gid=)`) | node ID, problems keyed by table |
-| M11 | Mark axes over cells (sparklines) with the cell they belong to, and shapes with their selection | later `Cell.chart`; today they are reported, not lost |
-| M12 | A target `to_mpltablelayers(table: ir.Table, ax) -> Table` (a `TableTarget`), in mpltablelayers | round trip with spans; drawing chartir tables |
+| M11 | Out of scope for now: mark axes over cells (sparklines) with the cell they belong to, and shapes with their selection; until then `__crawl__` names each left-out layer in `unread` | later `Cell.chart`; today they are reported, not lost |
+| M12 | Optional: a target `to_mpltablelayers(table: ir.Table, ax) -> Table` (a `TableTarget`), in mpltablelayers | round trip with spans; drawing chartir tables |
+| M13 | The size record of 0.2: per drawn row its height and per drawn column its width in points, the font size in points, the indent unit in em, the table's box in figure fractions; taken at the last draw | `Row.height`, `ColSpec.width`, `CellStyle.fontsize`, `Table.bbox` (N18) |
 
 ## 7. Order of work
 
