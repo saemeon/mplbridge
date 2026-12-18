@@ -48,7 +48,11 @@ def read_axes(ax: Axes) -> ir.Chart:
     for container in ax.containers:
         in_containers.update(id(artist) for artist in container)
         if isinstance(container, BarContainer):
-            marks.append(_bar(container, x))
+            bar = _bar(container, x, y)
+            if isinstance(bar, str):
+                unread.append(bar)
+            else:
+                marks.append(bar)
         else:
             unread.append(type(container).__name__)
     for line in ax.lines:
@@ -70,11 +74,13 @@ def read_axes(ax: Axes) -> ir.Chart:
 
 
 def relate(marks: list[ir.Mark]) -> list[ir.Mark]:
-    """Wrap bars that stack on each other in a `Group` of kind "stack".
+    """Wrap bar series that stand in relation in a `Group`.
 
-    A run of two or more bar series forms a stack if each starts where the ones
-    before it end, at every position. Only bars with positive heights are
-    checked; other marks pass unchanged.
+    "stack": the bars at each position stack up from 0, each on the one before;
+    positive and negative bars stack apart, as matplotlib draws them, and the
+    order of the series does not matter. "dodge": the series stand side by side,
+    one bar width apart, each moved by the same amount at every position. Other
+    marks pass unchanged.
 
     Parameters
     ----------
@@ -82,9 +88,15 @@ def relate(marks: list[ir.Mark]) -> list[ir.Mark]:
         Marks in drawing order.
     """
     bars = [m for m in marks if isinstance(m, ir.Bar)]
-    if len(bars) < 2 or not _is_stack(bars):
+    if len(bars) < 2 or len({b.orient for b in bars}) > 1:
         return marks
-    group = ir.Group(kind="stack", marks=tuple(bars))
+    if _is_stack(bars):
+        kind = "stack"
+    elif _is_dodge(bars):
+        kind = "dodge"
+    else:
+        return marks
+    group = ir.Group(kind=kind, marks=tuple(bars))
     first = next(i for i, m in enumerate(marks) if isinstance(m, ir.Bar))
     related: list[ir.Mark] = [m for m in marks if not isinstance(m, ir.Bar)]
     related.insert(first, group)
@@ -92,13 +104,43 @@ def relate(marks: list[ir.Mark]) -> list[ir.Mark]:
 
 
 def _is_stack(bars: list[ir.Bar]) -> bool:
-    tops: dict[Any, float] = {}
+    """Return whether the bars at each position stack up from 0, by sign."""
+    stacks: dict[tuple[Any, bool], list[tuple[float, float]]] = {}
     for bar in bars:
         for x, height, bottom in zip(bar.x, bar.height, bar.bottom, strict=True):
-            if height < 0 or not np.isclose(bottom, tops.get(x, 0.0)):
+            if not np.isnan(height) and height != 0:
+                stacks.setdefault((x, height < 0), []).append((bottom, height))
+    shared = any(len(parts) > 1 for parts in stacks.values())
+    if not shared:
+        return False
+    for parts in stacks.values():
+        top = 0.0
+        for bottom, height in sorted(parts, key=lambda part: abs(part[0])):
+            if not np.isclose(bottom, top):
                 return False
-            tops[x] = bottom + height
-    return any(any(b != 0 for b in bar.bottom) for bar in bars)
+            top = bottom + height
+    return True
+
+
+def _is_dodge(bars: list[ir.Bar]) -> bool:
+    """Return whether the series stand side by side, one bar width apart."""
+    if len({len(b.x) for b in bars}) > 1:
+        return False
+    try:
+        xs = np.array([b.x for b in bars], dtype=float)
+    except (TypeError, ValueError):  # names or dates: no offsets to measure
+        return False
+    middle = xs.mean(axis=0)
+    moves = []
+    for row in xs:
+        move = row - middle
+        if not np.allclose(move, move[0]):
+            return False
+        moves.append(move[0])
+    width = bars[0].width
+    if not all(np.isclose(b.width, width) for b in bars):
+        return False
+    return bool(np.allclose(np.diff(sorted(moves)), width))
 
 
 def _axis(axis: MplAxis, name: str, limits: tuple[float, float], label: str) -> ir.Axis:
@@ -157,29 +199,48 @@ def _line(line: Any, x: ir.Axis) -> ir.Line:
     return mark
 
 
-def _bar(container: BarContainer, x: ir.Axis) -> ir.Bar:
+def _bar(container: BarContainer, x: ir.Axis, y: ir.Axis) -> ir.Bar | str:
     patches = list(container.patches)
-    centres = [p.get_x() + p.get_width() / 2 for p in patches]
-    if x.unit == "category":
-        positions = [x.categories[round(c)] for c in centres]
-    elif x.unit == "date":
-        positions = list(_dates(centres))
+    horizontal = container.orientation == "horizontal"
+    if horizontal:  # positions along y, values along x
+        centres = [p.get_y() + p.get_height() / 2 for p in patches]
+        bottom = [p.get_x() for p in patches]
+        width = patches[0].get_height()
     else:
-        positions = [float(c) for c in centres]
+        centres = [p.get_x() + p.get_width() / 2 for p in patches]
+        bottom = [p.get_y() for p in patches]
+        width = patches[0].get_width()
+    positions = _positions(centres, y if horizontal else x)
+    if positions is None:
+        return f"bars between category positions ({container.get_label()})"
     first = patches[0]
     mark = ir.Bar(
-        x=tuple(positions),
+        x=positions,
         height=tuple(float(v) for v in np.asarray(container.datavalues, dtype=float)),
-        bottom=tuple(float(p.get_y()) for p in patches),
-        width=float(first.get_width()),
+        bottom=tuple(float(b) for b in bottom),
+        width=float(width),
         label=_label(container.get_label()),
         color=to_hex(first.get_facecolor()),
         edgecolor=to_hex(first.get_edgecolor(), keep_alpha=True),
         linewidth=float(first.get_linewidth()),
-        orient=container.orientation or "vertical",
+        orient="horizontal" if horizontal else "vertical",
         zorder=float(first.get_zorder()),
     )
     return mark
+
+
+def _positions(centres: list[float], axis: ir.Axis) -> tuple[Any, ...] | None:
+    """Return positions in data units, or None if they are not on the categories."""
+    if axis.unit == "category":
+        indices = [round(c) for c in centres]
+        if not np.allclose(indices, centres) or not all(
+            0 <= i < len(axis.categories) for i in indices
+        ):
+            return None
+        return tuple(axis.categories[i] for i in indices)
+    if axis.unit == "date":
+        return tuple(_dates(centres))
+    return tuple(float(c) for c in centres)
 
 
 def _dates(numbers: list[float]) -> list[datetime.datetime]:

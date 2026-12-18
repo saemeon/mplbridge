@@ -59,17 +59,21 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
     return problems
 
 
+#: Groups a target may draw as a whole, and the `bar` arguments its parts drop.
+GROUPS = {"stack": ("bottom",), "dodge": ()}
+
+
 def _write_mark(mark: ir.Mark, target: Target, attempt: Any) -> None:
     if isinstance(mark, ir.Line):
         attempt("line", mark.x, mark.y, **_style(mark, ("x", "y")))
     elif isinstance(mark, ir.Bar):
         attempt("bar", mark.x, mark.height, **_style(mark, ("x", "height")))
     elif isinstance(mark, ir.Group):
-        method = getattr(target, mark.kind, None) if mark.kind.isidentifier() else None
-        if method is not None and mark.kind == "stack":
-            parts = [_bar_call(bar) for bar in mark.marks if isinstance(bar, ir.Bar)]
+        bars = [m for m in mark.marks if isinstance(m, ir.Bar)]
+        if mark.kind in GROUPS and len(bars) == len(mark.marks):
+            calls = [_bar_call(bar, GROUPS[mark.kind]) for bar in bars]
             try:
-                method(parts)
+                getattr(target, mark.kind)(calls)
                 return
             except Unsupported:
                 pass  # the target draws the parts instead
@@ -81,9 +85,8 @@ def _style(mark: Any, data: tuple[str, ...]) -> dict[str, Any]:
     return {k: v for k, v in dataclasses.asdict(mark).items() if k not in data}
 
 
-def _bar_call(bar: ir.Bar) -> dict[str, Any]:
-    call = {"x": bar.x, "height": bar.height, **_style(bar, ("x", "height"))}
-    del call["bottom"]
+def _bar_call(bar: ir.Bar, drop: tuple[str, ...]) -> dict[str, Any]:
+    call = {"x": bar.x, "height": bar.height, **_style(bar, ("x", "height", *drop))}
     return call
 
 

@@ -11,6 +11,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Reader for lines and bars, with stacked bars as `Group("stack")` (`plotbridge.read`).
 - `write(chart, target)` with one problems channel (`plotbridge.write`).
 - `Target`, `ChartClient` and `RestChartClient` base classes, and `merge` (`plotbridge.client`).
+- Horizontal bars, bars side by side as `Group("dodge")`, and stacks with negative parts in any series order; `Target.dodge`.
 - `MatplotlibTarget` (round trip) and `PlotlyChart` clients (`plotbridge.clients`).
 
 ### Changed

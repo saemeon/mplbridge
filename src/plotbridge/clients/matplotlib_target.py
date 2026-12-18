@@ -42,10 +42,12 @@ class MatplotlibTarget(Target):
     def bar(self, x: Any, height: Any, **style: Any) -> Self:
         """Draw bars with `Axes.bar`; see `Target.bar`."""
         kwargs = _without_none(style)
-        orient = kwargs.pop("orient", "vertical")
-        if orient != "vertical":
-            kwargs["orientation"] = orient
-        self.ax.bar(list(x), list(height), **kwargs)
+        if kwargs.pop("orient", "vertical") == "horizontal":
+            left = kwargs.pop("bottom", None)
+            thickness = kwargs.pop("width", 0.8)
+            self.ax.barh(list(x), list(height), height=thickness, left=left, **kwargs)
+        else:
+            self.ax.bar(list(x), list(height), **kwargs)
         return self
 
     def set_title(self, title: str) -> Self:

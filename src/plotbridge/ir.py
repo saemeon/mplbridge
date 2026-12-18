@@ -80,13 +80,15 @@ class Bar:
     Parameters
     ----------
     x : tuple
-        Position of each bar in data units (its centre).
+        Position of each bar in data units (its centre), along the axis the bars
+        stand on: x for vertical bars, y for horizontal ones.
     height : tuple of float
-        Value of each bar, from `bottom`.
+        Value of each bar, from `bottom` (its length, for horizontal bars).
     bottom : tuple of float
-        Where each bar starts.
+        Where each bar starts on the value axis.
     width : float
-        Bar width in data units (on a category axis, in positions).
+        Bar thickness in data units of the position axis (on a category axis,
+        in positions).
     label : str, optional
         Legend text. None if the bars are not in the legend.
     color : str
@@ -120,8 +122,8 @@ class Group:
     Parameters
     ----------
     kind : str
-        What the group is: "stack", or a library's own name such as
-        "mylib.waterfall".
+        What the group is: "stack" (bars on each other), "dodge" (bars side by
+        side), or a library's own name such as "mylib.waterfall".
     marks : tuple of Mark
         The parts, each a complete mark that a client can draw alone.
     """

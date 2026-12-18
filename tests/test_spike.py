@@ -89,7 +89,8 @@ def test_bars_side_by_side_are_no_stack():
     ax.bar([0, 1], [1, 2], width=0.4)
     ax.bar([0.4, 1.4], [2, 1], width=0.4)
     chart = read_axes(ax)
-    assert [type(m) for m in chart.marks] == [ir.Bar, ir.Bar]
+    (group,) = chart.marks
+    assert group.kind == "dodge"
 
 
 def test_unread_artists_are_listed():

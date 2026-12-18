@@ -71,6 +71,17 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot stack bars")
 
+    def dodge(self, bars: list[dict[str, Any]]) -> Self:
+        """Add bar series that stand side by side.
+
+        Parameters
+        ----------
+        bars : list of dict
+            One `bar` call per series, as keyword arguments; `x` holds each
+            bar's own position.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot dodge bars")
+
     def set_title(self, title: str) -> Self:
         """Set the chart title.
 

@@ -87,6 +87,24 @@ class PlotlyChart(ChartClient):
         self._layout["barmode"] = "relative"
         return self
 
+    def dodge(self, bars: list[dict[str, Any]]) -> Self:
+        """Add bar traces that Plotly sets side by side (`barmode="group"`).
+
+        Each trace gets the middle of its group as x, so Plotly places the bars.
+        """
+        try:
+            middle = [
+                sum(xs) / len(xs) for xs in zip(*(c["x"] for c in bars), strict=True)
+            ]
+        except TypeError as error:  # names or dates have no middle
+            raise Unsupported(
+                "PlotlyChart cannot dodge bars without numeric x"
+            ) from error
+        for call in bars:
+            self.bar(**{**call, "x": middle})
+        self._layout["barmode"] = "group"
+        return self
+
     def set_title(self, title: str) -> Self:
         """Set `layout.title.text`."""
         self._layout.setdefault("title", {})["text"] = title
