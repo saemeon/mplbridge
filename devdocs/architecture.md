@@ -3,19 +3,19 @@
 The agreed design, before any code. Open points are questions in ROADMAP.md; decisions and their reasons are in `log.md`.
 
 ## Purpose
-Read a matplotlib figure into chartir, a neutral chart format, and write chartir to chart clients: matplotlib itself, Plotly, dygraphs, and clients of REST chart services. The first user is an in-house library whose export to an in-house chart service must work on chartbridge without friction. The design stays as generic as that needs, and no further.
+Read a matplotlib figure into chartir, a neutral chart format, and write chartir to chart clients: matplotlib itself, Plotly, dygraphs, and clients of REST chart services. The first user is an in-house library whose export to an in-house chart service must work on mplbridge without friction. The design stays as generic as that needs, and no further.
 
 ## Three layers
 
 ```
 matplotlib figure
-  → reader (chartbridge.read)       artists → matplotlib calls → chartir
-  → chartir (chartbridge.ir)         the neutral chart format
+  → reader (mplbridge.read)       artists → matplotlib calls → chartir
+  → chartir (mplbridge.ir)         the neutral chart format
   → write(chartir, client)          dispatch by mark kind, one problems channel
-  → client (chartbridge.client)     ChartClient and its subclasses
+  → client (mplbridge.client)     ChartClient and its subclasses
 ```
 
-### 1. chartir (`chartbridge.ir`)
+### 1. chartir (`mplbridge.ir`)
 The Pandoc pattern: readers → one small neutral format → writers.
 - **Level:** ggplot2's "built" level (`ggplot_build`): per mark, the data in data units and the resolved style; per axis, the scale, limits, breaks, unit kind and format. Not the spec level (mappings from columns to channels, as in Vega-Lite and ggplot2 specs). Not the shape level (paths and collections, as in mplexporter), where categories and z-order are lost (plotly issue #5059, matplotlylib issue #23).
 - **Series, not a grammar:** most clients (Plotly traces, Highcharts, Excel, ECharts, REST chart services) take lists of typed series.
@@ -27,13 +27,13 @@ The Pandoc pattern: readers → one small neutral format → writers.
 - **JSON form:** `ir.to_dict` / `ir.from_dict` (and `to_json` / `from_json`). Each node is a dict with its class under "node"; a date is `{"date": "<ISO>"}`; a missing number is null. `from_dict` refuses a `Figure` of another major version. Golden fixtures in `tests/golden/` are written by hand.
 - **Only what the crawl needs today.** No JSON Schema and no `Raw` node until a client needs them.
 
-### 2. Reader (`chartbridge.read`)
+### 2. Reader (`mplbridge.read`)
 - One stage: artists → chartir. A planned call stage (artists → matplotlib calls → chartir, like ggplotly's `to_basic` before `geom2trace`) was dropped: the target protocol is already matplotlib-shaped, so the matplotlib target replays through `write`.
 - **Relate filters** find stacks (from `bottom`), bars side by side, error bars on bars, labels on points and twin axes, and wrap them in `Group` nodes.
 - **Extension by protocol, not by registry:** a library wraps its artists in a matplotlib `Container` (`ax.add_container`) or gives an artist a `__crawl__(x, y)` method that returns a chartir mark (a `Group` for several), an `ir.Table`, or None, never matplotlib calls; a table goes to `Figure.tables`, and an Axes that holds tables and no marks gives no chart; the artists of such a container are not read again, and a plain container whose artists all belong to such a container (e.g. the `BarContainer` that `hist` adds) is skipped. The series positions of a `__crawl__` mark vote for the axis's time unit, through the axis's inverse. What a library notes on the Axes reaches chartir through filters: `read_axes(ax, filters)` applies each `filter(ax, chart) -> chart` in order, as Pandoc filters do; `read_figure(fig, filters, table_filters)` applies each `filter(ax, table) -> table` to the tables. House-specific parts (texts, periods, own chart types) reach chartir this way and through `meta`.
 - What the reader cannot read goes into the chart's `unread` list.
 
-### 3. Writer and clients (`chartbridge.client`)
+### 3. Writer and clients (`mplbridge.client`)
 `write(chart, target)` dispatches by mark kind and calls the target protocol. It returns the problems, what the target cannot show, and does not store them on the target; `strict=True` raises instead. `ChartClient.from_chart(chart)` writes and keeps them as `client.problems`. A `Group` goes to the target's method of its kind (`stack`, `dodge`, `with_errors`, `stem`, `pie`), a library's kind to `group`; if the target cannot show it as a whole, its parts are written. A method that raises `Unsupported` does so before it draws anything.
 
 **`Target`**: the protocol, named after matplotlib's Axes API (`line`, `bar`, `stack`, `set_title`, `set_xlabel`, `set_ylabel`, `set_xlim`, `set_ylim`, `legend`). A mark method gets the typed mark (`line(mark: ir.Line)`), a group method the `ir.Group`; axis setters take the axis ID (`set_ylim(bottom, top, yaxis="y2")`). Every method raises `Unsupported`; a target overrides what it can show. The matplotlib target is a plain `Target`: it draws, it has no config.
@@ -49,7 +49,7 @@ The Pandoc pattern: readers → one small neutral format → writers.
 
 A client of a chart service is a `ChartClient` subclass that implements its own service calls (decision 2026-12-18: `RestChartClient` removed).
 
-**Tables** (`devdocs/design-tables.md`): `write_table(table, target)` hands the whole node to `TableTarget.table`. `TableClient` builds a table for a service on cell blocks of the drawn grid (`chartbridge.table.grid`) and dispatches each style property to whole rows, whole columns, header levels or single cells (`style_rows`, `style_columns`, `style_levels`, `style_cells`), never widening a selection. `write_figure(figure, target)` writes the charts and the tables.
+**Tables** (`devdocs/design-tables.md`): `write_table(table, target)` hands the whole node to `TableTarget.table`. `TableClient` builds a table for a service on cell blocks of the drawn grid (`mplbridge.table.grid`) and dispatches each style property to whole rows, whole columns, header levels or single cells (`style_rows`, `style_columns`, `style_levels`, `style_cells`), never widening a selection. `write_figure(figure, target)` writes the charts and the tables.
 
 **In the subclasses, not in the base classes:** plot types and their arguments, field names and config assembly, validation rules, colour palettes, layout fixes. Palette snapping is an optional helper function.
 
@@ -63,7 +63,7 @@ A client of a chart service is a `ChartClient` subclass that implements its own 
 - Round trip: replay on a new figure and compare the pixels.
 - Golden chartir fixtures.
 - Each client: expected config and data for the same figures.
-- The in-house library's export tests pass on chartbridge after each migration step (run there).
+- The in-house library's export tests pass on mplbridge after each migration step (run there).
 
 ## Coverage target
 Everything an existing in-house crawl reads today: lines, bars (stacked, side by side, horizontal), areas, scatter and bubbles, error bars, boxes, stairs, stems, pie, heatmap, annotations (lines, spans, rectangles, arrows, texts), twin axes, legend order, z-order, axis scale, limits, formats and categories, and the list of what it could not read.

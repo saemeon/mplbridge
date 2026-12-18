@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from conftest import small_figure
 
-from chartbridge.read import read_axes
+from mplbridge.read import read_axes
 
 sns = pytest.importorskip("seaborn", reason="seaborn is a test dependency")
 

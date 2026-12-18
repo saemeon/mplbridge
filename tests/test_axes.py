@@ -4,7 +4,7 @@ import pytest
 from conftest import small_figure
 from matplotlib.ticker import FormatStrFormatter, FuncFormatter, PercentFormatter
 
-from chartbridge.read import read_axes
+from mplbridge.read import read_axes
 
 
 def log_inverted():
@@ -77,7 +77,7 @@ def test_formats_plotly(to_plotly):
 
 
 def test_percent_suffix_plotly():
-    from chartbridge.clients.plotly_chart import _tickformat
+    from mplbridge.clients.plotly_chart import _tickformat
 
     expected = {"tickformat": ".1f", "ticksuffix": "%"}
     assert _tickformat("{x:.1f}%") == expected
@@ -156,8 +156,8 @@ def test_scaled_and_automatic_formats_round_trip(round_trip, formatter):
 
 
 def test_automatic_decimals_follow_the_view_in_the_replay():
-    from chartbridge.clients.matplotlib_target import MatplotlibTarget
-    from chartbridge.write import write
+    from mplbridge.clients.matplotlib_target import MatplotlibTarget
+    from mplbridge.write import write
 
     _fig, ax = small_figure()
     ax.plot([0, 1], [0.01, 0.03])
@@ -170,8 +170,8 @@ def test_automatic_decimals_follow_the_view_in_the_replay():
 
 
 def test_plotly_refuses_a_format_factor():
-    from chartbridge.clients.plotly_chart import PlotlyChart
-    from chartbridge.write import write
+    from mplbridge.clients.plotly_chart import PlotlyChart
+    from mplbridge.write import write
 
     _fig, ax = small_figure()
     ax.plot([0, 1], [0.01, 0.03])

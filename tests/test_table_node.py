@@ -4,7 +4,7 @@ import datetime
 import json
 from pathlib import Path
 
-from chartbridge import ir
+from mplbridge import ir
 
 GOLDEN = Path(__file__).parent / "golden"
 

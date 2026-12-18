@@ -6,8 +6,8 @@ from conftest import small_figure
 from matplotlib.figure import Figure
 from matplotlib.patches import FancyArrowPatch
 
-from chartbridge import ir
-from chartbridge.read import read_axes
+from mplbridge import ir
+from mplbridge.read import read_axes
 
 
 def pixel_axes():
@@ -97,7 +97,7 @@ def test_quiver_in_other_units_is_unread():
 
 
 def test_plotly_arrow_alone():
-    from chartbridge.clients.plotly_chart import PlotlyChart
+    from mplbridge.clients.plotly_chart import PlotlyChart
 
     chart = ir.Chart(
         axes=(ir.Axis("x"), ir.Axis("y", "left")),

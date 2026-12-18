@@ -6,7 +6,7 @@ import matplotlib.dates as mdates
 import pytest
 from conftest import small_figure
 
-from chartbridge.read import read_axes
+from mplbridge.read import read_axes
 
 pd = pytest.importorskip("pandas", reason="pandas plots periods on its own axis")
 

@@ -6,9 +6,9 @@ import html
 import re
 from typing import TYPE_CHECKING
 
-from chartbridge import ir
-from chartbridge.client import TableTarget
-from chartbridge.table import Grid, grid
+from mplbridge import ir
+from mplbridge.client import TableTarget
+from mplbridge.table import Grid, grid
 
 if TYPE_CHECKING:
     from typing_extensions import Self
@@ -26,7 +26,7 @@ def to_html(table: ir.Table) -> str:
 
     Parameters
     ----------
-    table : chartbridge.ir.Table
+    table : mplbridge.ir.Table
         The table.
     """
     drawn = grid(table)
@@ -83,7 +83,7 @@ class HtmlWriter(TableTarget):
 
         Parameters
         ----------
-        table : chartbridge.ir.Table
+        table : mplbridge.ir.Table
             The table.
         """
         self.parts.append(to_html(table))
@@ -99,7 +99,7 @@ def css(style: ir.CellStyle, align: str | None = None) -> str:
 
     Parameters
     ----------
-    style : chartbridge.ir.CellStyle
+    style : mplbridge.ir.CellStyle
         The style.
     align : {"left", "center", "right"}, optional
         The alignment to use if the style has none, e.g. the column's.

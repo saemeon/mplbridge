@@ -11,10 +11,10 @@ import dataclasses
 import re
 from typing import TYPE_CHECKING, Any
 
-from chartbridge import ir
-from chartbridge.client import TableTarget
-from chartbridge.clients.html_table import css
-from chartbridge.table import grid
+from mplbridge import ir
+from mplbridge.client import TableTarget
+from mplbridge.clients.html_table import css
+from mplbridge.table import grid
 
 if TYPE_CHECKING:
     from typing_extensions import Self
@@ -33,7 +33,7 @@ def to_pandoc(table: ir.Table) -> list[dict[str, Any]]:
 
     Parameters
     ----------
-    table : chartbridge.ir.Table
+    table : mplbridge.ir.Table
         The table.
     """
     drawn = grid(table)
@@ -77,7 +77,7 @@ def to_pandoc_document(figure: ir.Figure) -> dict[str, Any]:
 
     Parameters
     ----------
-    figure : chartbridge.ir.Figure
+    figure : mplbridge.ir.Figure
         The figure.
     """
     meta = {}
@@ -99,7 +99,7 @@ class PandocWriter(TableTarget):
 
         Parameters
         ----------
-        table : chartbridge.ir.Table
+        table : mplbridge.ir.Table
             The table.
         """
         self.blocks += to_pandoc(table)

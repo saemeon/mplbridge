@@ -7,8 +7,8 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.patches import Circle, Polygon, Rectangle
 
-from chartbridge import ir
-from chartbridge.read import read_axes, read_figure
+from mplbridge import ir
+from mplbridge.read import read_axes, read_figure
 
 
 class Broken(Line2D):
@@ -96,12 +96,12 @@ def test_nothing_is_lost_on_a_plain_figure():
 
 
 def test_a_failing_box_search_becomes_a_note(monkeypatch):
-    import chartbridge.read
+    import mplbridge.read
 
     def broken(*args):
         raise RuntimeError("cannot")
 
-    monkeypatch.setattr(chartbridge.read, "_boxplots", broken)
+    monkeypatch.setattr(mplbridge.read, "_boxplots", broken)
     _fig, ax = small_figure()
     ax.plot([0, 1], [0, 1])
     chart = read_axes(ax)

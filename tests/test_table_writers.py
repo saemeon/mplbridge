@@ -3,11 +3,11 @@
 import pytest
 from test_table_node import emissions_table
 
-from chartbridge import ir
-from chartbridge.clients.csv_table import CsvWriter, to_csv
-from chartbridge.clients.html_table import HtmlWriter, to_html
-from chartbridge.clients.pandoc_table import PandocWriter, to_pandoc, to_pandoc_document
-from chartbridge.write import write_figure, write_table
+from mplbridge import ir
+from mplbridge.clients.csv_table import CsvWriter, to_csv
+from mplbridge.clients.html_table import HtmlWriter, to_html
+from mplbridge.clients.pandoc_table import PandocWriter, to_pandoc, to_pandoc_document
+from mplbridge.write import write_figure, write_table
 
 EMISSIONS_HTML = """\
 <table>

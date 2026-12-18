@@ -10,7 +10,7 @@ from matplotlib.container import Container
 from matplotlib.patches import Rectangle
 from matplotlib.table import Table
 
-from chartbridge import ir
+from mplbridge import ir
 
 
 class TableContainer(Container):

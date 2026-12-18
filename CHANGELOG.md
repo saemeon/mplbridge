@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to chartbridge are documented here. The format is
+All notable changes to mplbridge are documented here. The format is
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
@@ -10,6 +10,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `RestChartClient`. It had one user, and that user keeps its own service calls. A client of a chart service subclasses `ChartClient` and implements its own service calls (owner's decision, 2026-12-18).
 
 ### Changed
+- The package is renamed from chartbridge to mplbridge: `import mplbridge`. matplotlib is the only reader. The format keeps its name, chartir (owner's decision, 2026-12-18).
 - Unread notes name the artist first (its type, and its label if it has one), then say what is missing or what the reader reads instead, e.g. "Polygon 'shape': only rectangles, wedges, stairs and straight arrows are read of patches". Clients show these notes to users (owner's decision, 2026-12-18).
 - chartir 0.3: legends as nodes (owner's approval, 2026-12-18). `Chart.legends` and `Figure.legends` hold `Legend` nodes (entries, title, Vega-Lite `orient`, top-left corner, columns, frame, or a colour bar's `Scale`); `LegendEntry` has label, symbol, colour, dash, shape and group. They replace `Chart.legend` and `Chart.legend_order`; a 0.2 file still reads. `Target.legend(legend)` is called once per legend.
 - A "dodge" group keeps the shared positions as `x` in every part; the client sets the parts apart, as Vega-Lite's `xOffset`. The reader finds the dodge on the drawn numbers, so bars side by side on names and on dates are read. `MatplotlibTarget` gets a `dodge` method.
@@ -25,14 +26,14 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Axis.grid`, `Axis.labels` and `Axis.tick_step` in chartir 0.3: grid lines at the major ticks, whether the tick labels show (hidden by `tick_params`, a `NullFormatter`, empty labels or a hidden axis), and the step of a `MultipleLocator`. On a date axis, `Axis.format` holds the strftime format of a `DateFormatter`. New target methods `set_xgrid`, `set_ygrid`, `set_xticklabels_visible`, `set_yticklabels_visible`, `set_xtickstep` and `set_ytickstep`; `set_xformat` and `set_yformat` take a date format. `MatplotlibTarget` draws all four back; `PlotlyChart` maps them to `showgrid`, `showticklabels`, `dtick` and a d3 time `tickformat`, and refuses date codes that d3 reads in another way. `PlotlyChart` now turns off the grid lines of its template on axes without `Axis.grid`.
 - Tables in chartir 0.3: `Figure.tables` holds `Table` nodes, structured as Pandoc's table (column specs, head rows, bodies with title rows, foot, cells with row and column spans) with per cell the value, the text as drawn, its format string, rich text (`Inline`), footnote marks and a resolved `CellStyle`. Built on the design's recommended answers (`devdocs/design-tables.md`), for the owner's review.
 - The reader routes a `__crawl__` result that is an `ir.Table` to `Figure.tables`, also from a table artist in `ax.tables`; the table takes the artist's gid as its key. An Axes that holds such tables and no marks gives no chart. `read_figure` takes `table_filters`, functions `filter(ax, table) -> table`. `read_axes` notes a table it found in `unread`.
-- Table clients: `TableTarget` (one method, `table`), `TableClient` on cell blocks with style scopes (`style_rows`, `style_columns`, `style_levels`, `style_cells`, with fallback to cells and no silent widening), `write_table` and `write_figure`. Helpers in `chartbridge.table`: `grid`, `rects`, `ranges`, `uniform`, `scopes`.
+- Table clients: `TableTarget` (one method, `table`), `TableClient` on cell blocks with style scopes (`style_rows`, `style_columns`, `style_levels`, `style_cells`, with fallback to cells and no silent widening), `write_table` and `write_figure`. Helpers in `mplbridge.table`: `grid`, `rects`, `ranges`, `uniform`, `scopes`.
 - `TableClient.problem`, a hook that words or counts what no style scope takes.
 - `TableClient.style_cells` can leave out some blocks: `Unsupported(..., blocks=...)` names them.
 - `ColSpec.start`: the start of the period a column shows, next to its key as given.
 - Style scopes after review: a merged cell is styled whole or not at all (the scope "partial" for parts of one, reported as problems); selected title cells of a covered column are no longer dropped; `Scope.labels` and `Scope.header` replace `Scope.flag`.
 - The reader turns numpy scalars, NaN, NaT, `pandas.NA`, timestamps and `Period` keys of a crawled table into JSON values.
 - `write_table` keeps the problems in a `TableClient`'s `problems`. HTML checks colours and quotes font names; Pandoc writes newlines as line breaks.
-- Table writers without dependencies: HTML (`chartbridge.clients.html_table`), CSV with values or texts (`chartbridge.clients.csv_table`) and Pandoc's JSON AST (`chartbridge.clients.pandoc_table`), each a function and a `TableTarget`.
+- Table writers without dependencies: HTML (`mplbridge.clients.html_table`), CSV with values or texts (`mplbridge.clients.csv_table`) and Pandoc's JSON AST (`mplbridge.clients.pandoc_table`), each a function and a `TableTarget`.
 - Shifts in points: `Text.offset` and `Rule.offset`. The reader reads annotations at `offset points` or `offset pixels`, and texts and lines across the plot whose transform is followed by a pure shift (`ScaledTranslation`, `offset_copy`), e.g. a line extended over the ticks and its label. An arrow alone from an offset is read at its drawn start. `MatplotlibTarget` draws shifts and texts at x in data and y in axes fractions; `PlotlyChart` shifts texts and refuses shifted rules.
 - `fill_betweenx` is read as an `Area` with `orient="horizontal"`; `MatplotlibTarget` draws it back, `PlotlyChart` refuses it.
 - Labelled artists that draw nothing (legend handles) name the unlabelled series of their colour also when no legend is drawn (owner's decision, 2026-12-18).
@@ -56,10 +57,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Dates are read from the numbers as drawn, so a converter that draws a period at its start is read right. Axis limits on a date axis are read as dates, not through the inverse, which may snap them to a period start. `Axis.autoscale` says whether the limits follow the data; `set_xlim` and `set_ylim` take `auto`, as matplotlib's do.
 - The reader never raises on one artist: a failure becomes an `unread` note. Hidden and empty artists are left out. Tables, inset and secondary axes, artists added with `add_artist`, other projections and figure legends (`Figure.unread`) are reported. Transforms are compared by identity, so `axhline` on an empty Axes is a rule and a text in figure fractions is not read as axes fractions. Empty tick labels are left out.
 - The point marker "." is read as a circle of a quarter of the area; a `Line` keeps its alpha and marker size; a line with names or dates on y is read instead of failing.
-- chartir nodes `Figure`, `Chart`, `Axis` (unit kinds number, date, category), `Line`, `Bar`, `Group` (`chartbridge.ir`).
-- Reader for lines and bars, with stacked bars as `Group("stack")` (`chartbridge.read`).
-- `write(chart, target)` with one problems channel (`chartbridge.write`).
-- `Target`, `ChartClient` and `RestChartClient` base classes, and `merge` (`chartbridge.client`).
+- chartir nodes `Figure`, `Chart`, `Axis` (unit kinds number, date, category), `Line`, `Bar`, `Group` (`mplbridge.ir`).
+- Reader for lines and bars, with stacked bars as `Group("stack")` (`mplbridge.read`).
+- `write(chart, target)` with one problems channel (`mplbridge.write`).
+- `Target`, `ChartClient` and `RestChartClient` base classes, and `merge` (`mplbridge.client`).
 - Horizontal bars, bars side by side as `Group("dodge")`, and stacks with negative parts in any series order; `Target.dodge`.
 - `Area` mark from `fill_between` (also `step="post"`), `stackplot` as `Group("stack")`, and pandas' area edge lines dropped; `Target.area`. `Target.stack` and `Target.dodge` take (method, arguments) pairs.
 - `Point` mark from `scatter`: one mark per call, sizes and colours per point when they differ, colours by value resolved, marker read from its shape; `Target.point`.
@@ -72,7 +73,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Axis.scale`, `Axis.format` (a Python format string such as "{x:.1f}%"), `Axis.ticks` and `Axis.tick_labels`; `Target.set_xscale`, `set_yscale`, `set_xformat`, `set_yformat`, `set_xticks`, `set_yticks`. Inverted axes keep their limits in drawn order.
 - Extension protocol: a `Container` or artist with `__crawl__(x, y)` returns its own mark; `read_axes(ax, filters)` and `read_figure(fig, filters)` apply `filter(ax, chart) -> chart` functions. `Box` mark (Plotly names: lowerfence, q1, median, q3, upperfence, outliers), `Target.box`. Tick labels set as text are kept as `Axis.ticks` and `Axis.tick_labels`.
 - Periods: the reader asks the axis's converter, locator or formatter for `__crawl_values__(axis, numbers)`, the inverse of its conversion; the inverse of pandas' own time axis is built in. `Axis.time_unit` ("year", "quarter", "month", "week", "day"); periods and dates mixed on one axis are read as dates and reported. `Target.set_xtimeunit`; Plotly sets `xperiod`. pandas' `DatetimeConverter` (`x_compat=True`) is read as a date axis.
-- `MatplotlibTarget` (round trip) and `PlotlyChart` clients (`chartbridge.clients`).
+- `MatplotlibTarget` (round trip) and `PlotlyChart` clients (`mplbridge.clients`).
 
 ### Changed
 

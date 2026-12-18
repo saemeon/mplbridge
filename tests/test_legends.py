@@ -7,11 +7,11 @@ from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
-from chartbridge import ir
-from chartbridge.clients.matplotlib_target import MatplotlibTarget
-from chartbridge.clients.plotly_chart import PlotlyChart
-from chartbridge.read import read_axes, read_figure
-from chartbridge.write import write
+from mplbridge import ir
+from mplbridge.clients.matplotlib_target import MatplotlibTarget
+from mplbridge.clients.plotly_chart import PlotlyChart
+from mplbridge.read import read_axes, read_figure
+from mplbridge.write import write
 
 
 def test_seaborn_hue_and_style_legend():

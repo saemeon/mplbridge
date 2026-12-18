@@ -3,8 +3,8 @@
 import pytest
 from conftest import small_figure
 
-from chartbridge import ir
-from chartbridge.read import read_axes
+from mplbridge import ir
+from mplbridge.read import read_axes
 
 
 def ring():

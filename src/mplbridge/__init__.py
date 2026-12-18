@@ -5,6 +5,6 @@
 from importlib.metadata import PackageNotFoundError, version
 
 try:
-    __version__ = version("chartbridge")
+    __version__ = version("mplbridge")
 except PackageNotFoundError:
     __version__ = "unknown"

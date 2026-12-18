@@ -6,10 +6,10 @@ import random
 import pytest
 from test_table_node import emissions_table
 
-from chartbridge import ir
-from chartbridge.client import TableClient, TableTarget, Target, Unsupported
-from chartbridge.table import Track, grid, ranges, rects, scopes, uniform
-from chartbridge.write import write_figure, write_table
+from mplbridge import ir
+from mplbridge.client import TableClient, TableTarget, Target, Unsupported
+from mplbridge.table import Track, grid, ranges, rects, scopes, uniform
+from mplbridge.write import write_figure, write_table
 
 
 def plain(*texts, **style):

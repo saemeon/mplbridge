@@ -8,7 +8,7 @@ The other open questions in ROADMAP.md ("Tables in chartir") have no answer yet,
 |---|---|
 | Reader (section 3) | the same `__crawl__`, routed by the type it returns |
 | Clients (section 4) | the whole node (`TableTarget.table`), plus `TableClient` on cell blocks with the style scopes of 4.2 |
-| Excel (section 5) | `chartbridge[excel]`, later |
+| Excel (section 5) | `mplbridge[excel]`, later |
 | Cells with charts (section 2) | sparklines stay separate charts |
 | Verb records (section 2.2) | none |
 | Grid gaps (section 2.3) | `Table.row_head_columns`; label cells in head and title rows; an empty last row kept as a spacer row |
@@ -17,7 +17,7 @@ Section 2.4 lists where the built node differs from the sketch in section 2.
 
 Owner's direction (2026-12-18): a table is not a mark inside a chart. It is a node of its own next to `Chart` in a `Figure`, and it takes the same path as a chart: reader → table node → table clients. Names can still change.
 
-Sources, read on 2026-12-18: this repo's `src/chartbridge/` (`ir.py`, `read.py`, `write.py`), mpltablelayers (`devdocs/design-table-object.md`, `_spec.py`, `_table.py`), the table export of the first in-house user (read only, described in generic terms in section 1), `~/Git/excel_export_utils`. Pandoc's `Table` type and matplotlib's `Table` artist from memory [U]: check them against the Pandoc API docs and matplotlib's `table.py` before the node is built.
+Sources, read on 2026-12-18: this repo's `src/mplbridge/` (`ir.py`, `read.py`, `write.py`), mpltablelayers (`devdocs/design-table-object.md`, `_spec.py`, `_table.py`), the table export of the first in-house user (read only, described in generic terms in section 1), `~/Git/excel_export_utils`. Pandoc's `Table` type and matplotlib's `Table` artist from memory [U]: check them against the Pandoc API docs and matplotlib's `table.py` before the node is built.
 
 The design fits the API cut on main (3f1579b, chartir 0.2): every colour is "#rrggbbaa", style values use Vega-Lite's names (`align`, `baseline`, `fontsize` as on `Text`), the protocol passes typed nodes, `write` returns the problems, and the JSON form is `ir.to_dict` / `ir.from_dict` with the class under "node". Section 2.1 says how the table node fits the JSON form.
 
@@ -48,7 +48,7 @@ The in-house export reads a table that its own table function drew, from notes t
 | N19 | Styles from a pandas Styler (fills, weight, style, colour, alignment, formats) | resolved per cell by the library that draws; the node holds the result |
 | N20 | A list of what could not be shown | the problems channel of `write` |
 
-What stays in the in-house client, not in chartbridge: the service's colour names and palette snapping, its two table kinds and their file layout, its rules about what it can set by row or by column only, its date text forms, its limits. The client reads these from the node and reports what does not fit (N20).
+What stays in the in-house client, not in mplbridge: the service's colour names and palette snapping, its two table kinds and their file layout, its rules about what it can set by row or by column only, its date text forms, its limits. The client reads these from the node and reports what does not fit (N20).
 
 ## 2. The table node (question 1)
 
@@ -185,7 +185,7 @@ Choices inside the recommendation:
 
 ### 2.4 As built
 
-The node in `src/chartbridge/ir.py` differs from the sketch above:
+The node in `src/mplbridge/ir.py` differs from the sketch above:
 - `Table.row_head_columns` holds the label-column count for the whole table; `Body` has no count of its own. A Pandoc writer copies it into every body.
 - `align` is a field of `CellStyle`, resolved per cell like every other style; `Cell` has no `align`. `ColSpec.align` stays as the column's alignment (Pandoc's `ColSpec`). `align` is None for the default, not "default".
 - A side of `Edges` is a `Border` node (width in points, colour), not a tuple.
@@ -234,7 +234,7 @@ mpltablelayers now has a selection engine that it treats as load-bearing. The en
   - Effort: large: every client needs the key language.
   - Impact: against the built level of chartir (section 2, option B there); ties chartir to one library's selection model.
 
-The chartbridge coordinator's view: chartir stays at the built level, so clients never re-run a key language, and the resolved per-cell style (M3) stays the contract; B is acceptable as an extra. This design gives no recommendation; the owner decides.
+The mplbridge coordinator's view: chartir stays at the built level, so clients never re-run a key language, and the resolved per-cell style (M3) stays the contract; B is acceptable as an extra. This design gives no recommendation; the owner decides.
 
 ### 2.3 Kept in mind: a selection engine on the node
 
@@ -266,9 +266,9 @@ Today `read_axes` reads lines, patches, collections, texts and containers; `ax.t
 
 ### Options
 - **A. Protocol only.** A library gives its table a `Container` or an artist with `__crawl__` that returns an `ir.Table`. A plain matplotlib table stays unread (with a note).
-  - Effort: small in chartbridge (about 40 lines: route the return type, put the table on the figure).
+  - Effort: small in mplbridge (about 40 lines: route the return type, put the table on the figure).
   - Impact: mpltablelayers gives full detail (values, spans, levels, styles). Plain `ax.table`, blume and plottable without mpltablelayers give nothing.
-- **B. Built-in reader of matplotlib's `Table` only.** chartbridge reads `ax.tables`: the cell grid (`get_celld`), texts, face and edge colours, visible edges, text properties, alignment; row labels from column -1, column labels from row 0.
+- **B. Built-in reader of matplotlib's `Table` only.** mplbridge reads `ax.tables`: the cell grid (`get_celld`), texts, face and edge colours, visible edges, text properties, alignment; row labels from column -1, column labels from row 0.
   - Effort: about 150 lines and tests.
   - Impact: works for every matplotlib and blume table. Values are unknown (only texts; numbers could be parsed, but a parsed value is a guess), spans and levels are not visible, layer artists would be read again as chart marks.
 - **C. Both** (recommended): the protocol first, the built-in reader as a fallback for a `Table` that no `__crawl__` claims.
@@ -289,7 +289,7 @@ Charts are written mark by mark into a matplotlib-shaped protocol (`Target`). A 
   - Effort: large; the protocol grows with every style field.
   - Impact: matches `Target`, but every client rebuilds the structure from calls.
 - **B. The whole node** (recommended): a protocol `TableTarget` with one method, `table(table: ir.Table)`, named after `Axes.table`. The client walks the node with the shared helpers (`grid`, `ranges`, `uniform`) and reports what it cannot show through `problems`.
-  - Effort: small in chartbridge (protocol, helpers, dispatch: about 120 lines).
+  - Effort: small in mplbridge (protocol, helpers, dispatch: about 120 lines).
   - Impact: each client is one function over a typed node, as a Pandoc writer is.
 - **C. B for local writers, plus a builder base class for clients of services**: `TableClient(TableTarget)` with the parts of `ChartClient` that are not about charts: raw config kept under the built parts (`to_config`, `to_data`, `from_config`, `update_config`), `check()`, `copy()`, `show()`; REST verbs from `RestChartClient`. Its edit methods take cell blocks (section 4.1), for example `style(blocks, **props)` and `merge(block)`, never keys.
   - Effort: medium: the REST verbs and the config bookkeeping move to a shared base (`RestClient`) that both `RestChartClient` and a `RestTableClient` use.
@@ -304,15 +304,15 @@ Charts are written mark by mark into a matplotlib-shaped protocol (`Target`). A 
 
 ### 4.1 Cell blocks: the contract with the selection engine
 
-Owner, 2026-12-18 (log: "Table clients take cell blocks; the selection engine mixes in on top"): chartbridge defines the table client interface on plain cell blocks and does not depend on the selection engine. The engine is a package of its own, without matplotlib (being split out of mpltablelayers); its selectors give cells, and the cells become blocks. Format agreed with the mpltablelayers coordinator, checked against its engine (2026-12-18):
+Owner, 2026-12-18 (log: "Table clients take cell blocks; the selection engine mixes in on top"): mplbridge defines the table client interface on plain cell blocks and does not depend on the selection engine. The engine is a package of its own, without matplotlib (being split out of mpltablelayers); its selectors give cells, and the cells become blocks. Format agreed with the mpltablelayers coordinator, checked against its engine (2026-12-18):
 
 1. **Block.** A tuple `(row_start, row_stop, col_start, col_stop)`: 0-based, half-open, as Python slices.
 2. **Grid.** Positions are on the drawn grid of the whole table, `grid(table)`, with spans expanded. Rows: the head rows from the top, then for each body its head rows (title rows) and its rows (spacer rows included), then the foot rows. Columns: the column specs in order (label columns first, spacer columns in place). The part of a block (head, body, foot, label columns) follows from the grid; it is not in the block.
 3. **Selection.** A tuple of exact, disjoint rectangles in row-major order. Each selected cell is in exactly one rectangle, and no unselected cell is in any. The fewest rectangles is not required. On the engine side this is a new method `Cells.rects()` (not built yet; on mpltablelayers' roadmap). Its `Cells.blocks()` stays a drawing choice of the engine and may skip title and empty rows, so it is not the contract.
 4. **Same grid on both sides.** The engine's drawn grid has, as rows, one header row per column level, then the body rows with title rows and empty rows inserted, an empty last row kept for a chart row included; as columns, the label columns, then the body columns with empty spacer columns inserted. In "titles" mode a first-level index label moves to a title row of its own, so the number of label columns differs from the number of index levels. The two grids agree only if the node records spacer columns, empty rows, title rows and the label-column count as data, not derived from the index. Section 2.3 lists what the node still lacks for this.
-5. **Mixin.** The selectors (`loc`, `header`, `cells`, conditions) come as a mixin from the engine package. It reads only `host.table_spec()` and `host.table_data()`; the engine's indexer takes `(spec, select, data=None, wrap=None)`. A client class mixes it in on top of `TableClient`, e.g. `class MyClient(EngineMixin, TableClient)`, and its selections end as `style(selection.rects(), ...)`. chartbridge does not import the engine; a client that already has positions calls the block methods directly.
+5. **Mixin.** The selectors (`loc`, `header`, `cells`, conditions) come as a mixin from the engine package. It reads only `host.table_spec()` and `host.table_data()`; the engine's indexer takes `(spec, select, data=None, wrap=None)`. A client class mixes it in on top of `TableClient`, e.g. `class MyClient(EngineMixin, TableClient)`, and its selections end as `style(selection.rects(), ...)`. mplbridge does not import the engine; a client that already has positions calls the block methods directly.
 
-**What `host.table_spec()` returns** (agreed with the mpltablelayers coordinator, 2026-12-18, pending the owner's review like the block format): any object of the shape below. The engine defines it as a structural `Protocol` in its own package; chartbridge never imports it.
+**What `host.table_spec()` returns** (agreed with the mpltablelayers coordinator, 2026-12-18, pending the owner's review like the block format): any object of the shape below. The engine defines it as a structural `Protocol` in its own package; mplbridge never imports it.
 
 ```
 GridLike:
@@ -329,7 +329,7 @@ TrackLike:
 
 The engine derives the shape, the region, the data key and the level of each position from this. Level names come from `index.names` and `columns.names`. `table_data()` gives the DataFrame, a separate argument the engine needs only for function keys, `pd.col` keys and `where`.
 
-From the node, `TableClient.table_spec()` builds it as follows; pandas is imported inside `table_spec()` and `table_data()` only, so chartbridge gets no pandas dependency:
+From the node, `TableClient.table_spec()` builds it as follows; pandas is imported inside `table_spec()` and `table_data()` only, so mplbridge gets no pandas dependency:
 - `drawn_rows` from the rows of `grid(table)`: head rows are "header" with their order as `pos`; title rows (`Body.head`) "title"; spacer rows "empty"; other body rows "body" with their data position. `pos` of a title or empty track is the data position of the next body row (the number of body rows after the last).
 - `drawn_cols` from `colspecs`: the first `row_head_columns` are "label" with their order as `pos`; spacer columns "empty" with the data position of the next body column; the others "body".
 - `index` from the `Row.key` of the body rows (a MultiIndex if the keys are tuples), with `Table.index_names`; `columns` from the `ColSpec.key` of the body columns, with `Table.column_names`.
@@ -338,7 +338,7 @@ From the node, `TableClient.table_spec()` builds it as follows; pandas is import
 
 Section 2.3 lists what the node lacks for this (level names, one label-column count, title labels on `Row.key`, foot rows).
 
-On the chartbridge side:
+On the mplbridge side:
 - `ranges(table, field)` returns blocks in this format.
 - `TableClient` provides `table_spec()` and `table_data()` from the node (the grid and the values), so the mixin works on a client of a node read from any figure.
 - `style(blocks, **props)` sets resolved style fields on every cell in the blocks; `merge(block)` makes one cell span a block. Both change the node the client holds, so the file still stores resolved per-cell styles.
@@ -378,10 +378,10 @@ Checks (added to section 5):
 
 ### 4.3 As built
 
-- `chartbridge.table`: `Track` and `Grid` (`grid(table)`: tracks with the regions and positions of `GridLike`, the cell and its origin at each position; it refuses a row that does not fill the grid and a span that leaves its part), `Block`, `rects(positions)`, `ranges(table, field)`, `uniform(table, field, by)`, `Scope` and `scopes(table, blocks)`. The style fields are those of `CellStyle` plus `format`.
-- `chartbridge.client`: `TableTarget.table(table)`; `TableClient` with `set_data(table)` (values, texts and structure), `merge(block)`, `style(blocks, **props)` and the four scope methods. `TableClient.table(node)` and `TableClient.write(node)` call `set_data`, then `merge` for each spanning cell, then `style` with the blocks of `ranges` for each style field that is not at its default.
+- `mplbridge.table`: `Track` and `Grid` (`grid(table)`: tracks with the regions and positions of `GridLike`, the cell and its origin at each position; it refuses a row that does not fill the grid and a span that leaves its part), `Block`, `rects(positions)`, `ranges(table, field)`, `uniform(table, field, by)`, `Scope` and `scopes(table, blocks)`. The style fields are those of `CellStyle` plus `format`.
+- `mplbridge.client`: `TableTarget.table(table)`; `TableClient` with `set_data(table)` (values, texts and structure), `merge(block)`, `style(blocks, **props)` and the four scope methods. `TableClient.table(node)` and `TableClient.write(node)` call `set_data`, then `merge` for each spanning cell, then `style` with the blocks of `ranges` for each style field that is not at its default.
 - Fallback as built: a refused row, column or level scope goes to `style_cells` with exactly its cells; there is no step from rows to columns.
-- `chartbridge.write`: `write_table(table, target)` and `write_figure(figure, target)`, both returning the problems; problems of a table start with "table <key>: ".
+- `mplbridge.write`: `write_table(table, target)` and `write_figure(figure, target)`, both returning the problems; problems of a table start with "table <key>: ".
 - Not built yet: `TableClient.table_spec()` and `table_data()` for the selection engine's mixin, the config bookkeeping and REST verbs of option C.
 - What no scope takes goes to `TableClient.problem(blocks, name, value, error)`. By default it returns the problem text; a client overrides it to word the problem or to count what it leaves out, and returns None to add no problem.
 - `style_cells` may set a property on some blocks only: it raises `Unsupported(..., blocks=left_out)`, and only those blocks go to `problem`. An empty `blocks` means it took all.
@@ -396,30 +396,30 @@ Checks (added to section 5):
 
 | Format | Where | Dependencies | What it keeps | Effort |
 |---|---|---|---|---|
-| HTML | chartbridge (`chartbridge.clients.html`) | none (stdlib) | all: spans, inline CSS for styles, inlines as `<strong>`, `<em>`, `<sup>`, `<sub>`, `<br>` | small |
-| Pandoc JSON | chartbridge (`chartbridge.clients.pandoc`) | none; `pandoc` on PATH only for a conversion helper | structure, spans, alignment, widths, inlines, notes; styles go to attributes (classes), most formats drop them | medium |
+| HTML | mplbridge (`mplbridge.clients.html`) | none (stdlib) | all: spans, inline CSS for styles, inlines as `<strong>`, `<em>`, `<sup>`, `<sub>`, `<br>` | small |
+| Pandoc JSON | mplbridge (`mplbridge.clients.pandoc`) | none; `pandoc` on PATH only for a conversion helper | structure, spans, alignment, widths, inlines, notes; styles go to attributes (classes), most formats drop them | medium |
 | Markdown | through Pandoc JSON (`pandoc -f json -t gfm`) | pandoc | what the Markdown flavour keeps (no spans in pipe tables) | none |
 | Word, LaTeX, ODT, more | through Pandoc JSON | pandoc | as Pandoc's writers | none |
-| CSV | chartbridge (`chartbridge.clients.csv`) | none (stdlib) | values (or texts, by option); header levels as rows or joined labels; spans repeated | small |
-| Excel | optional extra `chartbridge[excel]` (openpyxl) in chartbridge, or a Python successor of excel_export_utils | openpyxl | values with number formats (from `Cell.format`), merges, fills, fonts, indent, outline levels | medium |
-| matplotlib (round trip) | chartbridge, as the chart round trip | matplotlib | texts and cell styles; no spans (matplotlib's table has none) | small |
-| mpltablelayers (round trip with spans) | mpltablelayers, chartbridge optional | mpltablelayers | all it draws | medium, in mpltablelayers |
-| Plotly `go.Table` | chartbridge, next to `PlotlyChart` | plotly | texts, fills, fonts, alignment; no spans | small |
+| CSV | mplbridge (`mplbridge.clients.csv`) | none (stdlib) | values (or texts, by option); header levels as rows or joined labels; spans repeated | small |
+| Excel | optional extra `mplbridge[excel]` (openpyxl) in mplbridge, or a Python successor of excel_export_utils | openpyxl | values with number formats (from `Cell.format`), merges, fills, fonts, indent, outline levels | medium |
+| matplotlib (round trip) | mplbridge, as the chart round trip | matplotlib | texts and cell styles; no spans (matplotlib's table has none) | small |
+| mpltablelayers (round trip with spans) | mpltablelayers, mplbridge optional | mpltablelayers | all it draws | medium, in mpltablelayers |
+| Plotly `go.Table` | mplbridge, next to `PlotlyChart` | plotly | texts, fills, fonts, alignment; no spans | small |
 | Chart service | the in-house library | its own | what the service shows; reports the rest | moved from its current export |
 
-As built: `chartbridge.clients.html_table` (`to_html`, `HtmlWriter`, `css`), `chartbridge.clients.csv_table` (`to_csv`, `CsvWriter`) and `chartbridge.clients.pandoc_table` (`to_pandoc`, `to_pandoc_document`, `PandocWriter`; pandoc-types 1.23). CSV: a head cell that spans columns repeats its text in each, so each column carries its whole header; elsewhere a spanning cell writes its text once. Pandoc: bold and italic cells become `Strong` and `Emph`, the other styles go to the cell's `style` attribute, a note to a paragraph after the table. HTML refuses a colour that is not "#rrggbbaa" and quotes a font name with the characters that could end the declaration removed. Pandoc writes a newline in a cell text as `LineBreak`. CSV quotes as the `csv` module does; it does not guard texts that a spreadsheet reads as formulas (e.g. "=1+2"): the CSV holds the data as drawn, and a guard would change it. The Pandoc JSON is checked against a hand-written AST only; it has not been run through `pandoc` (ROADMAP).
+As built: `mplbridge.clients.html_table` (`to_html`, `HtmlWriter`, `css`), `mplbridge.clients.csv_table` (`to_csv`, `CsvWriter`) and `mplbridge.clients.pandoc_table` (`to_pandoc`, `to_pandoc_document`, `PandocWriter`; pandoc-types 1.23). CSV: a head cell that spans columns repeats its text in each, so each column carries its whole header; elsewhere a spanning cell writes its text once. Pandoc: bold and italic cells become `Strong` and `Emph`, the other styles go to the cell's `style` attribute, a note to a paragraph after the table. HTML refuses a colour that is not "#rrggbbaa" and quotes a font name with the characters that could end the declaration removed. Pandoc writes a newline in a cell text as `LineBreak`. CSV quotes as the `csv` module does; it does not guard texts that a spreadsheet reads as formulas (e.g. "=1+2"): the CSV holds the data as drawn, and a guard would change it. The Pandoc JSON is checked against a hand-written AST only; it has not been run through `pandoc` (ROADMAP).
 
 Recommendations:
-- **In chartbridge, no dependencies**: HTML, Pandoc JSON, CSV. Pandoc JSON is the lever: one writer gives Word, LaTeX, Markdown and more, and Pandoc's table model is the node's model.
-- **In chartbridge, optional**: Plotly (the extra exists), Excel behind `chartbridge[excel]`, imported inside the client. Excel is where values and number formats pay off; `Cell.format` → an Excel number format needs a small translator ("{x:,.1f}" → "#,##0.0"), as the Plotly client already translates axis formats.
-- **Elsewhere**: the chart service client (in-house), the mpltablelayers target (mpltablelayers). excel_export_utils is R and its future is open; a Python port would rather depend on chartbridge than the other way round (ROADMAP question).
+- **In mplbridge, no dependencies**: HTML, Pandoc JSON, CSV. Pandoc JSON is the lever: one writer gives Word, LaTeX, Markdown and more, and Pandoc's table model is the node's model.
+- **In mplbridge, optional**: Plotly (the extra exists), Excel behind `mplbridge[excel]`, imported inside the client. Excel is where values and number formats pay off; `Cell.format` → an Excel number format needs a small translator ("{x:,.1f}" → "#,##0.0"), as the Plotly client already translates axis formats.
+- **Elsewhere**: the chart service client (in-house), the mpltablelayers target (mpltablelayers). excel_export_utils is R and its future is open; a Python port would rather depend on mplbridge than the other way round (ROADMAP question).
 - **Not now**: a pandas Styler or great_tables writer; Ideas.
 
 Checks, as for charts:
 - Golden JSON fixtures of the node; each writer: expected output for the same tables (HTML text, Pandoc JSON, CSV text, Excel cells read back with openpyxl).
 - Round trip: an mpltablelayers table → read → write to mpltablelayers → read gives the same node; a plain matplotlib table → read → write → same pixels.
 - Style scopes (section 4.2): a whole-row block reaches `style_rows`; a whole-column block split by a title row still reaches `style_columns`; a partial block on a client without `style_cells` gives a problem; a refused coarse scope falls back to `style_cells` with the same cells.
-- The in-house table export tests pass on chartbridge (run there, by the owner).
+- The in-house table export tests pass on mplbridge (run there, by the owner).
 
 ## 6. What mpltablelayers should expose (question 5)
 
@@ -429,7 +429,7 @@ Scope set by the owner in mpltablelayers (its ROADMAP item "Table outputs design
 
 | # | Proposal | Why |
 |---|---|---|
-| M1 | A `Container` per table that holds the table artist and every layer artist it adds (shades, span texts, footnote marks, shapes, cell axes), with `__crawl__` returning an `ir.Table`; chartbridge imported inside `__crawl__` only, as an optional dependency | the reader then reads the table once and its layers not as chart marks, even the layers the export leaves out; no hard dependency |
+| M1 | A `Container` per table that holds the table artist and every layer artist it adds (shades, span texts, footnote marks, shapes, cell axes), with `__crawl__` returning an `ir.Table`; mplbridge imported inside `__crawl__` only, as an optional dependency | the reader then reads the table once and its layers not as chart marks, even the layers the export leaves out; no hard dependency |
 | M2 | Keep the drawn text and, where known, the format string of each body cell (from `formats` and from a Styler's format), next to `Table.data` | N1, N2: values and decimals as drawn; a callable format gives text only |
 | M3 | Keep the resolved style of each drawn cell (fill, edges, text colour, font size and family, weight, style, alignment, indent) as data, updated by `Selection.set`, the Styler and the presets; one record that the presets and the Styler write into, not a second path next to the artists | the node holds resolved styles; reading them from `Cell` patches misses span texts and shades |
 | M4 | Record spans as data: the header spans (`HeaderLayout`) and every span cell (`SpanCell`) with its drawn rectangle | N5; span cells are artists today |

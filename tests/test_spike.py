@@ -9,12 +9,12 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.collections import EllipseCollection
 from matplotlib.figure import Figure
 
-from chartbridge import ir
-from chartbridge.client import ChartClient, Target, Unsupported, merge
-from chartbridge.clients.matplotlib_target import MatplotlibTarget
-from chartbridge.clients.plotly_chart import PlotlyChart
-from chartbridge.read import read_axes
-from chartbridge.write import write
+from mplbridge import ir
+from mplbridge.client import ChartClient, Target, Unsupported, merge
+from mplbridge.clients.matplotlib_target import MatplotlibTarget
+from mplbridge.clients.plotly_chart import PlotlyChart
+from mplbridge.read import read_axes
+from mplbridge.write import write
 
 matplotlib.use("Agg")
 

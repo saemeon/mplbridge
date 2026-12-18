@@ -5,7 +5,7 @@ import dataclasses
 from matplotlib import cbook
 from matplotlib.container import Container
 
-from chartbridge import ir
+from mplbridge import ir
 
 
 class BoxContainer(Container):

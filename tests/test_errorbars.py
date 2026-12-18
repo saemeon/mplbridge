@@ -3,8 +3,8 @@
 import pytest
 from conftest import small_figure
 
-from chartbridge import ir
-from chartbridge.read import read_axes
+from mplbridge import ir
+from mplbridge.read import read_axes
 
 
 def on_a_line():
@@ -166,8 +166,8 @@ def test_limits_round_trip(round_trip):
 
 
 def test_plotly_refuses_limits():
-    from chartbridge.clients.plotly_chart import PlotlyChart
-    from chartbridge.write import write
+    from mplbridge.clients.plotly_chart import PlotlyChart
+    from mplbridge.write import write
 
     _fig, ax = small_figure()
     ax.errorbar([1, 2], [1, 2], yerr=0.5, lolims=True)

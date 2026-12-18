@@ -1203,7 +1203,7 @@ class ColSpec:
 class Table:
     """A table as drawn, structured as Pandoc's `Table`.
 
-    The drawn grid (`chartbridge.table.grid`) is, from the top: the head rows,
+    The drawn grid (`mplbridge.table.grid`) is, from the top: the head rows,
     then for each body its title rows and its rows, then the foot rows; from the
     left: the label columns, then the other columns in drawn order. Every row
     has a cell for each column, label columns included, so the grid is a

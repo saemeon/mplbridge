@@ -8,7 +8,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from chartbridge import ir
+from mplbridge import ir
 
 __all__ = [
     "STYLE_FIELDS",
@@ -139,7 +139,7 @@ def grid(table: ir.Table) -> Grid:
 
     Parameters
     ----------
-    table : chartbridge.ir.Table
+    table : mplbridge.ir.Table
         The table.
 
     Raises
@@ -269,7 +269,7 @@ def ranges(table: ir.Table, field: str) -> dict[Any, tuple[Block, ...]]:
 
     Parameters
     ----------
-    table : chartbridge.ir.Table
+    table : mplbridge.ir.Table
         The table.
     field : str
         A field of `ir.CellStyle`, or "format".
@@ -297,7 +297,7 @@ def uniform(
 
     Parameters
     ----------
-    table : chartbridge.ir.Table
+    table : mplbridge.ir.Table
         The table.
     field : str
         A field of `ir.CellStyle`, or "format".
@@ -374,7 +374,7 @@ def scopes(table: ir.Table, blocks: Sequence[Block]) -> tuple[Scope, ...]:
 
     Parameters
     ----------
-    table : chartbridge.ir.Table
+    table : mplbridge.ir.Table
         The table.
     blocks : sequence of Block
         The selection.

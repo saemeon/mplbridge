@@ -7,9 +7,9 @@ import datetime
 import io
 from typing import TYPE_CHECKING, Any
 
-from chartbridge import ir
-from chartbridge.client import TableTarget
-from chartbridge.table import grid
+from mplbridge import ir
+from mplbridge.client import TableTarget
+from mplbridge.table import grid
 
 if TYPE_CHECKING:
     from typing_extensions import Self
@@ -26,7 +26,7 @@ def to_csv(table: ir.Table, *, values: bool = True) -> str:
 
     Parameters
     ----------
-    table : chartbridge.ir.Table
+    table : mplbridge.ir.Table
         The table.
     values : bool
         If True, data cells give their values with all digits (empty if
@@ -74,7 +74,7 @@ class CsvWriter(TableTarget):
 
         Parameters
         ----------
-        table : chartbridge.ir.Table
+        table : mplbridge.ir.Table
             The table.
         """
         self.texts.append(to_csv(table, values=self.values))

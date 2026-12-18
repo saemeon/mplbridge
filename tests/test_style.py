@@ -4,7 +4,7 @@ from conftest import small_figure
 from matplotlib.figure import Figure
 from matplotlib.ticker import FormatStrFormatter, PercentFormatter
 
-from chartbridge.read import read_axes
+from mplbridge.read import read_axes
 
 
 def markers(face):
@@ -68,8 +68,8 @@ def test_patterns_round_trip(round_trip):
 
 
 def test_patterns_plotly():
-    from chartbridge.clients.plotly_chart import PlotlyChart
-    from chartbridge.write import write
+    from mplbridge.clients.plotly_chart import PlotlyChart
+    from mplbridge.write import write
 
     client = PlotlyChart()
     problems = write(read_axes(patterned().axes[0]), client)
@@ -107,7 +107,7 @@ def test_percent_format_with_automatic_decimals():
 
 
 def test_integer_format_cuts_off_in_the_replay():
-    from chartbridge.clients.matplotlib_target import MatplotlibTarget
+    from mplbridge.clients.matplotlib_target import MatplotlibTarget
 
     target = MatplotlibTarget().set_yformat("{x:,d} t")
     formatter = target.ax.yaxis.get_major_formatter()

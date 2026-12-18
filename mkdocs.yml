@@ -1,10 +1,10 @@
-site_name: chartbridge
-site_description: Bridge charts between plotting libraries through a neutral, versioned chart format.
+site_name: mplbridge
+site_description: Read matplotlib figures into chartir, a neutral, versioned format for charts and tables, and write them to other targets through clients.
 site_author: Simon Niederberger
-site_url: https://saemeon.github.io/chartbridge/
+site_url: https://saemeon.github.io/mplbridge/
 
-repo_url: https://github.com/saemeon/chartbridge
-repo_name: saemeon/chartbridge
+repo_url: https://github.com/saemeon/mplbridge
+repo_name: saemeon/mplbridge
 
 copyright: "Copyright &copy; Simon Niederberger"
 
@@ -135,4 +135,4 @@ extra:
     default: latest
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/saemeon/chartbridge
+      link: https://github.com/saemeon/mplbridge

@@ -9,11 +9,11 @@ from conftest import small_figure
 from matplotlib.container import Container
 from matplotlib.lines import Line2D
 
-from chartbridge import ir
-from chartbridge.client import Target, Unsupported
-from chartbridge.clients.plotly_chart import PlotlyChart
-from chartbridge.read import read_axes, read_figure
-from chartbridge.write import write
+from mplbridge import ir
+from mplbridge.client import Target, Unsupported
+from mplbridge.clients.plotly_chart import PlotlyChart
+from mplbridge.read import read_axes, read_figure
+from mplbridge.write import write
 
 DATA = [[1.0, 2.0, 3.0, 4.0, 5.0, 20.0], [2.0, 3.0, 3.5, 4.0, 6.0]]
 

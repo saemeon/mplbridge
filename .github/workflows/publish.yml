@@ -13,7 +13,7 @@ jobs:
       contents: read
     environment:
       name: pypi
-      url: https://pypi.org/p/chartbridge
+      url: https://pypi.org/p/mplbridge
     steps:
       - uses: actions/checkout@v4
         with:

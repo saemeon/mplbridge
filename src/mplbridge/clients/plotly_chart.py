@@ -8,8 +8,8 @@ import math
 import re
 from typing import TYPE_CHECKING, Any
 
-from chartbridge import ir
-from chartbridge.client import ChartClient, Unsupported
+from mplbridge import ir
+from mplbridge.client import ChartClient, Unsupported
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

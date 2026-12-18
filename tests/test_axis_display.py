@@ -7,10 +7,10 @@ import pytest
 from conftest import small_figure
 from matplotlib.ticker import MultipleLocator, NullFormatter
 
-from chartbridge import ir
-from chartbridge.clients.plotly_chart import PlotlyChart
-from chartbridge.read import read_axes
-from chartbridge.write import write
+from mplbridge import ir
+from mplbridge.clients.plotly_chart import PlotlyChart
+from mplbridge.read import read_axes
+from mplbridge.write import write
 
 DAYS = [datetime.datetime(2024, 1, 1), datetime.datetime(2024, 6, 1)]
 
@@ -216,7 +216,7 @@ def test_plotly_refuses_a_locale_date_format():
 
 
 def test_shown_tick_labels_of_a_twin_are_on_the_far_side():
-    from chartbridge.clients.matplotlib_target import MatplotlibTarget
+    from mplbridge.clients.matplotlib_target import MatplotlibTarget
 
     target = MatplotlibTarget()
     target.line(ir.Line((0.0, 1.0), (5.0, 3.0), yaxis="y2"))

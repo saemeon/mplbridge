@@ -2,8 +2,8 @@
 
 from conftest import small_figure
 
-from chartbridge import ir
-from chartbridge.read import read_axes
+from mplbridge import ir
+from mplbridge.read import read_axes
 
 DATA = [[1, 2, 3, 4, 10], [2, 3, 4, 5, 6]]
 

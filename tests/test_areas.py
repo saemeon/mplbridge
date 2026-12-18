@@ -5,8 +5,8 @@ import datetime
 import numpy as np
 from conftest import small_figure
 
-from chartbridge import ir
-from chartbridge.read import read_axes
+from mplbridge import ir
+from mplbridge.read import read_axes
 
 
 def band():
@@ -124,8 +124,8 @@ def test_fill_betweenx_is_a_horizontal_area(round_trip):
 
 
 def test_plotly_refuses_a_horizontal_area():
-    from chartbridge.clients.plotly_chart import PlotlyChart
-    from chartbridge.write import write
+    from mplbridge.clients.plotly_chart import PlotlyChart
+    from mplbridge.write import write
 
     chart = ir.Chart(
         axes=(ir.Axis("x"), ir.Axis("y", "left")),

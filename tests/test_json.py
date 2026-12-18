@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 from matplotlib.figure import Figure
 
-from chartbridge import ir
-from chartbridge.read import read_figure
+from mplbridge import ir
+from mplbridge.read import read_figure
 
 GOLDEN = Path(__file__).parent / "golden"
 

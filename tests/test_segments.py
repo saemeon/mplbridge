@@ -5,8 +5,8 @@ import datetime
 from conftest import small_figure
 from matplotlib.figure import Figure
 
-from chartbridge import ir
-from chartbridge.read import read_axes
+from mplbridge import ir
+from mplbridge.read import read_axes
 
 
 def lines():

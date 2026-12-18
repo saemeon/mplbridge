@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from chartbridge import ir
-from chartbridge.client import TableClient, TableTarget, Target, Unsupported
+from mplbridge import ir
+from mplbridge.client import TableClient, TableTarget, Target, Unsupported
 
 __all__ = ["write", "write_figure", "write_table"]
 
@@ -22,9 +22,9 @@ def write_table(
 
     Parameters
     ----------
-    table : chartbridge.ir.Table
+    table : mplbridge.ir.Table
         The table to write.
-    target : chartbridge.client.TableTarget
+    target : mplbridge.client.TableTarget
         The client or writer to write to.
     strict : bool
         If True, raise `ValueError` on the first problem instead of collecting it.
@@ -56,7 +56,7 @@ def write_figure(figure: ir.Figure, target: Any, *, strict: bool = False) -> lis
 
     Parameters
     ----------
-    figure : chartbridge.ir.Figure
+    figure : mplbridge.ir.Figure
         The figure to write.
     target : object
         The client or writer to write to.
@@ -84,9 +84,9 @@ def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]
 
     Parameters
     ----------
-    chart : chartbridge.ir.Chart
+    chart : mplbridge.ir.Chart
         The chart to write.
-    target : chartbridge.client.Target
+    target : mplbridge.client.Target
         The client or target to write to.
     strict : bool
         If True, raise `ValueError` on the first problem instead of collecting it.

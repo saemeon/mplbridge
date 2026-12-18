@@ -1,23 +1,23 @@
 import importlib
 
-import chartbridge
+import mplbridge
 
 MODULES = [
-    "chartbridge.ir",
-    "chartbridge.read",
-    "chartbridge.write",
-    "chartbridge.client",
-    "chartbridge.table",
-    "chartbridge.clients.matplotlib_target",
-    "chartbridge.clients.plotly_chart",
-    "chartbridge.clients.html_table",
-    "chartbridge.clients.csv_table",
-    "chartbridge.clients.pandoc_table",
+    "mplbridge.ir",
+    "mplbridge.read",
+    "mplbridge.write",
+    "mplbridge.client",
+    "mplbridge.table",
+    "mplbridge.clients.matplotlib_target",
+    "mplbridge.clients.plotly_chart",
+    "mplbridge.clients.html_table",
+    "mplbridge.clients.csv_table",
+    "mplbridge.clients.pandoc_table",
 ]
 
 
 def test_import():
-    assert chartbridge.__version__ != "unknown"
+    assert mplbridge.__version__ != "unknown"
 
 
 def test_every_public_name_imports():

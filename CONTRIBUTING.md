@@ -1,12 +1,12 @@
 # Contributing
 
-Bug reports, feature requests, and pull requests are welcome on [GitHub](https://github.com/saemeon/chartbridge/issues).
+Bug reports, feature requests, and pull requests are welcome on [GitHub](https://github.com/saemeon/mplbridge/issues).
 
 ## Development setup
 
 ```bash
-git clone https://github.com/saemeon/chartbridge
-cd chartbridge
+git clone https://github.com/saemeon/mplbridge
+cd mplbridge
 uv sync --group dev
 ```
 

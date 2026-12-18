@@ -32,7 +32,7 @@ from matplotlib.markers import MarkerStyle
 from matplotlib.patches import FancyArrowPatch, StepPatch, Wedge
 from matplotlib.quiver import Quiver
 
-from chartbridge import ir
+from mplbridge import ir
 
 __all__ = ["Filter", "Inverse", "TableFilter", "read_axes", "read_figure", "relate"]
 
@@ -2208,7 +2208,7 @@ def _inverse(axis: MplAxis) -> Inverse | None:
     """Return the inverse of the axis's conversion, if a library gives one.
 
     Looked for as a method ``__crawl_values__(axis, numbers)`` on the converter,
-    the major locator and the major formatter, in this order; chartbridge brings
+    the major locator and the major formatter, in this order; mplbridge brings
     the inverse of pandas' own time axis.
     """
     for owner in (

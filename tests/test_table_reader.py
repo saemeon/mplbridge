@@ -3,7 +3,7 @@
 from conftest import small_figure
 from tablelib import add_caption, crawled_table, table
 
-from chartbridge.read import read_axes, read_figure
+from mplbridge.read import read_axes, read_figure
 
 
 def test_a_container_gives_a_table_and_its_axes_no_chart():
@@ -105,7 +105,7 @@ def test_table_values_from_numpy_and_pandas_become_json_values():
     from matplotlib.container import Container
     from matplotlib.patches import Rectangle
 
-    from chartbridge import ir
+    from mplbridge import ir
 
     class Crawled(Container):
         def __crawl__(self, x, y):

@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from typing_extensions import Self
 
-    from chartbridge import ir
-    from chartbridge.table import Block
+    from mplbridge import ir
+    from mplbridge.table import Block
 
 __all__ = [
     "Change",
@@ -44,7 +44,7 @@ class Unsupported(Exception):  # noqa: N818 - reads as "raise Unsupported(...)"
 
 
 class Target:
-    """The methods `chartbridge.write` calls, named after matplotlib's Axes API.
+    """The methods `mplbridge.write` calls, named after matplotlib's Axes API.
 
     A mark method gets the chartir mark; a group method gets the `ir.Group`.
     Each method raises `Unsupported` here. A target overrides the ones it can
@@ -58,7 +58,7 @@ class Target:
 
         Parameters
         ----------
-        mark : chartbridge.ir.Line
+        mark : mplbridge.ir.Line
             The line.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a line")
@@ -68,7 +68,7 @@ class Target:
 
         Parameters
         ----------
-        mark : chartbridge.ir.Bar
+        mark : mplbridge.ir.Bar
             The bars.
         """
         raise Unsupported(f"{type(self).__name__} cannot show bars")
@@ -78,7 +78,7 @@ class Target:
 
         Parameters
         ----------
-        mark : chartbridge.ir.Area
+        mark : mplbridge.ir.Area
             The area.
         """
         raise Unsupported(f"{type(self).__name__} cannot show an area")
@@ -88,7 +88,7 @@ class Target:
 
         Parameters
         ----------
-        mark : chartbridge.ir.Point
+        mark : mplbridge.ir.Point
             The markers.
         """
         raise Unsupported(f"{type(self).__name__} cannot show points")
@@ -98,7 +98,7 @@ class Target:
 
         Parameters
         ----------
-        mark : chartbridge.ir.ErrorBar
+        mark : mplbridge.ir.ErrorBar
             The error bars.
         """
         raise Unsupported(f"{type(self).__name__} cannot show error bars")
@@ -108,7 +108,7 @@ class Target:
 
         Parameters
         ----------
-        mark : chartbridge.ir.Rule
+        mark : mplbridge.ir.Rule
             The line.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a rule")
@@ -118,7 +118,7 @@ class Target:
 
         Parameters
         ----------
-        mark : chartbridge.ir.Rect
+        mark : mplbridge.ir.Rect
             The rectangle.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a rectangle")
@@ -128,7 +128,7 @@ class Target:
 
         Parameters
         ----------
-        mark : chartbridge.ir.Text
+        mark : mplbridge.ir.Text
             The text.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a text")
@@ -138,7 +138,7 @@ class Target:
 
         Parameters
         ----------
-        mark : chartbridge.ir.Arc
+        mark : mplbridge.ir.Arc
             The slice.
         """
         raise Unsupported(f"{type(self).__name__} cannot show an arc")
@@ -148,7 +148,7 @@ class Target:
 
         Parameters
         ----------
-        mark : chartbridge.ir.Box
+        mark : mplbridge.ir.Box
             The boxes.
         """
         raise Unsupported(f"{type(self).__name__} cannot show box plots")
@@ -158,7 +158,7 @@ class Target:
 
         Parameters
         ----------
-        mark : chartbridge.ir.Heatmap
+        mark : mplbridge.ir.Heatmap
             The cells.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a heatmap")
@@ -168,7 +168,7 @@ class Target:
 
         Parameters
         ----------
-        group : chartbridge.ir.Group
+        group : mplbridge.ir.Group
             Kind "stack": bars or areas from the lowest series up; a part may be
             a "with_errors" group.
         """
@@ -179,7 +179,7 @@ class Target:
 
         Parameters
         ----------
-        group : chartbridge.ir.Group
+        group : mplbridge.ir.Group
             Kind "dodge": a `Bar` per series, all with the shared positions as
             `x`; the client sets them one bar width apart, in their order,
             centred on `x`. A part may be a "with_errors" group.
@@ -191,7 +191,7 @@ class Target:
 
         Parameters
         ----------
-        group : chartbridge.ir.Group
+        group : mplbridge.ir.Group
             Kind "with_errors": the mark, then its `ErrorBar`.
         """
         raise Unsupported(f"{type(self).__name__} cannot attach error bars")
@@ -201,7 +201,7 @@ class Target:
 
         Parameters
         ----------
-        group : chartbridge.ir.Group
+        group : mplbridge.ir.Group
             Kind "stem": the `Point` heads if drawn, a `Rule` per stem, then the
             base `Rule` if drawn.
         """
@@ -212,7 +212,7 @@ class Target:
 
         Parameters
         ----------
-        group : chartbridge.ir.Group
+        group : mplbridge.ir.Group
             Kind "pie": an `Arc` per slice, in drawing order.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a pie as a whole")
@@ -224,7 +224,7 @@ class Target:
 
         Parameters
         ----------
-        group : chartbridge.ir.Group
+        group : mplbridge.ir.Group
             The group.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a {group.kind!r} group")
@@ -555,7 +555,7 @@ class Target:
 
         Parameters
         ----------
-        legend : chartbridge.ir.Legend
+        legend : mplbridge.ir.Legend
             Its entries name the marks with the same label; an entry no mark
             carries is shown in the legend only. With a `scale`, a colour bar.
         """
@@ -563,10 +563,10 @@ class Target:
 
 
 class TableTarget:
-    """What `chartbridge.write.write_table` calls: one method that takes a whole table.
+    """What `mplbridge.write.write_table` calls: one method that takes a whole table.
 
     A writer of a format (HTML, CSV, Pandoc) walks the node with the helpers of
-    `chartbridge.table` and raises `Unsupported` for a table it cannot show.
+    `mplbridge.table` and raises `Unsupported` for a table it cannot show.
     """
 
     def table(self, table: ir.Table) -> Self:
@@ -574,7 +574,7 @@ class TableTarget:
 
         Parameters
         ----------
-        table : chartbridge.ir.Table
+        table : mplbridge.ir.Table
             The table.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a table")
@@ -586,7 +586,7 @@ class TableClient(TableTarget):
     `table` hands the values and texts to `set_data`, each spanning cell to
     `merge`, and each style field to `style`. `style` splits a selection of cell
     blocks into whole data rows, whole data columns, whole head rows and single
-    cells (`chartbridge.table.scopes`) and calls `style_rows`, `style_columns`,
+    cells (`mplbridge.table.scopes`) and calls `style_rows`, `style_columns`,
     `style_levels` and `style_cells`, once per property. Each raises
     `Unsupported` here; a subclass overrides what its service can do, and raises
     `Unsupported` for a property it cannot set at that scope. Cells that a
@@ -596,7 +596,7 @@ class TableClient(TableTarget):
 
     Attributes
     ----------
-    node : chartbridge.ir.Table or None
+    node : mplbridge.ir.Table or None
         The table last written, whose grid the blocks refer to.
     problems : list of str
         What the client could not show of that table, and of later `style` calls.
@@ -612,12 +612,12 @@ class TableClient(TableTarget):
 
         Parameters
         ----------
-        table : chartbridge.ir.Table
+        table : mplbridge.ir.Table
             The table to write.
         strict : bool
             If True, raise `ValueError` on the first problem.
         """
-        from chartbridge.write import write_table
+        from mplbridge.write import write_table
 
         client = cls()
         client.problems = write_table(table, client, strict=strict)
@@ -628,7 +628,7 @@ class TableClient(TableTarget):
 
         Parameters
         ----------
-        table : chartbridge.ir.Table
+        table : mplbridge.ir.Table
             The table.
         """
         self.problems = self.write(table)
@@ -639,12 +639,12 @@ class TableClient(TableTarget):
 
         Parameters
         ----------
-        table : chartbridge.ir.Table
+        table : mplbridge.ir.Table
             The table.
         strict : bool
             If True, raise `ValueError` on the first problem.
         """
-        from chartbridge import table as tables
+        from mplbridge import table as tables
 
         self.node = table
         problems: list[str] = []
@@ -681,7 +681,7 @@ class TableClient(TableTarget):
         ----------
         blocks : sequence of tuple of int
             The selection: blocks (row_start, row_stop, col_start, col_stop) on
-            the drawn grid (`chartbridge.table.grid`).
+            the drawn grid (`mplbridge.table.grid`).
         strict : bool
             If True, raise `ValueError` on the first problem.
         **props
@@ -695,7 +695,7 @@ class TableClient(TableTarget):
 
         Parameters
         ----------
-        table : chartbridge.ir.Table
+        table : mplbridge.ir.Table
             The table.
         """
         raise Unsupported(f"{type(self).__name__} cannot set the data of a table")
@@ -771,7 +771,7 @@ class TableClient(TableTarget):
         self, blocks: Sequence[Block], props: Mapping[str, Any], strict: bool
     ) -> list[str]:
         """Dispatch each property to the scopes of a selection; return the problems."""
-        from chartbridge import table as tables
+        from mplbridge import table as tables
 
         if self.node is None:
             msg = "write a table to the client before styling it"
@@ -835,7 +835,7 @@ class TableClient(TableTarget):
             The property: a field of `ir.CellStyle`, or "format".
         value : object
             Its value.
-        error : chartbridge.client.Unsupported
+        error : mplbridge.client.Unsupported
             Why `style_cells` refused it.
         """
         key = (
@@ -880,12 +880,12 @@ class ChartClient(Target):
 
         Parameters
         ----------
-        chart : chartbridge.ir.Chart
+        chart : mplbridge.ir.Chart
             The chart to write.
         strict : bool
             If True, raise `ValueError` on the first problem.
         """
-        from chartbridge.write import write
+        from mplbridge.write import write
 
         client = cls()
         client.problems = write(chart, client, strict=strict)

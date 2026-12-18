@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from chartbridge import ir
-from chartbridge.client import Target, Unsupported
+from mplbridge import ir
+from mplbridge.client import Target, Unsupported
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -62,7 +62,7 @@ ARROWSTYLES = {
 
 
 class MatplotlibTarget(Target):
-    """Draw what `chartbridge.write` sends on a matplotlib Axes.
+    """Draw what `mplbridge.write` sends on a matplotlib Axes.
 
     Parameters
     ----------

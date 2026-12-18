@@ -3,8 +3,8 @@
 from conftest import small_figure
 from matplotlib.transforms import Affine2D, ScaledTranslation, offset_copy
 
-from chartbridge import ir
-from chartbridge.read import read_axes
+from mplbridge import ir
+from mplbridge.read import read_axes
 
 
 def _up(fig, points):
@@ -60,8 +60,8 @@ def test_a_scaled_shift_is_unread():
 
 
 def test_plotly_shifts_texts_and_refuses_shifted_rules():
-    from chartbridge.clients.plotly_chart import PlotlyChart
-    from chartbridge.write import write
+    from mplbridge.clients.plotly_chart import PlotlyChart
+    from mplbridge.write import write
 
     axes = (ir.Axis("x"), ir.Axis("y", "left"))
     text = ir.Text(x=1, y=2, text="a", offset=(3.0, 6.0))
