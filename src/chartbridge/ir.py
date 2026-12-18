@@ -11,30 +11,42 @@ from typing import Any, Literal, Union
 
 __all__ = [
     "VERSION",
+    "Align",
     "Arc",
     "Area",
     "Axis",
     "Bar",
+    "Baseline",
+    "Body",
+    "Border",
     "Box",
+    "Cell",
+    "CellStyle",
     "Chart",
+    "ColSpec",
     "Dash",
     "Direction",
+    "Edges",
     "ErrorBar",
     "Figure",
     "Group",
     "Heatmap",
+    "Inline",
     "Interpolate",
     "Legend",
     "LegendEntry",
     "Line",
     "Mark",
+    "Note",
     "Orient",
     "Point",
     "Rect",
     "Ref",
+    "Row",
     "Rule",
     "Scale",
     "Symbol",
+    "Table",
     "Text",
     "UnitKind",
     "from_dict",
@@ -907,6 +919,281 @@ class Chart:
         return axis
 
 
+# Tables ------------------------------------------------------------------------------
+
+#: Alignment of text in a cell, as Vega-Lite's `align`.
+Align = Literal["left", "center", "right"]
+#: Vertical alignment of text in a cell, as `Text.baseline`.
+Baseline = Literal["top", "middle", "bottom"]
+
+
+@dataclass(frozen=True)
+class Inline:
+    """A run of text in one style, as Pandoc's inline elements name them.
+
+    Parameters
+    ----------
+    text : str
+        The text; a run that is a newline character alone is a line break.
+    strong : bool
+        If True, the run is bold.
+    emph : bool
+        If True, the run is italic.
+    script : {"superscript", "subscript"}, optional
+        Raised or lowered text; None for normal text.
+    """
+
+    text: str
+    strong: bool = False
+    emph: bool = False
+    script: Literal["superscript", "subscript"] | None = None
+
+
+@dataclass(frozen=True)
+class Note:
+    """A footnote below a table, which cells refer to by its mark.
+
+    Parameters
+    ----------
+    mark : str
+        The mark, e.g. "1" or "a".
+    content : tuple of Inline
+        The text of the note.
+    """
+
+    mark: str
+    content: tuple[Inline, ...] = ()
+
+
+@dataclass(frozen=True)
+class Border:
+    """A line on one side of a cell.
+
+    Parameters
+    ----------
+    width : float
+        Width in points.
+    color : str
+        Colour as hex with alpha, "#rrggbbaa".
+    """
+
+    width: float
+    color: str = "#000000ff"
+
+
+@dataclass(frozen=True)
+class Edges:
+    """The lines on the four sides of a cell; None for no line.
+
+    Parameters
+    ----------
+    top, bottom, left, right : Border, optional
+        The line on each side.
+    """
+
+    top: Border | None = None
+    bottom: Border | None = None
+    left: Border | None = None
+    right: Border | None = None
+
+
+@dataclass(frozen=True)
+class CellStyle:
+    """How a cell is drawn, resolved: no rules, no inheritance.
+
+    Parameters
+    ----------
+    background : str, optional
+        Fill as hex with alpha, "#rrggbbaa"; None for none.
+    color : str, optional
+        Colour of the text, as hex with alpha; None for the default.
+    bold : bool
+        If True, the text is bold.
+    italic : bool
+        If True, the text is italic.
+    fontsize : float, optional
+        Font size in points; None for the default.
+    fontfamily : str, optional
+        Font family; None for the default.
+    align : {"left", "center", "right"}, optional
+        Horizontal alignment; None for the column's alignment.
+    baseline : {"top", "middle", "bottom"}, optional
+        Vertical alignment; None for the default.
+    indent : float
+        Indent of the text in em, e.g. 1.0 for a child row's label.
+    edges : Edges, optional
+        Lines on the sides of the cell; None for none.
+    """
+
+    background: str | None = None
+    color: str | None = None
+    bold: bool = False
+    italic: bool = False
+    fontsize: float | None = None
+    fontfamily: str | None = None
+    align: Align | None = None
+    baseline: Baseline | None = None
+    indent: float = 0.0
+    edges: Edges | None = None
+
+
+@dataclass(frozen=True)
+class Cell:
+    """A cell of a table: its value, its text as drawn and its style.
+
+    Parameters
+    ----------
+    text : str
+        The text as drawn, plain.
+    value : object, optional
+        The data value: a number, a `datetime.datetime`, a str or a bool; None if
+        the cell is empty or holds no value (a label, a missing number).
+    format : str, optional
+        The format string that gives `text` from `value`, with the value as x, as
+        `Axis.format` (e.g. "{x:,.1f}"); None if not known.
+    content : tuple of Inline
+        The text with its styles, if parts of it are styled; empty otherwise.
+    rowspan, colspan : int
+        Number of rows and columns the cell covers.
+    style : CellStyle
+        How the cell is drawn.
+    notes : tuple of str
+        Marks of the footnotes (`Table.notes`) the cell refers to.
+    """
+
+    text: str = ""
+    value: Any = None
+    format: str | None = None
+    content: tuple[Inline, ...] = ()
+    rowspan: int = 1
+    colspan: int = 1
+    style: CellStyle = CellStyle()
+    notes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Row:
+    """A row of cells, left to right, label cells first.
+
+    A row holds a cell for every column it does not share with a cell above
+    that spans down into it.
+
+    Parameters
+    ----------
+    cells : tuple of Cell
+        The cells.
+    key : object, optional
+        The row's data key as given: a body row's index label (a tuple for
+        several levels; keys may repeat), a title row's label. None if none.
+    level : int
+        Nesting level of a body row: 0 at the top, 1 for a child row, ...
+    spacer : bool
+        If True, an empty row that separates groups; it holds no data.
+    height : float, optional
+        Height in points as drawn; None if not known.
+    """
+
+    cells: tuple[Cell, ...]
+    key: Any = None
+    level: int = 0
+    spacer: bool = False
+    height: float | None = None
+
+
+@dataclass(frozen=True)
+class Body:
+    """A group of rows, as Pandoc's `TableBody`.
+
+    Parameters
+    ----------
+    rows : tuple of Row
+        The rows of the group, spacer rows included.
+    head : tuple of Row
+        Title rows above the group (Pandoc's intermediate head).
+    """
+
+    rows: tuple[Row, ...] = ()
+    head: tuple[Row, ...] = ()
+
+
+@dataclass(frozen=True)
+class ColSpec:
+    """A drawn column: its alignment, width and data key.
+
+    Parameters
+    ----------
+    align : {"left", "center", "right"}, optional
+        Alignment of the column; None for the format's default.
+    width : float, optional
+        Width as a fraction of the table's width; None if not known.
+    key : object, optional
+        The column's data key as given: a number, a str, a `datetime.datetime`
+        (the start of a period), or a tuple for several header levels. None for
+        label and spacer columns.
+    kind : {"number", "date", "category"}, optional
+        What the keys of the data columns are, as an axis's unit kind.
+    time_unit : str, optional
+        The period of a date key, e.g. "quarter", as `Axis.time_unit`.
+    spacer : bool
+        If True, an empty column that separates groups; it holds no data.
+    """
+
+    align: Align | None = None
+    width: float | None = None
+    key: Any = None
+    kind: UnitKind | None = None
+    time_unit: str | None = None
+    spacer: bool = False
+
+
+@dataclass(frozen=True)
+class Table:
+    """A table as drawn, structured as Pandoc's `Table`.
+
+    The drawn grid (`chartbridge.table.grid`) is, from the top: the head rows,
+    then for each body its title rows and its rows, then the foot rows; from the
+    left: the label columns, then the other columns in drawn order. Every row
+    has a cell for each column, label columns included, so the grid is a
+    rectangle.
+
+    Parameters
+    ----------
+    colspecs : tuple of ColSpec
+        One per drawn column, label columns first.
+    head : tuple of Row
+        The header rows, from the top, one per header level.
+    bodies : tuple of Body
+        The groups of rows.
+    foot : tuple of Row
+        Rows below the bodies.
+    row_head_columns : int
+        Number of label columns (Pandoc's `RowHeadColumns`), the same for every
+        body.
+    caption : tuple of Inline
+        A caption, for formats that place one; often empty, since the figure's
+        texts hold the title.
+    notes : tuple of Note
+        The footnotes below the table.
+    key : str, optional
+        The table's key, e.g. the artist's gid, as a mark's `key`.
+    bbox : tuple of float, optional
+        Left, bottom, width and height in figure fractions; None if not known.
+    unread : tuple of str
+        What the reader could not read of the table, e.g. its layers.
+    """
+
+    colspecs: tuple[ColSpec, ...]
+    head: tuple[Row, ...] = ()
+    bodies: tuple[Body, ...] = ()
+    foot: tuple[Row, ...] = ()
+    row_head_columns: int = 0
+    caption: tuple[Inline, ...] = ()
+    notes: tuple[Note, ...] = ()
+    key: str | None = None
+    bbox: tuple[float, float, float, float] | None = None
+    unread: tuple[str, ...] = ()
+
+
 @dataclass(frozen=True)
 class Figure:
     """A whole figure.
@@ -922,6 +1209,8 @@ class Figure:
     legends : tuple of Legend
         Legends of the whole figure (`Figure.legend`); their `x` and `y` are
         figure fractions.
+    tables : tuple of Table
+        The tables of the figure, in drawing order.
     unread : tuple of str
         What the reader could not read outside the charts.
     version : str
@@ -932,6 +1221,7 @@ class Figure:
     size: tuple[float, float] = (6.4, 4.8)
     meta: dict[str, Any] = field(default_factory=dict, hash=False)
     legends: tuple[Legend, ...] = ()
+    tables: tuple[Table, ...] = ()
     unread: tuple[str, ...] = ()
     version: str = VERSION
 
@@ -958,6 +1248,16 @@ CLASSES: dict[str, Any] = {
         Group,
         LegendEntry,
         Legend,
+        Inline,
+        Note,
+        Border,
+        Edges,
+        CellStyle,
+        Cell,
+        Row,
+        Body,
+        ColSpec,
+        Table,
         Chart,
         Figure,
     )

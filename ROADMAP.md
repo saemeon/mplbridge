@@ -83,9 +83,10 @@ done when: chartbridge and mpltablelayers agree in writing on the block format t
 
 #### Tables in chartir
 done when: an mpltablelayers table with a two-level header, title rows and shading reads into a `Table` node and writes to HTML, CSV and Pandoc JSON with expected outputs, and an mpltablelayers round trip gives the same node
-Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next to `Chart` in a `Figure`, with reader → node → table clients [owner 2026-12-18]. Fits chartir 0.2 (API cut, 3f1579b); adds chartir 0.3.
+Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next to `Chart` in a `Figure`, with reader → node → table clients [owner 2026-12-18]. Part of chartir 0.3, with legends.
+- Being built on branch `claude/tables-design-2b3eb5` on the design's recommended answers, owner review at merge (owner 2026-12-18: build now, bring it together later); the questions below stay open until then
 - [ ] owner answers the questions below
-- [ ] node in `ir.py` (Pandoc-shaped, values next to texts, styles resolved per cell), its classes in `ir.CLASSES`, `Figure.tables`, golden JSON fixtures
+- [x] node in `ir.py` (Pandoc-shaped, values next to texts, styles resolved per cell), its classes in `ir.CLASSES`, `Figure.tables`, golden JSON fixtures
 - [ ] reader: route `__crawl__` results by type, Axes roles (table only, chart and table), filters on tables; a test library with a table `Container`
 - [ ] `TableTarget`, `write_figure` dispatch, helpers `grid`, `ranges`, `uniform`
 - [ ] writers: HTML, CSV, Pandoc JSON; then Plotly `go.Table` and Excel

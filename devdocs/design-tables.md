@@ -1,6 +1,18 @@
 # Design: tables in chartir
 
-Status: proposal, 2026-12-18. Nothing here is built. Open decisions are questions in ROADMAP.md ("Tables in chartir").
+Status: being built on branch `claude/tables-design-2b3eb5` (owner, 2026-12-18: build now, bring it together later). The open questions in ROADMAP.md ("Tables in chartir") have no answer yet, so the build takes the recommended answers below. Each is **built on the recommendation, owner review at merge**:
+
+| Question | Answer built |
+|---|---|
+| Node (section 2) | Pandoc-shaped, at the built level |
+| Reader (section 3) | the same `__crawl__`, routed by the type it returns |
+| Clients (section 4) | the whole node (`TableTarget.table`), plus `TableClient` on cell blocks with the style scopes of 4.2 |
+| Excel (section 5) | `chartbridge[excel]`, later |
+| Cells with charts (section 2) | sparklines stay separate charts |
+| Verb records (section 2.2) | none |
+| Grid gaps (section 2.3) | `Table.row_head_columns`; label cells in head and title rows; an empty last row kept as a spacer row |
+
+Section 2.4 lists where the built node differs from the sketch in section 2.
 
 Owner's direction (2026-12-18): a table is not a mark inside a chart. It is a node of its own next to `Chart` in a `Figure`, and it takes the same path as a chart: reader → table node → table clients. Names can still change.
 
@@ -169,6 +181,18 @@ Choices inside the recommendation:
 - **Defaults.** `Cell.style` defaults to `CellStyle()` (frozen, so one shared instance is safe); `to_dict` writes every field, so the JSON of a large table repeats default styles. If size matters, a later step can leave out default fields in `to_dict`; not now.
 - **Key.** `Table.key` is a string or None, read from the gid as a mark's `key` is; problems of a table name it.
 - **Golden fixtures.** In `tests/golden/`, written by hand: a plain table, a table with a two-level header and title rows, a styled table with rich text and footnotes.
+
+### 2.4 As built
+
+The node in `src/chartbridge/ir.py` differs from the sketch above:
+- `Table.row_head_columns` holds the label-column count for the whole table; `Body` has no count of its own. A Pandoc writer copies it into every body.
+- `align` is a field of `CellStyle`, resolved per cell like every other style; `Cell` has no `align`. `ColSpec.align` stays as the column's alignment (Pandoc's `ColSpec`). `align` is None for the default, not "default".
+- A side of `Edges` is a `Border` node (width in points, colour), not a tuple.
+- Every row has a cell for every column it does not share with a cell spanning down from above, label columns included; head rows and title rows hold empty label cells. The grid is a rectangle.
+- A title row's label as given is its `Row.key`; `Body` has no key.
+- Level names (`Table.index_names`, `Table.column_names`) and `Row.header_level` of section 2.3 are not built: no client uses them yet.
+- Classes in `ir.CLASSES`: `Inline`, `Note`, `Border`, `Edges`, `CellStyle`, `Cell`, `Row`, `Body`, `ColSpec`, `Table`. `Figure.tables` is part of chartir 0.3, the version that also brought legends.
+- Golden fixture: `tests/golden/table-0.3.chartir.json`, written by hand.
 
 ### 2.2 Open: styling intent as verb records
 

@@ -89,3 +89,6 @@ Agreed with the mpltablelayers coordinator, pending the owner's review: `host.ta
 
 ## [2026-12-18] finding | Tables: design proposal
 `devdocs/design-tables.md`: a Pandoc-shaped `Table` node at the built level (values next to texts, styles resolved per cell, spans on cells, groups as bodies), routed from `__crawl__` with a fallback reader for matplotlib's `Table`, a `TableTarget` that takes the whole node, writers for HTML, CSV and Pandoc JSON in chartbridge, and proposals for mpltablelayers. It lists the needs of the in-house table export in generic terms. Open decisions: ROADMAP item "Tables in chartir".
+
+## [2026-12-18] decision | Build tables now, on the design's recommended answers
+Owner: build the table export now on the tables branch, without waiting for mpltablelayers, and bring it together later. The owner did not pick answers to the design's open questions, so the build takes the recommended ones, each marked in `devdocs/design-tables.md` as built on the recommendation, owner review at merge. `git rebase` is denied in this session, so main was merged into the branch instead.
