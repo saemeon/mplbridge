@@ -130,3 +130,6 @@ Owner's decision. `RestChartClient` had one user, and that user keeps its own se
 
 ## [2026-12-18] decision | Rename to mplbridge; matplotlib is the only reader
 Owner's decision. The package gets its new name, mplbridge, before the first release; the name was free on PyPI (2026-12-18). The scope is matplotlib only: matplotlib is the only reader, and readers of other libraries are no longer a goal. The Idea "Readers of other chart libraries into chartir, dygraphs first" is removed from the roadmap for this reason: dygraphs stays a client, not a source. The format keeps its name, chartir, with its version field and golden fixtures. The repository folder keeps its old name for now; the coordinator renames it later.
+
+## [2026-12-18] decision | Excel writer in `mplbridge[excel]`
+Owner's task, through the coordinator session: the Excel writer lives in mplbridge as the optional extra `mplbridge[excel]` (openpyxl), imported inside the writer. This answers the roadmap question "Where does the Excel client live?" with its proposed option.

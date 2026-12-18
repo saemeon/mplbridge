@@ -95,7 +95,7 @@ Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next
 - [x] writers: HTML, CSV, Pandoc JSON (`mplbridge.clients.html_table`, `csv_table`, `pandoc_table`) with hand-written expected outputs
 - [ ] check the Pandoc JSON with `pandoc -f json` (pandoc is not installed where it was built)
 - [x] writer: Markdown pipe tables (`mplbridge.clients.markdown_table`)
-- [ ] writer: Excel (`mplbridge[excel]`)
+- [x] writer: Excel (`mplbridge[excel]`, `mplbridge.clients.excel_table`)
 - [ ] writer: LaTeX booktabs
 - [ ] writer: Typst
 - [ ] writer: great_tables (`mplbridge[gt]`)
@@ -110,10 +110,6 @@ Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next
   - why: charts go call by call; tables are one structure that Pandoc, HTML and Excel writers walk as a whole
   - options: whole node | call per element
   - proposed: whole node, with shared helpers; a `TableClient` and a shared REST base only when the in-house table client moves
-- Q: Where does the Excel client live?
-  - why: Excel keeps values and number formats, the main gain of the node; excel_export_utils is R and its future is open
-  - options: `mplbridge[excel]` (openpyxl) | a Python successor of excel_export_utils | later
-  - proposed: `mplbridge[excel]`
 - Q: Do axes over table cells (sparklines) become part of the cell (`Cell.chart`), or stay separate charts?
   - why: a nested chart makes the node recursive; separate charts lose which cell they belong to
   - options: separate charts now, `Cell.chart` when a client needs it | `Cell.chart` now

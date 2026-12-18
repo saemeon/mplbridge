@@ -33,9 +33,17 @@ Repository = "https://github.com/saemeon/mplbridge"
 plotly = [
     "plotly>=5",
 ]
+excel = [
+    "openpyxl>=3.1",
+]
+gt = [
+    "great-tables>=0.17",
+]
 
 [dependency-groups]
 test = [
+    "great-tables>=0.17",
+    "openpyxl>=3.1",
     "pandas>=2",
     "plotly>=5",
     "pytest",
