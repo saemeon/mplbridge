@@ -50,7 +50,8 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] style fields: marker face colour (hollow markers); hatches (`pattern`, `patterncolor`); per-bar colours
 - [ ] annotations: arrows with more arrowprops, a lone `FancyArrowPatch`, a text at x in data and y in axes fractions, offset annotations and `bar_label`
 - [x] `LineCollection` of straight segments (vlines, hlines, eventplot, network edges) as `Rule`s, `broken_barh` as `Rect`s, `axline` as a `Rule` across the view
-- [ ] `quiver`, and LineCollections of paths with more than two points
+- [x] `quiver` in data units as arrows (other units: an unread note)
+- [ ] LineCollections of paths with more than two points
 - [x] error bars: `errorevery` (fewer ends than centres breaks `ErrorBar`)
 - [ ] error bar limits (`lolims` and the like) as fields; today read as plain caps, with an unread note
 - [x] dodged bars on a date axis (no "dodge" today; their offsets must not vote for the time unit): a dodge keeps the shared positions

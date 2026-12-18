@@ -29,7 +29,8 @@ from matplotlib.figure import Figure as MplFigure
 from matplotlib.legend import Legend as MplLegend
 from matplotlib.lines import AxLine
 from matplotlib.markers import MarkerStyle
-from matplotlib.patches import StepPatch, Wedge
+from matplotlib.patches import FancyArrowPatch, StepPatch, Wedge
+from matplotlib.quiver import Quiver
 
 from chartbridge import ir
 
@@ -511,7 +512,9 @@ def _read_marks(
     for collection in ax.collections:
         if id(collection) in done:
             continue
-        if isinstance(collection, FillBetweenPolyCollection):
+        if isinstance(collection, Quiver):
+            add(collection, _quiver, collection, x, y)
+        elif isinstance(collection, FillBetweenPolyCollection):
             add(collection, _area, collection, x)
         elif isinstance(collection, PathCollection) and _in_data(ax, collection):
             add(collection, _point, collection, x, y)
@@ -542,6 +545,8 @@ def _read_marks(
             add(patch, _stairs, patch, ax, x)
         elif isinstance(patch, Wedge):
             add(patch, _arc, patch, ax)
+        elif isinstance(patch, FancyArrowPatch):
+            add(patch, _arrow_patch, patch, ax, x, y)
         else:
             add(patch, _rect, patch, ax, x, y)
     for text in ax.texts:
@@ -616,7 +621,8 @@ def _empty(artist: Any) -> bool:
     if isinstance(artist, Line2D):
         return len(artist.get_xdata()) == 0
     if isinstance(artist, Text):
-        return not artist.get_text().strip()
+        arrow = getattr(artist, "arrow_patch", None)  # an annotation's arrow
+        return not artist.get_text().strip() and arrow is None
     if isinstance(artist, PathCollection):
         return len(artist.get_offsets()) == 0
     if isinstance(artist, Rectangle):  # e.g. seaborn's legend handles
@@ -949,24 +955,30 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
         if text.xycoords != "data" or text.anncoords != "data":
             return f"annotation not in data coordinates ({text.get_text()})"
         props = dict(text.arrowprops or {})
-        if props and (
-            set(props) - {"arrowstyle", "color"} or "arrowstyle" not in props
-        ):
-            return (
-                f"annotation arrow other than arrowstyle and color ({text.get_text()})"
-            )
+        if props and (set(props) - ARROWPROPS or "arrowstyle" not in props):
+            other = ", ".join(sorted(set(props) - ARROWPROPS)) or "no arrowstyle"
+            return f"annotation arrow with {other} ({text.get_text()!r})"
         position = text.xyann
         xref = yref = "data"
         if props:
             ends = ARROWS.get(str(props["arrowstyle"]))
             if ends is None:
-                return f"annotation arrow {props['arrowstyle']!r} ({text.get_text()})"
+                style = props["arrowstyle"]
+                return f"annotation arrow of style {style!r} ({text.get_text()!r})"
+            tip = (_number(text.xy[0], ax.xaxis), _number(text.xy[1], ax.yaxis))
+            if not text.get_text().strip():  # an arrow alone: its drawn ends
+                start = (_number(position[0], ax.xaxis), _number(position[1], ax.yaxis))
+                position, tip = _shrunk(
+                    ax, start, tip, props.get("shrinkA", 2), props.get("shrinkB", 2)
+                )
+            width = props.get("linewidth", props.get("lw"))
             arrow = {
-                "arrow_x": _coord(_number(text.xy[0], ax.xaxis), "data", x),
-                "arrow_y": _coord(_number(text.xy[1], ax.yaxis), "data", y),
+                "arrow_x": _coord(tip[0], "data", x),
+                "arrow_y": _coord(tip[1], "data", y),
                 "arrowtail": ends[0],
                 "arrowhead": ends[1],
                 "arrowcolor": _hex(props.get("color", "black")),
+                "arrowwidth": None if width is None else float(width),
             }
     else:
         refs = _refs(text.get_transform(), ax)
@@ -993,6 +1005,119 @@ def _text(text: Any, ax: Axes, x: _AxisReading, y: _AxisReading) -> ir.Text | st
         **arrow,
     )
     return mark
+
+
+#: Annotation `arrowprops` the reader reads.
+ARROWPROPS = {"arrowstyle", "color", "linewidth", "lw", "shrinkA", "shrinkB"}
+
+
+def _shrunk(
+    ax: Axes, start: tuple[float, float], end: tuple[float, float], a: float, b: float
+) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Return the ends of a straight arrow moved in by `a` and `b` points, as drawn."""
+    if a == 0 and b == 0:
+        return start, end
+    to_px = ax.transData
+    p0, p1 = np.asarray(to_px.transform([start, end]), float)
+    length = float(np.hypot(*(p1 - p0)))
+    if length == 0:
+        return start, end
+    unit = (p1 - p0) / length
+    px = ax.figure.dpi / 72
+    q0, q1 = p0 + unit * a * px, p1 - unit * b * px
+    back = to_px.inverted().transform([q0, q1])
+    ends = (
+        (float(back[0][0]), float(back[0][1])),
+        (float(back[1][0]), float(back[1][1])),
+    )
+    return ends
+
+
+def _arrow_patch(
+    patch: Any, ax: Axes, x: _AxisReading, y: _AxisReading
+) -> ir.Text | str:
+    """Return a straight `FancyArrowPatch` between two points in data as an arrow.
+
+    The ends are where it is drawn: moved in by `shrinkA` and `shrinkB` points.
+    """
+    ends = patch._posA_posB  # private: matplotlib keeps the two points only here
+    style = type(patch.get_arrowstyle()).__name__
+    connection = patch.get_connectionstyle()
+    if ends is None or patch.get_transform() is not ax.transData:
+        return f"FancyArrowPatch not between two points in data ({patch.get_label()})"
+    if getattr(connection, "rad", 0) != 0 or type(connection).__name__ != "Arc3":
+        return f"FancyArrowPatch that bends ({type(connection).__name__})"
+    tails = PATCH_ARROWS.get(style)
+    if tails is None:
+        return f"FancyArrowPatch of style {style}"
+    start = (_number(ends[0][0], ax.xaxis), _number(ends[0][1], ax.yaxis))
+    end = (_number(ends[1][0], ax.xaxis), _number(ends[1][1], ax.yaxis))
+    start, end = _shrunk(ax, start, end, patch.shrinkA, patch.shrinkB)
+    color = (
+        patch.get_edgecolor() if style.startswith("Curve") else patch.get_facecolor()
+    )
+    mark = ir.Text(
+        x=_coord(start[0], "data", x),
+        y=_coord(start[1], "data", y),
+        text="",
+        arrow_x=_coord(end[0], "data", x),
+        arrow_y=_coord(end[1], "data", y),
+        arrowtail=tails[0],
+        arrowhead=tails[1],
+        arrowcolor=_hex(color),
+        arrowwidth=float(patch.get_linewidth()),
+        zorder=float(patch.get_zorder()),
+    )
+    return mark
+
+
+#: matplotlib `ArrowStyle` class -> (`ir.Text.arrowtail`, `ir.Text.arrowhead`).
+PATCH_ARROWS: dict[str, tuple[Any, Any]] = {
+    "Curve": ("none", "none"),
+    "CurveB": ("none", "open"),
+    "CurveA": ("open", "none"),
+    "CurveAB": ("open", "open"),
+    "CurveFilledB": ("none", "filled"),
+    "CurveFilledA": ("filled", "none"),
+    "CurveFilledAB": ("filled", "filled"),
+    "Simple": ("none", "filled"),
+    "Fancy": ("none", "filled"),
+    "Wedge": ("none", "filled"),
+}
+
+
+def _quiver(quiver: Any, x: _AxisReading, y: _AxisReading) -> list[ir.Mark] | str:
+    """Return the arrows of a `Quiver` in data units, one per vector.
+
+    Only `angles="xy"`, `scale_units="xy"` and a set `scale` give arrows in data
+    units; the tip, middle or tail sits at the point as `pivot` says.
+    """
+    if quiver.angles != "xy" or quiver.scale_units != "xy" or quiver.scale is None:
+        return (
+            "quiver (only in data units: angles='xy', scale_units='xy' and a set "
+            f"scale; got angles={quiver.angles!r}, scale_units={quiver.scale_units!r})"
+        )
+    points = np.asarray(quiver.get_offsets(), float)
+    u = np.ravel(np.asarray(quiver.U, float)) / quiver.scale
+    v = np.ravel(np.asarray(quiver.V, float)) / quiver.scale
+    shift = {"tail": 0.0, "mid": 0.5, "middle": 0.5, "tip": 1.0}[quiver.pivot]
+    faces = np.asarray(quiver.get_facecolors(), float)
+    marks: list[ir.Mark] = []
+    for i, (px, py) in enumerate(points):
+        start = (px - shift * u[i], py - shift * v[i])
+        color = _hex(faces[i % len(faces)]) if len(faces) else "#000000ff"
+        arrow = ir.Text(
+            x=_coord(float(start[0]), "data", x),
+            y=_coord(float(start[1]), "data", y),
+            text="",
+            arrow_x=_coord(float(start[0] + u[i]), "data", x),
+            arrow_y=_coord(float(start[1] + v[i]), "data", y),
+            arrowhead="filled",
+            arrowcolor=color,
+            zorder=float(quiver.get_zorder()),
+        )
+        marks.append(arrow)
+    return marks
 
 
 #: matplotlib arrow style -> (`ir.Text.arrowtail`, `ir.Text.arrowhead`).

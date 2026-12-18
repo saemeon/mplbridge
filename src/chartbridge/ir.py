@@ -523,7 +523,8 @@ class Text:
     x, y : float or datetime.datetime
         Anchor of the text, in the units `xref` and `yref` name.
     text : str
-        The text.
+        The text. An empty text with an arrow is an arrow alone, from (x, y) to
+        (arrow_x, arrow_y), at the ends as drawn.
     xref, yref : {"data", "axes"}
         As in `Rule`.
     color : str
@@ -543,6 +544,8 @@ class Text:
         (lines), or a filled head.
     arrowcolor : str, optional
         Colour of the arrow as hex with alpha.
+    arrowwidth : float, optional
+        Line width of the arrow in points; None for the client's default.
     zorder : float
         Drawing order; higher is drawn on top.
     key : str, optional
@@ -567,6 +570,7 @@ class Text:
     arrowhead: Literal["none", "open", "filled"] = "none"
     arrowtail: Literal["none", "open", "filled"] = "none"
     arrowcolor: str | None = None
+    arrowwidth: float | None = None
     zorder: float = 3.0
     key: str | None = None
     xaxis: str = "x"

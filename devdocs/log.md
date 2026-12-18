@@ -89,3 +89,6 @@ Agreed with the mpltablelayers coordinator, pending the owner's review: `host.ta
 
 ## [2026-12-18] decision | A format factor next to the format string
 A Python format string can scale only by 100, and only with "%". Tick labels of `PercentFormatter(xmax=1, symbol="")` show 0.012 as "1.2", and those of `xmax=1000` show 25 as "2.5". So `Axis` gets `format_factor` (the labels show the value times it) and `format_auto` (the decimals follow the view; `format` holds the current choice). Neither Vega-Lite nor d3 scales in a format, so `PlotlyChart` refuses a factor. Seen in the second shim run: 13 of 56 failures.
+
+## [2026-12-18] decision | An arrow alone is a Text with empty text
+An annotation without text, a straight `FancyArrowPatch` and the vectors of a `Quiver` become `Text` marks with `text=""` and an arrow from (x, y) to (arrow_x, arrow_y), not a new mark kind: Plotly draws an arrow alone the same way (an annotation with empty text), and every client already writes `Text`. For an arrow alone the ends are where matplotlib draws them (moved in by `shrinkA` and `shrinkB` points); a text's arrow keeps its anchors. Seen in the second shim run: 11 of 56 failures.

@@ -228,6 +228,8 @@ class PlotlyChart(ChartClient):
             note.update(showarrow=True, arrowhead=0 if mark.arrowhead == "none" else 2)
             if mark.arrowcolor is not None:
                 note["arrowcolor"] = _hex_rgba(mark.arrowcolor)
+            if mark.arrowwidth is not None:
+                note["arrowwidth"] = _px(mark.arrowwidth)
         else:
             note.update(x=_value(mark.x), y=_value(mark.y))
         self._layout.setdefault("annotations", []).append(note)

@@ -306,10 +306,14 @@ class MatplotlibTarget(Target):
             "zorder": mark.zorder,
         }
         if mark.arrow_x is not None:
-            props = {
+            props: dict[str, Any] = {
                 "arrowstyle": ARROWSTYLES[(mark.arrowtail, mark.arrowhead)],
                 "color": mark.arrowcolor,
             }
+            if mark.arrowwidth is not None:
+                props["linewidth"] = mark.arrowwidth
+            if not mark.text:  # an arrow alone: its ends are as drawn
+                props.update(shrinkA=0, shrinkB=0)
             xy = (mark.arrow_x, mark.arrow_y)
             xytext = (mark.x, mark.y)
             ax.annotate(mark.text, xy=xy, xytext=xytext, arrowprops=props, **kwargs)
