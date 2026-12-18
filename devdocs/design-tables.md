@@ -62,7 +62,7 @@ What stays in the in-house client, not in chartbridge: the service's colour name
 ```python
 @dataclass(frozen=True)
 class Table:
-    id: str | None  # the artist's gid, or a key the library gives
+    key: str | None  # the artist's gid, or a key the library gives; as on marks
     caption: tuple[Inline, ...]  # Pandoc's caption; often empty
     colspecs: tuple[ColSpec, ...]  # one per drawn column, row-head columns first
     head: tuple[Row, ...]  # header rows, from the top
@@ -167,7 +167,7 @@ Choices inside the recommendation:
 - **Values.** `Cell.value`, `ColSpec.key` and `Row.key` are typed `Any` and hold JSON values only: `float`, `int`, `str`, `bool`, `None`, `datetime.datetime` (written as `{"date": ...}`), or a tuple of these (a MultiIndex key, written as a list and read back as a tuple). The reader converts: numpy scalars to Python numbers, `pandas.Timestamp` to `datetime`, a `pandas.Period` to the `datetime` of its start with `time_unit` on its column, NaN and `pd.NA` to None. `json.dumps` refuses numpy scalars, so this happens in the reader, not in `to_dict`.
 - **Missing values.** `Cell.value` is None, never NaN: `from_dict` turns null into NaN only in lists of numbers, and a cell is not one.
 - **Defaults.** `Cell.style` defaults to `CellStyle()` (frozen, so one shared instance is safe); `to_dict` writes every field, so the JSON of a large table repeats default styles. If size matters, a later step can leave out default fields in `to_dict`; not now.
-- **IDs.** `Table.id` is a string or None, as the axis IDs are; problems of a table name it.
+- **Key.** `Table.key` is a string or None, read from the gid as a mark's `key` is; problems of a table name it.
 - **Golden fixtures.** In `tests/golden/`, written by hand: a plain table, a table with a two-level header and title rows, a styled table with rich text and footnotes.
 
 ## 3. How a table reaches the reader (question 2)
@@ -206,7 +206,7 @@ Charts are written mark by mark into a matplotlib-shaped protocol (`Target`). A 
   - Impact: the in-house service client keeps the same shape for charts and tables.
 
 ### Recommendation: B now, C when the in-house table client moves
-- `write_figure(figure, target) -> list[str]` (new; main has `write` per chart only) writes each chart with `write` and each table with `target.table(node)`, and returns all problems, as `write` does. A target without `table` gives the problem "cannot show tables", as a missing mark method does; `strict=True` raises. Problems of a table carry its ID.
+- `write_figure(figure, target) -> list[str]` (new; main has `write` per chart only) writes each chart with `write` and each table with `target.table(node)`, and returns all problems, as `write` does. A target without `table` gives the problem "cannot show tables", as a missing mark method does; `strict=True` raises. Problems of a table carry its key.
 - A figure target that takes both (an HTML page, a Pandoc document, the chart service) implements `Target` and `TableTarget`; a table-only writer implements `TableTarget` alone.
 - Writers that return a value (`to_html(table) -> str`, `to_pandoc(table) -> dict`) are functions over the node, with a thin `TableTarget` around them for `write_figure`. Naming: Python's `to_`.
 - `TableClient.from_table(table)` writes and keeps the problems as `client.problems`, as `ChartClient.from_chart` does.
@@ -255,7 +255,7 @@ Scope set by the owner in mpltablelayers (its ROADMAP item "Table outputs design
 | M7 | Keep the column keys as given (Periods, Timestamps) apart from the expanded header texts (already so: `data.columns` vs `HeaderLayout.texts`) | N4 |
 | M8 | Keep footnotes as data: mark, text and the cells that refer to it | N15 |
 | M9 | Keep the markup runs of each text (bold, italic, scripts, breaks) that the Styler reader parses | N14 |
-| M10 | Give the table artist a gid, or take one (`table(..., gid=)`) | node ID, problems keyed by table |
+| M10 | Give the table artist a gid, or take one (`table(..., gid=)`) | `Table.key`, problems keyed by table |
 | M11 | Out of scope for now: mark axes over cells (sparklines) with the cell they belong to, and shapes with their selection; until then `__crawl__` names each left-out layer in `unread` | later `Cell.chart`; today they are reported, not lost |
 | M12 | Optional: a target `to_mpltablelayers(table: ir.Table, ax) -> Table` (a `TableTarget`), in mpltablelayers | round trip with spans; drawing chartir tables |
 | M13 | The size record of 0.2: per drawn row its height and per drawn column its width in points, the font size in points, the indent unit in em, the table's box in figure fractions; taken at the last draw | `Row.height`, `ColSpec.width`, `CellStyle.fontsize`, `Table.bbox` (N18) |
