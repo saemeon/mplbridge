@@ -10,11 +10,14 @@ if TYPE_CHECKING:
     from typing_extensions import Self
 
     from chartbridge import ir
+    from chartbridge.table import Block
 
 __all__ = [
     "Change",
     "ChartClient",
     "RestChartClient",
+    "TableClient",
+    "TableTarget",
     "Target",
     "Unsupported",
     "merge",
@@ -395,6 +398,257 @@ class Target:
             carries is shown in the legend only. With a `scale`, a colour bar.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a legend")
+
+
+class TableTarget:
+    """What `chartbridge.write.write_table` calls: one method that takes a whole table.
+
+    A writer of a format (HTML, CSV, Pandoc) walks the node with the helpers of
+    `chartbridge.table` and raises `Unsupported` for a table it cannot show.
+    """
+
+    def table(self, table: ir.Table) -> Self:
+        """Show a table.
+
+        Parameters
+        ----------
+        table : chartbridge.ir.Table
+            The table.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show a table")
+
+
+class TableClient(TableTarget):
+    """Base of a client that builds a table for a service, on cell blocks.
+
+    `table` hands the values and texts to `set_data`, each spanning cell to
+    `merge`, and each style field to `style`. `style` splits a selection of cell
+    blocks into whole data rows, whole data columns, whole head rows and single
+    cells (`chartbridge.table.scopes`) and calls `style_rows`, `style_columns`,
+    `style_levels` and `style_cells`, once per property. Each raises
+    `Unsupported` here; a subclass overrides what its service can do, and raises
+    `Unsupported` for a property it cannot set at that scope. Cells that a
+    coarse scope refuses go to `style_cells`; what no method takes is a
+    problem. A selection is never widened.
+
+    Attributes
+    ----------
+    node : chartbridge.ir.Table or None
+        The table last written, whose grid the blocks refer to.
+    problems : list of str
+        What the client could not show of that table, and of later `style` calls.
+    """
+
+    def __init__(self) -> None:
+        self.node: ir.Table | None = None
+        self.problems: list[str] = []
+
+    @classmethod
+    def from_table(cls, table: ir.Table, *, strict: bool = False) -> Self:
+        """Return a client with a table written to it, and keep the problems.
+
+        Parameters
+        ----------
+        table : chartbridge.ir.Table
+            The table to write.
+        strict : bool
+            If True, raise `ValueError` on the first problem.
+        """
+        from chartbridge.write import write_table
+
+        client = cls()
+        client.problems = write_table(table, client, strict=strict)
+        return client
+
+    def table(self, table: ir.Table) -> Self:
+        """Write a table: its data, its spans and its styles; keep the problems.
+
+        Parameters
+        ----------
+        table : chartbridge.ir.Table
+            The table.
+        """
+        self.problems = self.write(table)
+        return self
+
+    def write(self, table: ir.Table, *, strict: bool = False) -> list[str]:
+        """Write a table as `table` does and return the problems.
+
+        Parameters
+        ----------
+        table : chartbridge.ir.Table
+            The table.
+        strict : bool
+            If True, raise `ValueError` on the first problem.
+        """
+        from chartbridge import table as tables
+
+        self.node = table
+        problems: list[str] = []
+        key = f"table {table.key}: " if table.key else ""
+        drawn = tables.grid(table)
+        try:
+            self.set_data(table)
+        except Unsupported as error:
+            _note(problems, f"{key}{error}", strict, error)
+        n_rows, n_cols = drawn.shape
+        for r in range(n_rows):
+            for c in range(n_cols):
+                cell = drawn.cell(r, c)
+                spans = cell.rowspan > 1 or cell.colspan > 1
+                if drawn.origin(r, c) != (r, c) or not spans:
+                    continue
+                block = (r, r + cell.rowspan, c, c + cell.colspan)
+                try:
+                    self.merge(block)
+                except Unsupported as error:
+                    problem = f"{key}cannot merge {block}: {error}"
+                    _note(problems, problem, strict, error)
+        for field in tables.STYLE_FIELDS:
+            for value, blocks in tables.ranges(table, field).items():
+                problems += self._style(blocks, {field: value}, strict)
+        return problems
+
+    def style(
+        self, blocks: Sequence[Block], *, strict: bool = False, **props: Any
+    ) -> Self:
+        """Set style properties on a selection of the table last written.
+
+        Parameters
+        ----------
+        blocks : sequence of tuple of int
+            The selection: blocks (row_start, row_stop, col_start, col_stop) on
+            the drawn grid (`chartbridge.table.grid`).
+        strict : bool
+            If True, raise `ValueError` on the first problem.
+        **props
+            Fields of `ir.CellStyle`, or `format`, and their values.
+        """
+        self.problems += self._style(blocks, props, strict)
+        return self
+
+    def set_data(self, table: ir.Table) -> Self:
+        """Set the values and texts of the table, and its structure.
+
+        Parameters
+        ----------
+        table : chartbridge.ir.Table
+            The table.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot set the data of a table")
+
+    def merge(self, block: Block) -> Self:
+        """Make one cell span a block.
+
+        Parameters
+        ----------
+        block : tuple of int
+            (row_start, row_stop, col_start, col_stop) on the drawn grid.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot merge cells")
+
+    def style_rows(self, rows: tuple[int, ...], labels: bool, **props: Any) -> Self:
+        """Style whole data rows.
+
+        Parameters
+        ----------
+        rows : tuple of int
+            Data positions of the rows.
+        labels : bool
+            If True, the rows' label cells too.
+        **props
+            One style property and its value.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot style rows")
+
+    def style_columns(
+        self, columns: tuple[int, ...], header: bool, **props: Any
+    ) -> Self:
+        """Style whole data columns.
+
+        Parameters
+        ----------
+        columns : tuple of int
+            Data positions of the columns.
+        header : bool
+            If True, the columns' head cells too.
+        **props
+            One style property and its value.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot style columns")
+
+    def style_levels(self, levels: tuple[int, ...], **props: Any) -> Self:
+        """Style whole head rows, above the data columns.
+
+        Parameters
+        ----------
+        levels : tuple of int
+            The head rows, 0 at the top.
+        **props
+            One style property and its value.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot style header levels")
+
+    def style_cells(self, blocks: tuple[Block, ...], **props: Any) -> Self:
+        """Style single cells or rectangles.
+
+        Parameters
+        ----------
+        blocks : tuple of tuple of int
+            Exact, disjoint blocks on the drawn grid, in row-major order.
+        **props
+            One style property and its value.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot style single cells")
+
+    def _style(
+        self, blocks: Sequence[Block], props: Mapping[str, Any], strict: bool
+    ) -> list[str]:
+        """Dispatch each property to the scopes of a selection; return the problems."""
+        from chartbridge import table as tables
+
+        if self.node is None:
+            msg = "write a table to the client before styling it"
+            raise ValueError(msg)
+        problems: list[str] = []
+        parts = tables.scopes(self.node, blocks)
+        calls = {
+            "rows": lambda s, p: self.style_rows(s.index, s.flag, **p),
+            "columns": lambda s, p: self.style_columns(s.index, s.flag, **p),
+            "levels": lambda s, p: self.style_levels(s.index, **p),
+        }
+        for name, value in props.items():
+            prop = {name: value}
+            refused: list[Block] = []
+            for scope in parts:
+                if scope.kind == "cells":
+                    refused += scope.blocks
+                    continue
+                try:
+                    calls[scope.kind](scope, prop)
+                except Unsupported:
+                    refused += scope.blocks
+            if not refused:
+                continue
+            cells = tables.rects(
+                (r, c)
+                for r0, r1, c0, c1 in refused
+                for r in range(r0, r1)
+                for c in range(c0, c1)
+            )
+            try:
+                self.style_cells(cells, **prop)
+            except Unsupported as error:
+                key = f"table {self.node.key}: " if self.node.key else ""
+                problem = f"{key}cannot set {name}={value!r} on {list(cells)}: {error}"
+                _note(problems, problem, strict, error)
+        return problems
+
+
+def _note(problems: list[str], problem: str, strict: bool, error: Exception) -> None:
+    if strict:
+        raise ValueError(problem) from error
+    problems.append(problem)
 
 
 class ChartClient(Target):

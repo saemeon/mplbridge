@@ -7,6 +7,7 @@ MODULES = [
     "chartbridge.read",
     "chartbridge.write",
     "chartbridge.client",
+    "chartbridge.table",
     "chartbridge.clients.matplotlib_target",
     "chartbridge.clients.plotly_chart",
 ]

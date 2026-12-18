@@ -1,13 +1,73 @@
-"""Write chartir to a target: one call per mark, problems collected in one place."""
+"""Write chartir to a target: one call per mark or table, problems in one place."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from chartbridge import ir
-from chartbridge.client import Target, Unsupported
+from chartbridge.client import TableClient, TableTarget, Target, Unsupported
 
-__all__ = ["write"]
+__all__ = ["write", "write_figure", "write_table"]
+
+
+def write_table(
+    table: ir.Table, target: TableTarget, *, strict: bool = False
+) -> list[str]:
+    """Write one table to a target and return what it could not show.
+
+    The target's `table` method gets the whole table. A `TableClient` writes its
+    data, spans and styles and returns its problems; another target either shows
+    the table or raises `Unsupported`. The target is not asked to keep the
+    problems.
+
+    Parameters
+    ----------
+    table : chartbridge.ir.Table
+        The table to write.
+    target : chartbridge.client.TableTarget
+        The client or writer to write to.
+    strict : bool
+        If True, raise `ValueError` on the first problem instead of collecting it.
+    """
+    problems: list[str] = []
+    key = f"table {table.key}: " if table.key else ""
+    try:
+        if isinstance(target, TableClient):
+            problems += target.write(table, strict=strict)
+        elif hasattr(target, "table"):
+            target.table(table)
+        else:
+            raise Unsupported(f"{type(target).__name__} cannot show tables")
+    except Unsupported as error:
+        if strict:
+            raise ValueError(f"{key}{error}") from error
+        problems.append(f"{key}{error}")
+    problems += [f"{key}not read: {what}" for what in table.unread]
+    return problems
+
+
+def write_figure(figure: ir.Figure, target: Any, *, strict: bool = False) -> list[str]:
+    """Write every chart and table of a figure to one target; return the problems.
+
+    Each chart goes through `write`, each table through `write_table`. A target
+    that shows both implements `Target` and `TableTarget`.
+
+    Parameters
+    ----------
+    figure : chartbridge.ir.Figure
+        The figure to write.
+    target : object
+        The client or writer to write to.
+    strict : bool
+        If True, raise `ValueError` on the first problem instead of collecting it.
+    """
+    problems: list[str] = []
+    for chart in figure.charts:
+        problems += write(chart, target, strict=strict)
+    for table in figure.tables:
+        problems += write_table(table, target, strict=strict)
+    problems += [f"not read: {what}" for what in figure.unread]
+    return problems
 
 
 def write(chart: ir.Chart, target: Target, *, strict: bool = False) -> list[str]:

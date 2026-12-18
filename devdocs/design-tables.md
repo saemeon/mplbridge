@@ -352,6 +352,14 @@ Checks (added to section 5):
 - a partial block on a client without `style_cells` gives a problem that names the block and the property;
 - a client that raises `Unsupported` in `style_rows` for a whole-row block gets the same cells through `style_cells`, never more.
 
+### 4.3 As built
+
+- `chartbridge.table`: `Track` and `Grid` (`grid(table)`: tracks with the regions and positions of `GridLike`, the cell and its origin at each position; it refuses a row that does not fill the grid and a span that leaves its part), `Block`, `rects(positions)`, `ranges(table, field)`, `uniform(table, field, by)`, `Scope` and `scopes(table, blocks)`. The style fields are those of `CellStyle` plus `format`.
+- `chartbridge.client`: `TableTarget.table(table)`; `TableClient` with `set_data(table)` (values, texts and structure), `merge(block)`, `style(blocks, **props)` and the four scope methods. `TableClient.table(node)` and `TableClient.write(node)` call `set_data`, then `merge` for each spanning cell, then `style` with the blocks of `ranges` for each style field that is not at its default.
+- Fallback as built: a refused row, column or level scope goes to `style_cells` with exactly its cells; there is no step from rows to columns.
+- `chartbridge.write`: `write_table(table, target)` and `write_figure(figure, target)`, both returning the problems; problems of a table start with "table <key>: ".
+- Not built yet: `TableClient.table_spec()` and `table_data()` for the selection engine's mixin, the config bookkeeping and REST verbs of option C.
+
 ## 5. Export formats (question 4)
 
 | Format | Where | Dependencies | What it keeps | Effort |

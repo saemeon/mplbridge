@@ -52,6 +52,8 @@ The Pandoc pattern: readers → one small neutral format → writers.
 - One transport hook, the classmethod `_send(action, chart_id, config, data, **options)`, which a subclass fills with the calls of its raw client. `create` and `update` raise when `check()` finds problems, unless `strict=False`.
 - Local edits never touch the service; only these calls do.
 
+**Tables** (`devdocs/design-tables.md`): `write_table(table, target)` hands the whole node to `TableTarget.table`. `TableClient` builds a table for a service on cell blocks of the drawn grid (`chartbridge.table.grid`) and dispatches each style property to whole rows, whole columns, header levels or single cells (`style_rows`, `style_columns`, `style_levels`, `style_cells`), never widening a selection. `write_figure(figure, target)` writes the charts and the tables.
+
 **In the subclasses, not in the base classes:** plot types and their arguments, field names and config assembly, validation rules, colour palettes, layout fixes. Palette snapping is an optional helper function.
 
 ## Clients
