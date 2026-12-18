@@ -177,7 +177,7 @@ Choices inside the recommendation:
 ### 2.1 Fit to the JSON form
 
 - **Classes.** `Table`, `ColSpec`, `Body`, `Row`, `Cell`, `CellStyle`, `Edges`, `Inline` and `Note` join `ir.CLASSES`. None clashes with a chart class (`Text` stays the mark; the rich-text run is `Inline`), and no field is named "node".
-- **Values.** `Cell.value`, `ColSpec.key` and `Row.key` are typed `Any` and hold JSON values only: `float`, `int`, `str`, `bool`, `None`, `datetime.datetime` (written as `{"date": ...}`), or a tuple of these (a MultiIndex key, written as a list and read back as a tuple). The reader converts: numpy scalars to Python numbers, `pandas.Timestamp` to `datetime`, a `pandas.Period` to the `datetime` of its start with `time_unit` on its column, NaN and `pd.NA` to None. `json.dumps` refuses numpy scalars, so this happens in the reader, not in `to_dict`.
+- **Values.** `Cell.value`, `ColSpec.key` and `Row.key` are typed `Any` and hold JSON values only: `float`, `int`, `str`, `bool`, `None`, `datetime.datetime` (written as `{"date": ...}`), or a tuple of these (a MultiIndex key, written as a list and read back as a tuple). The reader converts: numpy scalars to Python numbers, `pandas.Timestamp` to `datetime`, a `pandas.Period` key to its text, with the `datetime` of its start in `ColSpec.start` and `time_unit` on its column, NaN and `pd.NA` to None. `json.dumps` refuses numpy scalars, so this happens in the reader, not in `to_dict`.
 - **Missing values.** `Cell.value` is None, never NaN: `from_dict` turns null into NaN only in lists of numbers, and a cell is not one.
 - **Defaults.** `Cell.style` defaults to `CellStyle()` (frozen, so one shared instance is safe); `to_dict` writes every field, so the JSON of a large table repeats default styles. If size matters, a later step can leave out default fields in `to_dict`; not now.
 - **Key.** `Table.key` is a string or None, read from the gid as a mark's `key` is; problems of a table name it.
@@ -191,6 +191,7 @@ The node in `src/chartbridge/ir.py` differs from the sketch above:
 - A side of `Edges` is a `Border` node (width in points, colour), not a tuple.
 - Every row has a cell for every column it does not share with a cell spanning down from above, label columns included; head rows and title rows hold empty label cells. The grid is a rectangle.
 - A title row's label as given is its `Row.key`; `Body` has no key.
+- `ColSpec.key` stays the column key as given (a date column may have a text key, e.g. ("2025", "Q1")), and `ColSpec.start` holds the start of the period the column shows. A client that writes the table as discrete writes the key; one that writes it by dates uses `start` and `time_unit`. Added at the port session's request.
 - Level names (`Table.index_names`, `Table.column_names`) and `Row.header_level` of section 2.3 are not built: no client uses them yet.
 - Classes in `ir.CLASSES`: `Inline`, `Note`, `Border`, `Edges`, `CellStyle`, `Cell`, `Row`, `Body`, `ColSpec`, `Table`. `Figure.tables` is part of chartir 0.3, the version that also brought legends.
 - Golden fixture: `tests/golden/table-0.3.chartir.json`, written by hand.
@@ -213,7 +214,7 @@ Decided by the owner: the node follows Pandoc's `Table` (pandoc-types 1.23) and 
 | `Note` inline inside the text | `Cell.notes` (marks) and `Table.notes` (mark, text) | footnotes of a table are listed below it, and clients set them by mark |
 | none | `Cell.text`, `Cell.value`, `Cell.format` | clients that keep numbers (Excel, chart services, CSV) need the value and its format next to the drawn text |
 | none | `CellStyle` (background, colour, bold, italic, font, alignment, baseline, indent, edges) | resolved styles per cell; Pandoc keeps no styles |
-| none | `Row.level`, `Row.spacer`, `Row.height`; `ColSpec.key`, `ColSpec.kind`, `ColSpec.time_unit`, `ColSpec.spacer` | row nesting, empty rows and columns, and the meaning of the columns (dates) for clients that group or format by them |
+| none | `Row.level`, `Row.spacer`, `Row.height`; `ColSpec.key`, `ColSpec.start`, `ColSpec.kind`, `ColSpec.time_unit`, `ColSpec.spacer` | row nesting, empty rows and columns, and the meaning of the columns (dates) for clients that group or format by them |
 | none | `Table.bbox`, `Table.unread` | as on charts: where the table was drawn, and what the reader could not read |
 | cells may leave holes | the grid is a rectangle, with label cells in head and title rows | block selections (section 4.1) need every position to have a cell |
 
@@ -383,6 +384,7 @@ Checks (added to section 5):
 - `chartbridge.write`: `write_table(table, target)` and `write_figure(figure, target)`, both returning the problems; problems of a table start with "table <key>: ".
 - Not built yet: `TableClient.table_spec()` and `table_data()` for the selection engine's mixin, the config bookkeeping and REST verbs of option C.
 - What no scope takes goes to `TableClient.problem(blocks, name, value, error)`. By default it returns the problem text; a client overrides it to word the problem or to count what it leaves out, and returns None to add no problem.
+- `style_cells` may set a property on some blocks only: it raises `Unsupported(..., blocks=left_out)`, and only those blocks go to `problem`. An empty `blocks` means it took all.
 - `format` is dispatched like a style field, with the same scopes and fallback. A field at its default (no background, not bold, `align` None, no format) gives no blocks, so a plain table gives no style calls.
 - Known limit: styles are resolved per cell, so a whole column of one colour that a whole row of another colour crosses comes as two blocks of that column, not as one column. A client that sets colours by whole rows or columns only loses that column to `style_cells`. The node would need styling intent (section 2.2, verb records) to keep it.
 

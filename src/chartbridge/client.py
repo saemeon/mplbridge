@@ -28,7 +28,20 @@ Change = Mapping[str, Any] | Callable[[dict[str, Any]], "dict[str, Any] | None"]
 
 
 class Unsupported(Exception):  # noqa: N818 - reads as "raise Unsupported(...)"
-    """Raised by a target that cannot show what it was asked to show."""
+    """Raised by a target that cannot show what it was asked to show.
+
+    Parameters
+    ----------
+    *args
+        The message.
+    blocks : sequence of tuple of int, optional
+        For `TableClient.style_cells`: the blocks it left out, after it set the
+        property on the others. If None, it left out all of them.
+    """
+
+    def __init__(self, *args: object, blocks: Sequence[Block] | None = None) -> None:
+        super().__init__(*args)
+        self.blocks = None if blocks is None else tuple(blocks)
 
 
 class Target:
@@ -593,6 +606,9 @@ class TableClient(TableTarget):
     def style_cells(self, blocks: tuple[Block, ...], **props: Any) -> Self:
         """Style single cells or rectangles.
 
+        To set the property on some blocks only, set it on those and raise
+        `Unsupported` with the others as `blocks`.
+
         Parameters
         ----------
         blocks : tuple of tuple of int
@@ -640,7 +656,10 @@ class TableClient(TableTarget):
             try:
                 self.style_cells(cells, **prop)
             except Unsupported as error:
-                problem = self.problem(cells, name, value, error)
+                left = cells if error.blocks is None else error.blocks
+                if not left:
+                    continue
+                problem = self.problem(left, name, value, error)
                 if problem is not None:
                     _note(problems, problem, strict, error)
         return problems

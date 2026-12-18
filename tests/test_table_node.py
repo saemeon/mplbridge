@@ -67,8 +67,16 @@ def emissions_table() -> ir.Table:
     table = ir.Table(
         colspecs=(
             ir.ColSpec(align="left", width=0.5),
-            ir.ColSpec(key=datetime.datetime(2024, 1, 1), **quarter),
-            ir.ColSpec(key=datetime.datetime(2024, 4, 1), **quarter),
+            ir.ColSpec(
+                key=datetime.datetime(2024, 1, 1),
+                start=datetime.datetime(2024, 1, 1),
+                **quarter,
+            ),
+            ir.ColSpec(
+                key=datetime.datetime(2024, 4, 1),
+                start=datetime.datetime(2024, 4, 1),
+                **quarter,
+            ),
         ),
         head=head,
         bodies=(ir.Body(rows=rows, head=(title,)),),
@@ -110,3 +118,15 @@ def test_figure_without_tables_reads():
     data = json.loads((GOLDEN / "line-0.3.chartir.json").read_text())
     del data["tables"]
     assert ir.from_dict(data).tables == ()
+
+
+def test_a_date_column_keeps_its_key_as_given_and_its_period_start():
+    spec = ir.ColSpec(
+        key=("2025", "Q1"),
+        start=datetime.datetime(2025, 1, 1),
+        kind="date",
+        time_unit="quarter",
+    )
+    read = ir.from_dict(ir.to_dict(spec))
+    assert read.key == ("2025", "Q1")
+    assert read.start == datetime.datetime(2025, 1, 1)

@@ -98,3 +98,6 @@ Built on the tables branch: the node (794e476), the reader (30bc474), the client
 
 ## [2026-12-18] decision | The table node is Pandoc-shaped and generic
 Owner: "I think the intermediate representation should be as generic as possible, so really Pandoc style". The node follows Pandoc's `Table` structure and names where they fit and departs only where a client needs data that Pandoc lacks: values, formats, resolved styles. `devdocs/design-tables.md` section 2.5 lists each departure. This answer is the owner's, not a recommendation built for review.
+
+## [2026-12-18] decision | ColSpec.start, and partial refusals in style_cells
+Agreed with the session that ports the first in-house table export. A date column may have a text key (a column label of several levels, or a label as typed), and a table that turns out to be discrete must write it as given. So `ColSpec.key` stays the key as given, and the new `ColSpec.start` holds the start of the period. Rejected: putting the period start into `key` and reading the label from the head cells, because then `key` is not the column key as given. A service may also take a property on some cells and not on others, so `Unsupported` carries the blocks left out, and only those become problems.

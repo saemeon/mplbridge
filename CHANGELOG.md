@@ -21,6 +21,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The reader routes a `__crawl__` result that is an `ir.Table` to `Figure.tables`, also from a table artist in `ax.tables`; the table takes the artist's gid as its key. An Axes that holds such tables and no marks gives no chart. `read_figure` takes `table_filters`, functions `filter(ax, table) -> table`. `read_axes` notes a table it found in `unread`.
 - Table clients: `TableTarget` (one method, `table`), `TableClient` on cell blocks with style scopes (`style_rows`, `style_columns`, `style_levels`, `style_cells`, with fallback to cells and no silent widening), `write_table` and `write_figure`. Helpers in `chartbridge.table`: `grid`, `rects`, `ranges`, `uniform`, `scopes`.
 - `TableClient.problem`, a hook that words or counts what no style scope takes.
+- `TableClient.style_cells` can leave out some blocks: `Unsupported(..., blocks=...)` names them.
+- `ColSpec.start`: the start of the period a column shows, next to its key as given.
 - Table writers without dependencies: HTML (`chartbridge.clients.html_table`), CSV with values or texts (`chartbridge.clients.csv_table`) and Pandoc's JSON AST (`chartbridge.clients.pandoc_table`), each a function and a `TableTarget`.
 - The reader names unlabelled series after the legend entry of their colour, when the entry's symbol fits the mark (seaborn labels only its handles), with a note when one entry names several marks. A scatter with one colour per class gets `Point.classes`. Seaborn's subtitles become entry groups. Figure legends, legends added with `add_artist` and colour bars are read.
 - `Point.values` and `Point.scale` keep the values of `scatter(c=values)` and their colour scale.

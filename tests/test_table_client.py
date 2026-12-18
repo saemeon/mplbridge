@@ -303,3 +303,32 @@ def test_a_client_words_its_own_problems():
     client.style([(1, 3, 1, 2), (4, 5, 3, 4)], italic=True)
     assert client.problems == []
     assert client.left_out == 3
+
+
+class LabelsOnly(Recorder):
+    """A client that styles label cells but no data cells."""
+
+    def style_cells(self, blocks, **props):
+        taken = tuple(b for b in blocks if b[3] <= 1)
+        self.calls.append(("style_cells", taken, props))
+        raise Unsupported("labels only", blocks=[b for b in blocks if b[3] > 1])
+
+
+def test_style_cells_can_leave_out_some_blocks():
+    client = LabelsOnly(refuse={"style_rows", "style_columns"})
+    client.node = two_groups()
+    client.style([(1, 2, 0, 1), (2, 3, 1, 2)], bold=True)  # a label, a value
+    assert client.calls == [("style_cells", ((1, 2, 0, 1),), {"bold": True})]
+    (problem,) = client.problems
+    assert problem.startswith("cannot set bold=True on [(2, 3, 1, 2)]")
+
+
+def test_style_cells_that_take_all_blocks_report_nothing():
+    class All(Recorder):
+        def style_cells(self, blocks, **props):
+            raise Unsupported("took all", blocks=())
+
+    client = All()
+    client.node = two_groups()
+    client.style([(1, 2, 1, 2)], bold=True)
+    assert client.problems == []

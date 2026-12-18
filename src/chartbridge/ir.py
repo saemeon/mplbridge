@@ -1127,13 +1127,16 @@ class ColSpec:
     width : float, optional
         Width as a fraction of the table's width; None if not known.
     key : object, optional
-        The column's data key as given: a number, a str, a `datetime.datetime`
-        (the start of a period), or a tuple for several header levels. None for
-        label and spacer columns.
+        The column's data key as given, as a JSON value: a number, a str, a
+        `datetime.datetime`, or a tuple for several header levels, e.g.
+        ("2025", "Q1"). None for label and spacer columns.
+    start : datetime.datetime, optional
+        The start of the period the column shows, if it shows one; with
+        `time_unit` it gives the period, whatever form `key` has.
     kind : {"number", "date", "category"}, optional
         What the keys of the data columns are, as an axis's unit kind.
     time_unit : str, optional
-        The period of a date key, e.g. "quarter", as `Axis.time_unit`.
+        The period the column shows, e.g. "quarter", as `Axis.time_unit`.
     spacer : bool
         If True, an empty column that separates groups; it holds no data.
     """
@@ -1141,6 +1144,7 @@ class ColSpec:
     align: Align | None = None
     width: float | None = None
     key: Any = None
+    start: datetime.datetime | None = None
     kind: UnitKind | None = None
     time_unit: str | None = None
     spacer: bool = False
