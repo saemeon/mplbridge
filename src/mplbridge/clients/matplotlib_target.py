@@ -537,6 +537,36 @@ class MatplotlibTarget(Target):
         self._on(yaxis=yaxis).set_ylim(bottom, top, auto=auto)
         return self
 
+    def set_xunit(
+        self,
+        unit: str,
+        categories: Sequence[str] = (),
+        *,
+        orient: str = "bottom",
+        xaxis: str = "x",
+    ) -> Self:
+        """Give a category axis its names in order, before any mark; see `Target`.
+
+        matplotlib places names in the order it first sees them; set ahead,
+        each name keeps its position, and the ticks and labels follow.
+        """
+        if unit == "category" and categories:
+            self._on(xaxis=xaxis).xaxis.update_units(list(categories))
+        return self
+
+    def set_yunit(
+        self,
+        unit: str,
+        categories: Sequence[str] = (),
+        *,
+        orient: str = "left",
+        yaxis: str = "y",
+    ) -> Self:
+        """Give a category axis its names in order; see `set_xunit`."""
+        if unit == "category" and categories:
+            self._on(yaxis=yaxis).yaxis.update_units(list(categories))
+        return self
+
     def set_xtimeunit(self, unit: str, xaxis: str = "x") -> Self:
         """Do nothing: the marks are already drawn at the starts of their periods."""
         return self

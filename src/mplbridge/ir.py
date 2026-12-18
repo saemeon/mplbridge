@@ -113,8 +113,9 @@ class Axis:
         If True, the number of decimals follows the view (matplotlib chooses
         them); `format` holds the current choice.
     ticks : tuple of float
-        Number axis with names at fixed ticks (e.g. `set_yticks(ticks, labels)`):
-        the tick positions; else empty.
+        Number axis with names at fixed ticks (e.g. `set_yticks(ticks, labels)`)
+        that are not categories: the tick positions; else empty. Names one
+        apart that sit exactly on the marks are read as a category axis.
     tick_labels : tuple of str
         The names at `ticks`, in the same order.
     time_unit : str, optional
