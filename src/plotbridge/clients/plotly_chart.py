@@ -95,6 +95,26 @@ class PlotlyChart(ChartClient):
         self._add(trace, style.get("label"))
         return self
 
+    def point(self, x: Any, y: Any, **style: Any) -> Self:
+        """Add a scatter trace with markers; sizes become diameters in pixels."""
+        marker_code = style.get("marker", "o")
+        if marker_code not in SYMBOLS:
+            raise Unsupported(f"PlotlyChart cannot show marker {marker_code!r}")
+        sizes = style.get("sizes") or [style.get("size", 36.0)]
+        diameters = [round(s**0.5 * PX_PER_PT, 3) for s in sizes]
+        colors = style.get("colors") or ()
+        marker: dict[str, Any] = {
+            "symbol": SYMBOLS[marker_code],
+            "size": diameters if len(diameters) > 1 else diameters[0],
+            "color": [_rgba(c[:7], int(c[7:9], 16) / 255) for c in colors]
+            if colors
+            else _rgba(style.get("color", "#000000"), style.get("alpha")),
+        }
+        trace = {"type": "scatter", "mode": "markers", "x": _values(x), "y": _values(y)}
+        trace["marker"] = marker
+        self._add(trace, style.get("label"))
+        return self
+
     def stack(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
         """Add bars that Plotly stacks (`barmode="relative"`), or stacked areas."""
         methods = {method for method, _ in parts}

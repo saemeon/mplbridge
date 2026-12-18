@@ -34,3 +34,6 @@ Owner's choice on the spike's two questions. Marks are typed, one class per kind
 
 ## [2026-12-18] done | Spike through all three layers
 Reader → plotir → `write` into `MatplotlibTarget` (pixel-identical replay of a date-line and a stacked-bar figure), `PlotlyChart` (hand-written expected traces) and a fake `RestChartClient` (unknown keys kept; create, get, update, duplicate, export). `uv run pytest -q`: 19 passed, coverage 91%. Commit 6d1ae71.
+
+## [2026-12-18] decision | One `Point` mark per scatter call, colours resolved per point
+The existing crawl splits a scatter into one series per colour, because its client wants that. plotir keeps one mark per `scatter` call, with per-point colours and sizes when they differ; colours mapped by value are resolved to hex (the built level). Splitting by colour is the client's job.

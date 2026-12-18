@@ -69,6 +69,7 @@ CALLS: dict[type, tuple[str, tuple[str, ...]]] = {
     ir.Line: ("line", ("x", "y")),
     ir.Bar: ("bar", ("x", "height")),
     ir.Area: ("area", ("x", "height")),
+    ir.Point: ("point", ("x", "y")),
 }
 
 

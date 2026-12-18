@@ -25,7 +25,7 @@ done when: the in-house library's export tests pass with its crawl replaced by p
 Each step: reader + plotir node + `MatplotlibTarget` (pixel round trip) + `PlotlyChart` (expected traces) + tests.
 - [x] bars: horizontal, side by side (`Group("dodge")`), stacks with negative parts
 - [x] areas: `fill_between`, `stackplot` (stack of areas)
-- [ ] scatter and bubbles
+- [x] scatter and bubbles
 - [ ] error bars, also on bars
 - [ ] annotations: `axhline`/`axvline` (rule), `axhspan`/`axvspan` (rect), `text`, `annotate` arrows
 - [ ] twin axes (`y2`), legend order, z-order

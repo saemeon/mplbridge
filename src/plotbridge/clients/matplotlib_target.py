@@ -61,6 +61,21 @@ class MatplotlibTarget(Target):
         self.ax.fill_between(list(x), bottom, top, **kwargs)
         return self
 
+    def point(self, x: Any, y: Any, **style: Any) -> Self:
+        """Draw markers with `Axes.scatter`; see `Target.point`."""
+        kwargs = _without_none(style)
+        sizes, colors = kwargs.pop("sizes", ()), kwargs.pop("colors", ())
+        kwargs["s"] = list(sizes) if sizes else kwargs.pop("size", None)
+        kwargs.pop("size", None)
+        kwargs["c"] = list(colors) if colors else [kwargs.pop("color")]
+        kwargs.pop("color", None)
+        if kwargs.get("marker") == "custom":
+            kwargs.pop("marker")
+        kwargs["edgecolors"] = kwargs.pop("edgecolor", "none")
+        kwargs["linewidths"] = kwargs.pop("linewidth", None)
+        self.ax.scatter(list(x), list(y), **kwargs)
+        return self
+
     def set_title(self, title: str) -> Self:
         """Set the title; see `Target.set_title`."""
         self.ax.set_title(title)

@@ -5,7 +5,18 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, Union
 
-__all__ = ["VERSION", "Area", "Axis", "Bar", "Chart", "Figure", "Group", "Line", "Mark"]
+__all__ = [
+    "VERSION",
+    "Area",
+    "Axis",
+    "Bar",
+    "Chart",
+    "Figure",
+    "Group",
+    "Line",
+    "Mark",
+    "Point",
+]
 
 #: Version of the plotir format.
 VERSION = "0.1"
@@ -157,6 +168,51 @@ class Area:
 
 
 @dataclass(frozen=True)
+class Point:
+    """Markers at points: a scatter, or bubbles if the sizes differ.
+
+    Parameters
+    ----------
+    x, y : tuple
+        Values in data units.
+    size : float
+        Marker area in points squared, as matplotlib's `s`.
+    sizes : tuple of float
+        Per-point areas in points squared, if they differ; else empty.
+    color : str
+        Fill colour as hex, "#rrggbb".
+    colors : tuple of str
+        Per-point fill colours as hex with alpha, "#rrggbbaa", if they differ
+        (also when coloured by value); else empty.
+    alpha : float, optional
+        Opacity of the fill, from 0 to 1. None for opaque.
+    marker : str
+        matplotlib's marker code, e.g. "o", "s", "^"; "custom" for another shape.
+    edgecolor : str, optional
+        Edge colour as hex with alpha; "face" for the fill colour; None for none.
+    linewidth : float
+        Edge width in points.
+    label : str, optional
+        Legend text. None if the points are not in the legend.
+    zorder : float
+        Drawing order; higher is drawn on top.
+    """
+
+    x: tuple[Any, ...]
+    y: tuple[Any, ...]
+    size: float = 36.0
+    sizes: tuple[float, ...] = ()
+    color: str = "#000000"
+    colors: tuple[str, ...] = ()
+    alpha: float | None = None
+    marker: str = "o"
+    edgecolor: str | None = "face"
+    linewidth: float = 1.0
+    label: str | None = None
+    zorder: float = 1.0
+
+
+@dataclass(frozen=True)
 class Group:
     """Marks that belong together, e.g. a stack of bars.
 
@@ -173,7 +229,7 @@ class Group:
     marks: tuple[Mark, ...]
 
 
-Mark = Union[Line, Bar, Area, Group]  # noqa: UP007 - a runtime alias on Python 3.10
+Mark = Union[Line, Bar, Area, Point, Group]  # noqa: UP007 - a runtime alias on Python 3.10
 
 
 @dataclass(frozen=True)

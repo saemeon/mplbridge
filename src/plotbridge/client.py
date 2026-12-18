@@ -76,6 +76,19 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot show an area")
 
+    def point(self, x: Any, y: Any, **style: Any) -> Self:
+        """Add markers at the points (x, y).
+
+        Parameters
+        ----------
+        x, y : sequence
+            Values in data units.
+        **style
+            size, sizes, color, colors, alpha, marker, edgecolor, linewidth,
+            label, zorder, as in `ir.Point`.
+        """
+        raise Unsupported(f"{type(self).__name__} cannot show points")
+
     def stack(self, parts: list[tuple[str, dict[str, Any]]]) -> Self:
         """Add series stacked on each other.
 

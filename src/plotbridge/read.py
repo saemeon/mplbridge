@@ -10,10 +10,11 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.axis import Axis as MplAxis
 from matplotlib.category import StrCategoryConverter
-from matplotlib.collections import FillBetweenPolyCollection
+from matplotlib.collections import FillBetweenPolyCollection, PathCollection
 from matplotlib.colors import to_hex, to_rgba
 from matplotlib.container import BarContainer
 from matplotlib.figure import Figure as MplFigure
+from matplotlib.markers import MarkerStyle
 
 from plotbridge import ir
 
@@ -66,6 +67,12 @@ def read_axes(ax: Axes) -> ir.Chart:
                 unread.append(area)
             elif area is not None:
                 marks.append(area)
+        elif isinstance(collection, PathCollection) and _in_data(ax, collection):
+            point = _point(collection, x, y)
+            if isinstance(point, str):
+                unread.append(point)
+            elif point is not None:
+                marks.append(point)
         else:
             unread.append(f"{type(collection).__name__} ({collection.get_label()})")
     for line in ax.lines:
@@ -350,6 +357,66 @@ def _area(collection: Any, x: ir.Axis) -> ir.Area | str | None:
         zorder=float(collection.get_zorder()),
     )
     return mark
+
+
+#: Markers that `_marker_of` recognises by their shape.
+MARKERS = ("o", "s", "D", "^", "v", "<", ">", "x", "X", "+", "P", "d", "p", "h", "*")
+
+
+def _in_data(ax: Axes, collection: Any) -> bool:
+    return collection.get_offset_transform().contains_branch(ax.transData)
+
+
+def _point(collection: Any, x: ir.Axis, y: ir.Axis) -> ir.Point | str | None:
+    """Return the markers of `ax.scatter`; colours mapped by value are resolved."""
+    label = collection.get_label()
+    xy = np.asarray(collection.get_offsets(), dtype=float)
+    if not len(xy):
+        return None
+    if collection.get_array() is not None:
+        collection.update_scalarmappable()  # maps values to colours, as drawing does
+    faces = np.broadcast_to(
+        np.asarray(collection.get_facecolors(), float), (len(xy), 4)
+    )
+    edges = np.asarray(collection.get_edgecolors(), dtype=float)
+    sizes = np.broadcast_to(np.asarray(collection.get_sizes(), float), (len(xy),))
+    xs, ys = _positions(list(xy[:, 0]), x), _positions(list(xy[:, 1]), y)
+    if xs is None or ys is None:
+        return f"markers between category positions ({label})"
+    same_color = bool(np.allclose(faces, faces[0]))
+    if not len(edges):
+        edgecolor = None
+    elif len(edges) in (1, len(faces)) and np.allclose(edges, faces):
+        edgecolor = "face"
+    else:
+        edgecolor = to_hex(edges[0], keep_alpha=True)
+    paths = collection.get_paths()
+    mark = ir.Point(
+        x=xs,
+        y=ys,
+        size=float(sizes[0]),
+        sizes=() if np.allclose(sizes, sizes[0]) else tuple(float(s) for s in sizes),
+        color=to_hex(faces[0]),
+        colors=() if same_color else tuple(to_hex(f, keep_alpha=True) for f in faces),
+        alpha=None if not same_color or faces[0][3] == 1 else float(faces[0][3]),
+        marker=_marker_of(paths[0]) if paths else "o",
+        edgecolor=edgecolor,
+        linewidth=float(np.asarray(collection.get_linewidths(), float)[0]),
+        label=_label(label),
+        zorder=float(collection.get_zorder()),
+    )
+    return mark
+
+
+def _marker_of(path: Any) -> str:
+    """Return the matplotlib marker whose shape `path` has, "custom" if none."""
+    for marker in MARKERS:
+        style = MarkerStyle(marker)
+        shape = np.asarray(style.get_path().transformed(style.get_transform()).vertices)
+        vertices = np.asarray(path.vertices)
+        if shape.shape == vertices.shape and np.allclose(shape, vertices):
+            return marker
+    return "custom"
 
 
 def _dates(numbers: list[float]) -> list[datetime.datetime]:
