@@ -71,5 +71,21 @@ Closed: a failing artist becomes a note; hidden and empty artists are left out; 
 ## [2026-12-18] decision | The name stays chartbridge with tables in scope
 Owner's choice ("keep chartbridge"), asked in a side chat once tables came into scope. A chartir Figure holds both charts and tables, so the names chartbridge and chartir still fit. figbridge/figir was considered and turned down.
 
+## [2026-12-18] finding | Legends and colour classes: design proposal
+`devdocs/design-legends.md`: a `Legend` node (entries with symbol, colour, dash, shape; title, orient, columns, an optional colour scale for colourbars), `Chart.legends` and `Figure.legends` in place of `legend` and `legend_order`, names and classes matched from legend entries by label and then by colour (`Point.classes`), and `Point.values` with a `Scale`. Would be chartir 0.3. Waits for the owner's review.
+
+## [2026-12-18] done | Legends as nodes, chartir 0.3
+The owner approved `devdocs/design-legends.md` with the four recommended answers: Vega-Lite `orient` names; an unlabelled series is named by colour, with a note when one entry names several marks; colour bars now; one 0.3 for legends and tables. Built: `Legend`, `LegendEntry`, `Point.classes`, `Point.values`, `Point.scale`; `Chart.legends`, `Figure.legends`; the 0.2 reader maps `legend` and `legend_order` to one `Legend`. Tests: `test_legends.py`, `test_seaborn.py` (seaborn is now a dev dependency), golden `line-0.3.chartir.json`. Every naming rule and client branch was seen failing under mutation.
+The owner also decided: the selection engine for tables is not built now but kept in mind (the tables design lists what the node must keep); opacity rounding to 2 decimals in the in-house export is accepted, though it merges 3 pairs of heatmap bands.
+
+## [2026-12-18] decision | Table clients take cell blocks; the selection engine mixes in on top
+The owner: chartbridge does not need to depend on the selection engine; it can take the engine's output, and a subclass mixes the engine in. So chartbridge defines the table client interface on plain cell blocks (ranges of positions on the drawn grid of a table). The selection engine is its own package, without matplotlib (today being split out inside mpltablelayers), and adds `loc`-style selectors as a mixin that turns its `Cells` into blocks. A client that already has positions calls the block methods directly. Other users of mpltablelayers can use the engine from there, without chartbridge. Consequence: the block format is a shared contract and is agreed with mpltablelayers before the split ends (ROADMAP "Cell blocks for table clients").
+
+## [2026-12-18] decision | Cell block format agreed with mpltablelayers
+A block is (row_start, row_stop, col_start, col_stop), 0-based and half-open, on the drawn grid of the whole table with spans expanded; the part follows from the grid. A selection is a tuple of exact, disjoint rectangles in row-major order (mpltablelayers adds `Cells.rects()`; its `Cells.blocks()` may skip title and empty rows and is not the contract). Both grids agree only if the Table node records spacer columns, empty rows, title rows and the label-column count as data. The mixin reads `host.table_spec()` and `host.table_data()`.
+
+## [2026-12-18] decision | The grid interface between table hosts and the selection engine
+Agreed with the mpltablelayers coordinator, pending the owner's review: `host.table_spec()` returns any object of the shape `GridLike`: `index` and `columns` (pandas Index, levels and names), `drawn_rows` and `drawn_cols` (tracks with `region` and `pos`), `title_labels`. The engine defines it as a structural Protocol and derives every lookup from it; chartbridge satisfies it by shape, builds it from the Table node, and imports pandas only inside `table_spec()`.
+
 ## [2026-12-18] finding | Tables: design proposal
 `devdocs/design-tables.md`: a Pandoc-shaped `Table` node at the built level (values next to texts, styles resolved per cell, spans on cells, groups as bodies), routed from `__crawl__` with a fallback reader for matplotlib's `Table`, a `TableTarget` that takes the whole node, writers for HTML, CSV and Pandoc JSON in chartbridge, and proposals for mpltablelayers. It lists the needs of the in-house table export in generic terms. Open decisions: ROADMAP item "Tables in chartir".

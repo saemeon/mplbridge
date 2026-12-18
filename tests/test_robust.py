@@ -52,7 +52,9 @@ def test_silent_drops_are_reported():
     assert "table" in notes
     assert notes.count("inset or secondary axes") == 2
     assert "Circle" in notes
-    assert figure.unread == ("figure legend (1 labels)",)
+    (legend,) = figure.legends
+    assert [e.label for e in legend.entries] == ["a"]
+    assert figure.unread == ()
 
 
 def test_polar_is_reported():
@@ -104,3 +106,15 @@ def test_a_failing_box_search_becomes_a_note(monkeypatch):
     chart = read_axes(ax)
     assert len(chart.marks) == 1
     assert chart.unread == ("box plots: RuntimeError: cannot",)
+
+
+def test_zero_size_rectangles_are_left_out():
+    from matplotlib.patches import Rectangle
+
+    _fig, ax = small_figure()
+    ax.plot([0, 1], [0, 1])
+    for label in ("South", "North"):  # legend handles, as seaborn adds them
+        ax.add_patch(Rectangle((0, 0), 0, 0, label=label))
+    ax.add_patch(Rectangle((0.2, 0.2), 0.1, 0))  # one side only: still drawn
+    marks = read_axes(ax).marks
+    assert [type(m).__name__ for m in marks] == ["Rect", "Line"]

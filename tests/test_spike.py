@@ -70,7 +70,7 @@ def test_read_lines_on_a_date_axis():
     )
     assert chart.title == "Two lines"
     assert chart.y.label == "index"
-    assert chart.legend
+    assert chart.legends
     assert isinstance(chart.x.limits[0], datetime.datetime)
 
 

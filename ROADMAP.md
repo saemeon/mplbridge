@@ -8,6 +8,7 @@ Bridge charts between plotting libraries through chartir, a neutral, versioned c
 - [ ] [dygraphs as the first user](#dygraphs-as-the-first-user)
 - [ ] [Reader gaps from the shim run](#reader-gaps-from-the-shim-run)
 - [ ] [Tables in chartir](#tables-in-chartir)
+- [ ] [Cell blocks for table clients](#cell-blocks-for-table-clients)
 
 ## Review
 
@@ -57,7 +58,7 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] dodged bars on a date axis (no "dodge" today; their offsets must not vote for the time unit): a dodge keeps the shared positions
 - [x] a stack with one positive and one negative part per position
 - [x] empty artists (legend handles only) are not marks; hidden artists are skipped; blank texts give no unread note
-- [ ] points coloured by value keep their classes and names; a colourbar as their legend
+- [x] points coloured by value keep their classes and names; a colourbar as their legend
 - [x] number formats: "%d" keeps the integer kind (`{x:d}`); `PercentFormatter` with automatic decimals
 - [ ] `PercentFormatter(xmax=1)` without a symbol: a Python format cannot scale by 100 without "%"
 - [x] tick names drop empty labels
@@ -68,7 +69,17 @@ From the first run of the in-house export tests on the reader (2026-12-18), and 
 - [x] one artist that fails must become an `unread` note, not an exception
 - [x] silent drops: `Table`, inset and child axes, secondary axes, figure legends (`Figure.unread`), polar and 3D projections land in `unread`
 - [x] boxplot lines read as `Box`, not as plain lines
-- [ ] legend on the twin axes, figure legends (figure legends are now named in `Figure.unread`)
+- [x] legend on the twin axes, figure legends
+- [x] legend and colour-class nodes (`devdocs/design-legends.md`), chartir 0.3
+- [x] legend handles without data (zero-size rectangles, empty lines, as seaborn adds) keep their labels and colours as legend entries
+
+#### Cell blocks for table clients
+done when: chartbridge and mpltablelayers agree in writing on the block format that the table client interface takes and the selection engine's `Cells` gives, and the tables design (`devdocs/design-tables.md`) states it
+- chartbridge defines the table client interface on plain cell blocks and does not depend on the selection engine; the engine is mixed in on top [owner 2026-12-18]
+- [x] agree the block format with the mpltablelayers coordinator: half-open row and column ranges on `grid(table)`, exact disjoint rectangles (their `Cells.rects()`), the node records spacer columns, empty rows, title rows and the label-column count
+- [x] the tables design states the block format, the base class on blocks and the mixin (section 4.1 on the tables branch, 7fb79eb)
+- [x] agree what `host.table_spec()` returns: a structural `GridLike` (index, columns, drawn rows and columns as tracks of region and position, title labels), defined in the engine and never imported by chartbridge
+- [x] the tables design states `GridLike` and how `TableClient.table_spec()` builds it from the node (section 4.1 on the tables branch, ea0881e)
 
 #### Tables in chartir
 done when: an mpltablelayers table with a two-level header, title rows and shading reads into a `Table` node and writes to HTML, CSV and Pandoc JSON with expected outputs, and an mpltablelayers round trip gives the same node

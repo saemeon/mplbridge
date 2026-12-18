@@ -385,14 +385,14 @@ class Target:
         """
         raise Unsupported(f"{type(self).__name__} cannot name y ticks")
 
-    def legend(self, labels: Sequence[str] = ()) -> Self:
-        """Show a legend of the labelled marks.
+    def legend(self, legend: ir.Legend) -> Self:
+        """Show a legend, after the marks; called once per legend of the chart.
 
         Parameters
         ----------
-        labels : sequence of str
-            The labels to show, in this order. If empty, all labels in the order
-            of the marks.
+        legend : chartbridge.ir.Legend
+            Its entries name the marks with the same label; an entry no mark
+            carries is shown in the legend only. With a `scale`, a colour bar.
         """
         raise Unsupported(f"{type(self).__name__} cannot show a legend")
 
