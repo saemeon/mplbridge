@@ -16,6 +16,7 @@ Bridge charts between plotting libraries through chartir, a neutral, versioned c
 - JSON form and JSON Schema of chartir, with golden fixtures in JSON
 - Reuse matplotlylib's test figures as fixtures, after a licence check
 - Guard test for each private matplotlib API the reader uses; CI against matplotlib's development version
+- Table selection engine on the Table node (owner: not now, keep in mind)
 
 ## Topics
 

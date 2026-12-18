@@ -159,7 +159,7 @@ Choices inside the recommendation:
 - **Figure texts stay on the figure.** A title, subtitle, sources and a figure footnote are figure texts (N16), shared by charts and tables; they come in a later step (today `Figure.meta`), not with the table node. `caption` is there for formats that place a caption (Pandoc, HTML) and is empty by default.
 - **Shapes and cell charts not in the first node.** Ellipses, brackets, arrows and links go to `unread`. Axes over cells (sparklines) are read as charts of their own for now; a `Cell.chart` comes later if a client needs it (ROADMAP question).
 - **Layout.** `bbox` in figure fractions places the table in its figure (N18, and a table below a chart). `Figure` gets `tables: tuple[Table, ...]` next to `charts`; the drawing order of charts and tables follows from `bbox`.
-- **Version.** Adding `Figure.tables` (default empty) is a minor change: chartir 0.3. `from_dict` checks the major version only, so a 0.2 figure still reads.
+- **Version.** Adding `Figure.tables` (default empty) is a minor change: chartir 0.3, the same version that adds `Chart.legends` and `Figure.legends` (owner, 2026-12-18). `from_dict` checks the major version only, so a 0.2 figure still reads.
 
 ### 2.1 Fit to the JSON form
 
@@ -187,6 +187,23 @@ mpltablelayers now has a selection engine that it treats as load-bearing. The en
   - Impact: against the built level of chartir (section 2, option B there); ties chartir to one library's selection model.
 
 The chartbridge coordinator's view: chartir stays at the built level, so clients never re-run a key language, and the resolved per-cell style (M3) stays the contract; B is acceptable as an extra. This design gives no recommendation; the owner decides.
+
+### 2.3 Kept in mind: a selection engine on the node
+
+Owner, 2026-12-18, on a pandas-style key engine on the `Table` node (a user edits with `table.loc[...].set(...)` before writing; Excel and HTML clients ask for ranges, not single cells; the file still stores resolved per-cell styles): "not now. but lets keep it in mind i.e. it should work as ideally as possible." So the node must keep what such an engine needs. Check of the node in section 2 against that list:
+
+| Needed | In the node | Gap |
+|---|---|---|
+| Row keys as given | `Row.key` (a tuple for a MultiIndex; kept when keys repeat) | none |
+| Column keys as given | `ColSpec.key` (a tuple for column levels) | none |
+| Names of the index levels and of the header levels (pandas `index.names`, `columns.names`) | not held | add `Table.index_names` and `Table.column_names`, tuples of str or None |
+| Which header level a head row draws | not held; an expanded header (a year above quarters) may have more rows than the columns have levels | add `Row.header_level` (int or None) on head rows, None for a head row that no column level gives |
+| Values of head cells | `Cell.value` exists; section 2 does not say what a head cell holds | state it: a head cell's value is its level's label as given (a date for a period), its text as drawn |
+| Each cell's position in head, body and row-head columns | by structure: `head[i]`, `bodies[b].rows[r]`, the first `Body.row_head_columns` cells are row heads | a spanned position has no cell; the engine needs `grid(table)` (section 2) to map drawn positions to cells, and data positions skip spacers and title rows. Derivable, no field needed |
+| Group and title rows addressable | a title row is `Body.head`; a body has no key | add `Body.key`: the outer label as given that starts the group (None if the group has none) |
+| Data values next to the texts | `Cell.value`, `Cell.text`, `Cell.format` | none |
+
+The four gaps are small fields with defaults, so adding them now costs little and keeps the JSON stable when the engine comes. They are proposals for the owner's review of section 2, not yet part of the sketch.
 
 ## 3. How a table reaches the reader (question 2)
 
