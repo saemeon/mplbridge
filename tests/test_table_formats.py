@@ -321,3 +321,17 @@ def test_great_tables_foot_rows_are_a_problem():
         "great_tables has no place for this cell",
     ]
     assert ">9<" not in text
+
+
+def test_typst_leaves_out_a_cell_alignment_equal_to_its_column():
+    from mplbridge.clients.typst_table import to_typst
+
+    cells = (
+        ir.Cell("a", style=ir.CellStyle(align="right")),
+        ir.Cell("b", style=ir.CellStyle(align="left")),
+    )
+    table = ir.Table(
+        colspecs=(ir.ColSpec(align="right"), ir.ColSpec(align="right")),
+        bodies=(ir.Body(rows=(ir.Row(cells),)),),
+    )
+    assert "  [a], table.cell(align: left)[b],\n" in to_typst(table)

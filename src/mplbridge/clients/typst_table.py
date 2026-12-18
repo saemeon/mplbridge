@@ -139,9 +139,11 @@ class TypstWriter(CellWriter):
         if style.background is not None:
             args.append(f"fill: {_rgb(style.background)}")
         vertical = _VALIGN[style.baseline] if style.baseline else None
-        horizontal = style.align
+        column = self.node.colspecs[c].align
+        # the column's alignment is in the table's `align` already
+        horizontal = style.align if style.align != column else None
         if vertical and not horizontal:
-            horizontal = self.node.colspecs[c].align
+            horizontal = column
         aligns = [a for a in (horizontal, vertical) if a]
         if aligns:
             args.append(f"align: {' + '.join(aligns)}")

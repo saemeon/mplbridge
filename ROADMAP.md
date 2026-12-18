@@ -98,6 +98,8 @@ Design: `devdocs/design-tables.md` (proposal 2026-12-18). A table is a node next
 - [x] writer: Excel (`mplbridge[excel]`, `mplbridge.clients.excel_table`)
 - [x] writer: LaTeX booktabs (`mplbridge.clients.latex_table`)
 - [ ] compile the LaTeX and Typst outputs (no TeX or Typst where they were built)
+- [x] showcase: README with charts and tables, example `examples/plot_table_formats.py`
+- [ ] docs site: `mkdocs build --strict` stops because `docs/` does not exist, and the gallery plugin (mkdocs-gallery) is not in the doc group
 - [x] writer: Typst (`mplbridge.clients.typst_table`)
 - [x] writer: great_tables (`mplbridge[gt]`, `mplbridge.clients.gt_table`)
 - [ ] writer: Plotly `go.Table`
