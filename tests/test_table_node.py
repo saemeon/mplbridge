@@ -96,12 +96,12 @@ def emissions_figure() -> ir.Figure:
 
 
 def test_golden_table_reads_as_built_by_hand():
-    text = (GOLDEN / "table-0.4.chartir.json").read_text()
+    text = (GOLDEN / "table-0.5.chartir.json").read_text()
     assert ir.from_json(text) == emissions_figure()
 
 
 def test_table_node_gives_the_golden_fixture():
-    expected = json.loads((GOLDEN / "table-0.4.chartir.json").read_text())
+    expected = json.loads((GOLDEN / "table-0.5.chartir.json").read_text())
     assert ir.to_dict(emissions_figure()) == expected
 
 

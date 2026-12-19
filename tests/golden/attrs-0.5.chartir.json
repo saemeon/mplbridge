@@ -1,0 +1,13 @@
+{
+  "node": "Chart",
+  "axes": [
+    {
+      "node": "Axis",
+      "id": "x",
+      "unit": "date",
+      "attrs": {"mylib.date_format": "%b %Y", "mylib.weekdays": [0, 1, 2, 3, 4]}
+    },
+    {"node": "Axis", "id": "y", "orient": "left", "attrs": {"mylib.width": 0.12}}
+  ],
+  "attrs": {"mylib.language": "de", "mylib.source": {"name": "survey", "year": 2024}}
+}
