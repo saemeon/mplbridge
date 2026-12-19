@@ -14,6 +14,7 @@ Read matplotlib figures into chartir, a neutral, versioned format for charts and
 ## Review
 
 ## Ideas
+- Table writers (owner, 2026-12-19): read mpltablelayers' public table description and write HTML, Excel, Plotly `go.Table` and the chartir Table node here; mpltablelayers reaches them through optional `Table.to_...()` methods. Waits for the table description design in mpltablelayers.
 - Vega-Lite client, checked by rendering with vl-convert
 - JSON form and JSON Schema of chartir, with golden fixtures in JSON
 - Reuse matplotlylib's test figures as fixtures, after a licence check
