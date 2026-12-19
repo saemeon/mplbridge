@@ -1,0 +1,1298 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Read matplotlib figures into chartir, a neutral, versioned format for charts and tables, and write them to other targets through clients.">
+      
+      
+        <meta name="author" content="Simon Niederberger">
+      
+      
+        <link rel="canonical" href="https://saemeon.github.io/mplbridge/latest/generated/gallery/plot_table_formats/">
+      
+      
+        <link rel="prev" href="../">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>One table, every format - mplbridge</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../sg_gallery-dataframe.css">
+    
+      <link rel="stylesheet" href="../../../sg_gallery.css">
+    
+      <link rel="stylesheet" href="../../../sg_gallery-rendered-html.css">
+    
+      <link rel="stylesheet" href="../../../sg_gallery-binder.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#one-table-every-format" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="mplbridge" class="md-header__button md-logo" aria-label="mplbridge" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            mplbridge
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              One table, every format
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/saemeon/mplbridge" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    saemeon/mplbridge
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="mplbridge" class="md-nav__button md-logo" aria-label="mplbridge" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    mplbridge
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/saemeon/mplbridge" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    saemeon/mplbridge
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../api/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../api/ir/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ir
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../api/read/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    read
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../api/write/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    write
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../api/client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../api/table/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    table
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../api/chart_clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chart clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../api/table_clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Table clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One table, every format
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One table, every format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#draw-the-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Draw the table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#html-csv-and-pandoc-json" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTML, CSV and Pandoc JSON
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#markdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Markdown
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#latex-booktabs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LaTeX booktabs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#typst" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Typst
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#excel-and-great_tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Excel and great_tables
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#draw-the-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Draw the table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#html-csv-and-pandoc-json" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTML, CSV and Pandoc JSON
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#markdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Markdown
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#latex-booktabs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LaTeX booktabs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#typst" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Typst
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#excel-and-great_tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Excel and great_tables
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/saemeon/mplbridge/edit/master/examples/plot_table_formats.py" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0 8a5 5 0 0 1-5-5 5 5 0 0 1 5-5 5 5 0 0 1 5 5 5 5 0 0 1-5 5m0-12.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5"/></svg>
+    </a>
+  
+  
+
+
+<!--
+ DO NOT EDIT.
+ THIS FILE WAS AUTOMATICALLY GENERATED BY mkdocs-gallery.
+ TO MAKE CHANGES, EDIT THE SOURCE PYTHON FILE:
+ "examples/plot_table_formats.py"
+ LINE NUMBERS ARE GIVEN BELOW.
+-->
+
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Click <a href="#download_links">here</a>
+to download the full example code</p>
+</div>
+<h1 id="one-table-every-format">One table, every format<a class="headerlink" href="#one-table-every-format" title="Permanent link">&para;</a></h1>
+<p>Draw a styled table with matplotlib, read it into chartir, and write it to
+HTML, CSV, Pandoc JSON, Markdown, LaTeX, Typst, Excel and great_tables. Each
+writer reports what its format cannot show.</p>
+<p>mplbridge reads a table through the <code>__crawl__</code> protocol: the code that draws
+the table also returns it as an <code>ir.Table</code>. Here a small container does that
+for a matplotlib table; it reads the texts, fills and fonts from the drawn
+cells. A reader of plain matplotlib tables is on the roadmap.</p>
+<!-- GENERATED FROM PYTHON SOURCE LINES 14-30 -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.colors</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_hex</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.container</span><span class="w"> </span><span class="kn">import</span> <span class="n">Container</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">mplbridge</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mplbridge.clients.csv_table</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_csv</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mplbridge.clients.html_table</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_html</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mplbridge.clients.latex_table</span><span class="w"> </span><span class="kn">import</span> <span class="n">LatexWriter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mplbridge.clients.markdown_table</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarkdownWriter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mplbridge.clients.pandoc_table</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_pandoc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mplbridge.clients.typst_table</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypstWriter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mplbridge.read</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_figure</span>
+</code></pre></div>
+<!-- GENERATED FROM PYTHON SOURCE LINES 31-35 -->
+
+<h2 id="draw-the-table">Draw the table<a class="headerlink" href="#draw-the-table" title="Permanent link">&para;</a></h2>
+<p>A matplotlib table with a grey, bold head row and one highlighted cell. The
+container keeps the values next to the drawn texts.</p>
+<!-- GENERATED FROM PYTHON SOURCE LINES 35-111 -->
+
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">StyledTable</span><span class="p">(</span><span class="n">Container</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A matplotlib table and the values it was drawn from."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">artists</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">fmt</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">artists</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">drawn</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">labels</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="n">artists</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">labels</span><span class="p">,</span> <span class="n">columns</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fmt</span> <span class="o">=</span> <span class="n">values</span><span class="p">,</span> <span class="n">fmt</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__crawl__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+        <span class="n">cells</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">drawn</span><span class="o">.</span><span class="n">get_celld</span><span class="p">()</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">cell</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+            <span class="n">drawn</span> <span class="o">=</span> <span class="n">cells</span><span class="p">[</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">]</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="n">drawn</span><span class="o">.</span><span class="n">get_text</span><span class="p">()</span>
+            <span class="n">fill</span> <span class="o">=</span> <span class="n">to_hex</span><span class="p">(</span><span class="n">drawn</span><span class="o">.</span><span class="n">get_facecolor</span><span class="p">(),</span> <span class="n">keep_alpha</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">style</span> <span class="o">=</span> <span class="n">ir</span><span class="o">.</span><span class="n">CellStyle</span><span class="p">(</span>
+                <span class="n">background</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">fill</span> <span class="o">==</span> <span class="s2">"#ffffffff"</span> <span class="k">else</span> <span class="n">fill</span><span class="p">,</span>
+                <span class="n">bold</span><span class="o">=</span><span class="n">text</span><span class="o">.</span><span class="n">get_fontweight</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"bold"</span><span class="p">,</span>
+                <span class="n">align</span><span class="o">=</span><span class="p">{</span><span class="s2">"left"</span><span class="p">:</span> <span class="s2">"left"</span><span class="p">,</span> <span class="s2">"center"</span><span class="p">:</span> <span class="s2">"center"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">:</span> <span class="s2">"right"</span><span class="p">}[</span>
+                    <span class="n">text</span><span class="o">.</span><span class="n">get_horizontalalignment</span><span class="p">()</span>
+                <span class="p">],</span>
+            <span class="p">)</span>
+            <span class="k">return</span> <span class="n">ir</span><span class="o">.</span><span class="n">Cell</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">get_text</span><span class="p">(),</span> <span class="n">value</span><span class="p">,</span> <span class="n">fmt</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="n">style</span><span class="p">)</span>
+
+        <span class="n">head</span> <span class="o">=</span> <span class="n">ir</span><span class="o">.</span><span class="n">Row</span><span class="p">((</span><span class="n">ir</span><span class="o">.</span><span class="n">Cell</span><span class="p">(),</span> <span class="o">*</span><span class="p">(</span><span class="n">cell</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">)))))</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+            <span class="n">ir</span><span class="o">.</span><span class="n">Row</span><span class="p">(</span>
+                <span class="p">(</span>
+                    <span class="n">cell</span><span class="p">(</span><span class="n">r</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span>
+                    <span class="o">*</span><span class="p">(</span>
+                        <span class="n">cell</span><span class="p">(</span><span class="n">r</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fmt</span><span class="p">)</span>
+                        <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="n">r</span><span class="p">])</span>
+                    <span class="p">),</span>
+                <span class="p">),</span>
+                <span class="n">key</span><span class="o">=</span><span class="n">label</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">r</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">labels</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="n">ir</span><span class="o">.</span><span class="n">Table</span><span class="p">(</span>
+            <span class="n">colspecs</span><span class="o">=</span><span class="p">(</span>
+                <span class="n">ir</span><span class="o">.</span><span class="n">ColSpec</span><span class="p">(</span><span class="n">align</span><span class="o">=</span><span class="s2">"left"</span><span class="p">),</span>
+                <span class="o">*</span><span class="p">(</span><span class="n">ir</span><span class="o">.</span><span class="n">ColSpec</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">align</span><span class="o">=</span><span class="s2">"right"</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">),</span>
+            <span class="p">),</span>
+            <span class="n">head</span><span class="o">=</span><span class="p">(</span><span class="n">head</span><span class="p">,),</span>
+            <span class="n">bodies</span><span class="o">=</span><span class="p">(</span><span class="n">ir</span><span class="o">.</span><span class="n">Body</span><span class="p">(</span><span class="n">rows</span><span class="o">=</span><span class="n">rows</span><span class="p">),),</span>
+            <span class="n">row_head_columns</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+            <span class="n">caption</span><span class="o">=</span><span class="p">(</span><span class="n">ir</span><span class="o">.</span><span class="n">Inline</span><span class="p">(</span><span class="s2">"Emissions in 2024, Mt"</span><span class="p">),),</span>
+            <span class="n">key</span><span class="o">=</span><span class="s2">"emissions"</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">table</span>
+
+
+<span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"CO2"</span><span class="p">,</span> <span class="s2">"CH4"</span><span class="p">,</span> <span class="s2">"N2O"</span><span class="p">]</span>
+<span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Q1"</span><span class="p">,</span> <span class="s2">"Q2"</span><span class="p">,</span> <span class="s2">"Q3"</span><span class="p">]</span>
+<span class="n">values</span> <span class="o">=</span> <span class="p">[[</span><span class="mf">1.25</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">,</span> <span class="mf">2.1</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.12</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">]]</span>
+<span class="n">fmt</span> <span class="o">=</span> <span class="s2">"</span><span class="si">{x:.2f}</span><span class="s2">"</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mf">1.6</span><span class="p">))</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_axis_off</span><span class="p">()</span>
+<span class="n">drawn</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">table</span><span class="p">(</span>
+    <span class="n">cellText</span><span class="o">=</span><span class="p">[[</span><span class="n">fmt</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">line</span><span class="p">]</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">values</span><span class="p">],</span>
+    <span class="n">rowLabels</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span>
+    <span class="n">colLabels</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span>
+    <span class="n">cellLoc</span><span class="o">=</span><span class="s2">"right"</span><span class="p">,</span>
+    <span class="n">rowLoc</span><span class="o">=</span><span class="s2">"left"</span><span class="p">,</span>
+    <span class="n">loc</span><span class="o">=</span><span class="s2">"center"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">columns</span><span class="p">)):</span>
+    <span class="n">drawn</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">set_facecolor</span><span class="p">(</span><span class="s2">"#dddddd"</span><span class="p">)</span>
+    <span class="n">drawn</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">get_text</span><span class="p">()</span><span class="o">.</span><span class="n">set_fontweight</span><span class="p">(</span><span class="s2">"bold"</span><span class="p">)</span>
+<span class="n">drawn</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_facecolor</span><span class="p">(</span><span class="s2">"#ffeecc"</span><span class="p">)</span>  <span class="c1"># the highest value</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">add_container</span><span class="p">(</span><span class="n">StyledTable</span><span class="p">([</span><span class="n">drawn</span><span class="p">],</span> <span class="n">labels</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">fmt</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</code></pre></div>
+<p><img alt="plot table formats" class="mkd-glr-single-img" src="../images/mkd_glr_plot_table_formats_001.png" srcset="../images/mkd_glr_plot_table_formats_001.png" /></p>
+<!-- GENERATED FROM PYTHON SOURCE LINES 112-115 -->
+
+<h2 id="read-it">Read it<a class="headerlink" href="#read-it" title="Permanent link">&para;</a></h2>
+<p>The figure holds one table and no chart.</p>
+<!-- GENERATED FROM PYTHON SOURCE LINES 115-120 -->
+
+<div class="highlight"><pre><span></span><code><span class="n">figure</span> <span class="o">=</span> <span class="n">read_figure</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
+<span class="n">table</span> <span class="o">=</span> <span class="n">figure</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">figure</span><span class="o">.</span><span class="n">charts</span><span class="p">),</span> <span class="s2">"charts,"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">figure</span><span class="o">.</span><span class="n">tables</span><span class="p">),</span> <span class="s2">"table"</span><span class="p">)</span>
+</code></pre></div>
+<p class="mkd-glr-script-out">Out:</p>
+<div class="mkd-glr-script-out-disp highlight"><pre><span></span><code><span class="m">0</span><span class="w"> </span>charts,<span class="w"> </span><span class="m">1</span><span class="w"> </span>table
+</code></pre></div>
+<!-- GENERATED FROM PYTHON SOURCE LINES 121-124 -->
+
+<h2 id="html-csv-and-pandoc-json">HTML, CSV and Pandoc JSON<a class="headerlink" href="#html-csv-and-pandoc-json" title="Permanent link">&para;</a></h2>
+<p>These writers show everything of this table.</p>
+<!-- GENERATED FROM PYTHON SOURCE LINES 124-129 -->
+
+<div class="highlight"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="n">to_html</span><span class="p">(</span><span class="n">table</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">to_csv</span><span class="p">(</span><span class="n">table</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">to_pandoc</span><span class="p">(</span><span class="n">table</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"c"</span><span class="p">][</span><span class="mi">3</span><span class="p">],</span> <span class="n">indent</span><span class="o">=</span><span class="kc">None</span><span class="p">)[:</span><span class="mi">200</span><span class="p">],</span> <span class="s2">"..."</span><span class="p">)</span>
+</code></pre></div>
+<p class="mkd-glr-script-out">Out:</p>
+<div class="mkd-glr-script-out-disp highlight"><pre><span></span><code>&lt;table&gt;
+&lt;caption&gt;Emissions<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">2024</span>,<span class="w"> </span>Mt&lt;/caption&gt;
+&lt;thead&gt;
+&lt;tr&gt;&lt;th<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: left"</span>&gt;&lt;/th&gt;&lt;th<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"background-color: #dddddd; font-weight: bold; text-align: center"</span>&gt;Q1&lt;/th&gt;&lt;th<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"background-color: #dddddd; font-weight: bold; text-align: center"</span>&gt;Q2&lt;/th&gt;&lt;th<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"background-color: #dddddd; font-weight: bold; text-align: center"</span>&gt;Q3&lt;/th&gt;&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;&lt;th<span class="w"> </span><span class="nv">scope</span><span class="o">=</span><span class="s2">"row"</span><span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: left"</span>&gt;CO2&lt;/th&gt;&lt;td<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: right"</span>&gt;1.25&lt;/td&gt;&lt;td<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"background-color: #ffeecc; text-align: right"</span>&gt;2.50&lt;/td&gt;&lt;td<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: right"</span>&gt;2.10&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;th<span class="w"> </span><span class="nv">scope</span><span class="o">=</span><span class="s2">"row"</span><span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: left"</span>&gt;CH4&lt;/th&gt;&lt;td<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: right"</span>&gt;0.50&lt;/td&gt;&lt;td<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: right"</span>&gt;0.75&lt;/td&gt;&lt;td<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: right"</span>&gt;0.60&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;th<span class="w"> </span><span class="nv">scope</span><span class="o">=</span><span class="s2">"row"</span><span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: left"</span>&gt;N2O&lt;/th&gt;&lt;td<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: right"</span>&gt;0.10&lt;/td&gt;&lt;td<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: right"</span>&gt;0.12&lt;/td&gt;&lt;td<span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="s2">"text-align: right"</span>&gt;0.15&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+
+,Q1,Q2,Q3
+CO2,1.25,2.5,2.1
+CH4,0.5,0.75,0.6
+N2O,0.1,0.12,0.15
+
+<span class="o">[[</span><span class="s2">""</span>,<span class="w"> </span><span class="o">[]</span>,<span class="w"> </span><span class="o">[]]</span>,<span class="w"> </span><span class="o">[[[</span><span class="s2">""</span>,<span class="w"> </span><span class="o">[]</span>,<span class="w"> </span><span class="o">[]]</span>,<span class="w"> </span><span class="o">[[[</span><span class="s2">""</span>,<span class="w"> </span><span class="o">[]</span>,<span class="w"> </span><span class="o">[]]</span>,<span class="w"> </span><span class="o">{</span><span class="s2">"t"</span>:<span class="w"> </span><span class="s2">"AlignDefault"</span><span class="o">}</span>,<span class="w"> </span><span class="m">1</span>,<span class="w"> </span><span class="m">1</span>,<span class="w"> </span><span class="o">[]]</span>,<span class="w"> </span><span class="o">[[</span><span class="s2">""</span>,<span class="w"> </span><span class="o">[]</span>,<span class="w"> </span><span class="o">[[</span><span class="s2">"style"</span>,<span class="w"> </span><span class="s2">"background-color: #dddddd"</span><span class="o">]]]</span>,<span class="w"> </span><span class="o">{</span><span class="s2">"t"</span>:<span class="w"> </span><span class="s2">"AlignCenter"</span><span class="o">}</span>,<span class="w"> </span><span class="m">1</span>,<span class="w"> </span><span class="m">1</span>,<span class="w"> </span><span class="o">[{</span><span class="s2">"t"</span>:<span class="w"> </span><span class="s2">"Plain"</span>,<span class="w"> </span><span class="s2">"c"</span>:<span class="w"> </span><span class="o">[{</span><span class="s2">"t"</span>:<span class="w"> </span><span class="s2">"Strong"</span>,<span class="w">  </span>...
+</code></pre></div>
+<!-- GENERATED FROM PYTHON SOURCE LINES 130-133 -->
+
+<h2 id="markdown">Markdown<a class="headerlink" href="#markdown" title="Permanent link">&para;</a></h2>
+<p>A pipe table has no colours: the writer reports them.</p>
+<!-- GENERATED FROM PYTHON SOURCE LINES 133-138 -->
+
+<div class="highlight"><pre><span></span><code><span class="n">writer</span> <span class="o">=</span> <span class="n">MarkdownWriter</span><span class="o">.</span><span class="n">from_table</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">writer</span><span class="o">.</span><span class="n">to_markdown</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="o">*</span><span class="n">writer</span><span class="o">.</span><span class="n">problems</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p class="mkd-glr-script-out">Out:</p>
+<div class="mkd-glr-script-out-disp highlight"><pre><span></span><code><span class="p">|</span><span class="w">  </span><span class="p">|</span><span class="w"> </span>**Q1**<span class="w"> </span><span class="p">|</span><span class="w"> </span>**Q2**<span class="w"> </span><span class="p">|</span><span class="w"> </span>**Q3**<span class="w"> </span><span class="p">|</span>
+<span class="p">|</span><span class="w"> </span>:---<span class="w"> </span><span class="p">|</span><span class="w"> </span>---:<span class="w"> </span><span class="p">|</span><span class="w"> </span>---:<span class="w"> </span><span class="p">|</span><span class="w"> </span>---:<span class="w"> </span><span class="p">|</span>
+<span class="p">|</span><span class="w"> </span>CO2<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">1</span>.25<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">2</span>.50<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">2</span>.10<span class="w"> </span><span class="p">|</span>
+<span class="p">|</span><span class="w"> </span>CH4<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">0</span>.50<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">0</span>.75<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">0</span>.60<span class="w"> </span><span class="p">|</span>
+<span class="p">|</span><span class="w"> </span>N2O<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">0</span>.10<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">0</span>.12<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">0</span>.15<span class="w"> </span><span class="p">|</span>
+
+Table:<span class="w"> </span>Emissions<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">2024</span>,<span class="w"> </span>Mt
+
+table<span class="w"> </span>emissions:<span class="w"> </span>cannot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nv">background</span><span class="o">=</span><span class="s1">'#ddddddff'</span><span class="w"> </span>on<span class="w"> </span><span class="o">[(</span><span class="m">0</span>,<span class="w"> </span><span class="m">1</span>,<span class="w"> </span><span class="m">1</span>,<span class="w"> </span><span class="m">4</span><span class="o">)]</span>:<span class="w"> </span>Markdown<span class="w"> </span>cannot<span class="w"> </span>show<span class="w"> </span>background
+table<span class="w"> </span>emissions:<span class="w"> </span>cannot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nv">background</span><span class="o">=</span><span class="s1">'#ffeeccff'</span><span class="w"> </span>on<span class="w"> </span><span class="o">[(</span><span class="m">1</span>,<span class="w"> </span><span class="m">2</span>,<span class="w"> </span><span class="m">2</span>,<span class="w"> </span><span class="m">3</span><span class="o">)]</span>:<span class="w"> </span>Markdown<span class="w"> </span>cannot<span class="w"> </span>show<span class="w"> </span>background
+table<span class="w"> </span>emissions:<span class="w"> </span>cannot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nv">align</span><span class="o">=</span><span class="s1">'center'</span><span class="w"> </span>on<span class="w"> </span><span class="o">[(</span><span class="m">0</span>,<span class="w"> </span><span class="m">1</span>,<span class="w"> </span><span class="m">1</span>,<span class="w"> </span><span class="m">4</span><span class="o">)]</span>:<span class="w"> </span>Markdown<span class="w"> </span>aligns<span class="w"> </span>whole<span class="w"> </span>columns<span class="w"> </span>only
+</code></pre></div>
+<!-- GENERATED FROM PYTHON SOURCE LINES 139-141 -->
+
+<h2 id="latex-booktabs">LaTeX booktabs<a class="headerlink" href="#latex-booktabs" title="Permanent link">&para;</a></h2>
+<!-- GENERATED FROM PYTHON SOURCE LINES 141-146 -->
+
+<div class="highlight"><pre><span></span><code><span class="n">writer</span> <span class="o">=</span> <span class="n">LatexWriter</span><span class="o">.</span><span class="n">from_table</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">writer</span><span class="o">.</span><span class="n">to_latex</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">writer</span><span class="o">.</span><span class="n">problems</span><span class="p">)</span>
+</code></pre></div>
+<p class="mkd-glr-script-out">Out:</p>
+<div class="mkd-glr-script-out-disp highlight"><pre><span></span><code>%<span class="w"> </span><span class="se">\u</span>sepackage<span class="o">{</span>booktabs<span class="o">}</span><span class="w"> </span><span class="se">\u</span>sepackage<span class="o">[</span>table<span class="o">]{</span>xcolor<span class="o">}</span>
+<span class="se">\b</span>egin<span class="o">{</span>table<span class="o">}</span>
+<span class="se">\c</span>entering
+<span class="se">\c</span>aption<span class="o">{</span>Emissions<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">2024</span>,<span class="w"> </span>Mt<span class="o">}</span>
+<span class="se">\b</span>egin<span class="o">{</span>tabular<span class="o">}{</span>lrrr<span class="o">}</span>
+<span class="se">\t</span>oprule
+<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="se">\m</span>ulticolumn<span class="o">{</span><span class="m">1</span><span class="o">}{</span>c<span class="o">}{</span><span class="se">\c</span>ellcolor<span class="o">[</span>HTML<span class="o">]{</span>DDDDDD<span class="o">}</span><span class="se">\t</span>extbf<span class="o">{</span>Q1<span class="o">}}</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="se">\m</span>ulticolumn<span class="o">{</span><span class="m">1</span><span class="o">}{</span>c<span class="o">}{</span><span class="se">\c</span>ellcolor<span class="o">[</span>HTML<span class="o">]{</span>DDDDDD<span class="o">}</span><span class="se">\t</span>extbf<span class="o">{</span>Q2<span class="o">}}</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="se">\m</span>ulticolumn<span class="o">{</span><span class="m">1</span><span class="o">}{</span>c<span class="o">}{</span><span class="se">\c</span>ellcolor<span class="o">[</span>HTML<span class="o">]{</span>DDDDDD<span class="o">}</span><span class="se">\t</span>extbf<span class="o">{</span>Q3<span class="o">}}</span><span class="w"> </span><span class="se">\\</span>
+<span class="se">\m</span>idrule
+CO2<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="m">1</span>.25<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="se">\c</span>ellcolor<span class="o">[</span>HTML<span class="o">]{</span>FFEECC<span class="o">}</span><span class="m">2</span>.50<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="m">2</span>.10<span class="w"> </span><span class="se">\\</span>
+CH4<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="m">0</span>.50<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="m">0</span>.75<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="m">0</span>.60<span class="w"> </span><span class="se">\\</span>
+N2O<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="m">0</span>.10<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="m">0</span>.12<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="m">0</span>.15<span class="w"> </span><span class="se">\\</span>
+<span class="se">\b</span>ottomrule
+<span class="se">\e</span>nd<span class="o">{</span>tabular<span class="o">}</span>
+<span class="se">\e</span>nd<span class="o">{</span>table<span class="o">}</span>
+
+<span class="o">[]</span>
+</code></pre></div>
+<!-- GENERATED FROM PYTHON SOURCE LINES 147-149 -->
+
+<h2 id="typst">Typst<a class="headerlink" href="#typst" title="Permanent link">&para;</a></h2>
+<!-- GENERATED FROM PYTHON SOURCE LINES 149-154 -->
+
+<div class="highlight"><pre><span></span><code><span class="n">writer</span> <span class="o">=</span> <span class="n">TypstWriter</span><span class="o">.</span><span class="n">from_table</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">writer</span><span class="o">.</span><span class="n">to_typst</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">writer</span><span class="o">.</span><span class="n">problems</span><span class="p">)</span>
+</code></pre></div>
+<p class="mkd-glr-script-out">Out:</p>
+<div class="mkd-glr-script-out-disp highlight"><pre><span></span><code><span class="c1">#figure(</span>
+<span class="w">  </span>table<span class="o">(</span>
+<span class="w">    </span>columns:<span class="w"> </span><span class="m">4</span>,
+<span class="w">    </span>align:<span class="w"> </span><span class="o">(</span>left,<span class="w"> </span>right,<span class="w"> </span>right,<span class="w"> </span>right,<span class="o">)</span>,
+<span class="w">    </span>table.header<span class="o">(</span>
+<span class="w">      </span><span class="o">[]</span>,<span class="w"> </span>table.cell<span class="o">(</span>fill:<span class="w"> </span>rgb<span class="o">(</span><span class="s2">"#dddddd"</span><span class="o">)</span>,<span class="w"> </span>align:<span class="w"> </span>center<span class="o">)[</span><span class="c1">#strong[Q1]], table.cell(fill: rgb("#dddddd"), align: center)[#strong[Q2]], table.cell(fill: rgb("#dddddd"), align: center)[#strong[Q3]],</span>
+<span class="w">    </span><span class="o">)</span>,
+<span class="w">    </span><span class="o">[</span>CO2<span class="o">]</span>,<span class="w"> </span><span class="o">[</span><span class="m">1</span>.25<span class="o">]</span>,<span class="w"> </span>table.cell<span class="o">(</span>fill:<span class="w"> </span>rgb<span class="o">(</span><span class="s2">"#ffeecc"</span><span class="o">))[</span><span class="m">2</span>.50<span class="o">]</span>,<span class="w"> </span><span class="o">[</span><span class="m">2</span>.10<span class="o">]</span>,
+<span class="w">    </span><span class="o">[</span>CH4<span class="o">]</span>,<span class="w"> </span><span class="o">[</span><span class="m">0</span>.50<span class="o">]</span>,<span class="w"> </span><span class="o">[</span><span class="m">0</span>.75<span class="o">]</span>,<span class="w"> </span><span class="o">[</span><span class="m">0</span>.60<span class="o">]</span>,
+<span class="w">    </span><span class="o">[</span>N2O<span class="o">]</span>,<span class="w"> </span><span class="o">[</span><span class="m">0</span>.10<span class="o">]</span>,<span class="w"> </span><span class="o">[</span><span class="m">0</span>.12<span class="o">]</span>,<span class="w"> </span><span class="o">[</span><span class="m">0</span>.15<span class="o">]</span>,
+<span class="w">  </span><span class="o">)</span>,
+<span class="w">  </span>caption:<span class="w"> </span><span class="o">[</span>Emissions<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">2024</span>,<span class="w"> </span>Mt<span class="o">]</span>,
+<span class="o">)</span>
+
+<span class="o">[]</span>
+</code></pre></div>
+<!-- GENERATED FROM PYTHON SOURCE LINES 155-159 -->
+
+<h2 id="excel-and-great_tables">Excel and great_tables<a class="headerlink" href="#excel-and-great_tables" title="Permanent link">&para;</a></h2>
+<p>Both need an optional extra: <code>pip install mplbridge[excel]</code> and
+<code>pip install mplbridge[gt]</code>. Excel keeps the values with a number format.</p>
+<!-- GENERATED FROM PYTHON SOURCE LINES 159-179 -->
+
+<div class="highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">mplbridge.clients.excel_table</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExcelWriter</span>
+
+    <span class="n">writer</span> <span class="o">=</span> <span class="n">ExcelWriter</span><span class="o">.</span><span class="n">from_table</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+    <span class="n">sheet</span> <span class="o">=</span> <span class="n">writer</span><span class="o">.</span><span class="n">to_excel</span><span class="p">()</span><span class="o">.</span><span class="n">active</span>
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">sheet</span><span class="o">.</span><span class="n">iter_rows</span><span class="p">():</span>
+        <span class="nb">print</span><span class="p">([(</span><span class="n">c</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">number_format</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">row</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">writer</span><span class="o">.</span><span class="n">problems</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Excel skipped: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">mplbridge.clients.gt_table</span><span class="w"> </span><span class="kn">import</span> <span class="n">GtWriter</span>
+
+    <span class="n">writer</span> <span class="o">=</span> <span class="n">GtWriter</span><span class="o">.</span><span class="n">from_table</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+    <span class="n">gt</span> <span class="o">=</span> <span class="n">writer</span><span class="o">.</span><span class="n">to_gt</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">gt</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">writer</span><span class="o">.</span><span class="n">problems</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"great_tables skipped: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p class="mkd-glr-script-out">Out:</p>
+<div class="mkd-glr-script-out-disp highlight"><pre><span></span><code><span class="o">[(</span><span class="s1">'Emissions in 2024, Mt'</span>,<span class="w"> </span><span class="s1">'General'</span><span class="o">)]</span>
+<span class="o">[(</span><span class="s1">'Q1'</span>,<span class="w"> </span><span class="s1">'General'</span><span class="o">)</span>,<span class="w"> </span><span class="o">(</span><span class="s1">'Q2'</span>,<span class="w"> </span><span class="s1">'General'</span><span class="o">)</span>,<span class="w"> </span><span class="o">(</span><span class="s1">'Q3'</span>,<span class="w"> </span><span class="s1">'General'</span><span class="o">)]</span>
+<span class="o">[(</span><span class="s1">'CO2'</span>,<span class="w"> </span><span class="s1">'General'</span><span class="o">)</span>,<span class="w"> </span><span class="o">(</span><span class="m">1</span>.25,<span class="w"> </span><span class="s1">'0.00'</span><span class="o">)</span>,<span class="w"> </span><span class="o">(</span><span class="m">2</span>.5,<span class="w"> </span><span class="s1">'0.00'</span><span class="o">)</span>,<span class="w"> </span><span class="o">(</span><span class="m">2</span>.1,<span class="w"> </span><span class="s1">'0.00'</span><span class="o">)]</span>
+<span class="o">[(</span><span class="s1">'CH4'</span>,<span class="w"> </span><span class="s1">'General'</span><span class="o">)</span>,<span class="w"> </span><span class="o">(</span><span class="m">0</span>.5,<span class="w"> </span><span class="s1">'0.00'</span><span class="o">)</span>,<span class="w"> </span><span class="o">(</span><span class="m">0</span>.75,<span class="w"> </span><span class="s1">'0.00'</span><span class="o">)</span>,<span class="w"> </span><span class="o">(</span><span class="m">0</span>.6,<span class="w"> </span><span class="s1">'0.00'</span><span class="o">)]</span>
+<span class="o">[(</span><span class="s1">'N2O'</span>,<span class="w"> </span><span class="s1">'General'</span><span class="o">)</span>,<span class="w"> </span><span class="o">(</span><span class="m">0</span>.1,<span class="w"> </span><span class="s1">'0.00'</span><span class="o">)</span>,<span class="w"> </span><span class="o">(</span><span class="m">0</span>.12,<span class="w"> </span><span class="s1">'0.00'</span><span class="o">)</span>,<span class="w"> </span><span class="o">(</span><span class="m">0</span>.15,<span class="w"> </span><span class="s1">'0.00'</span><span class="o">)]</span>
+<span class="o">[]</span>
+GT<span class="w"> </span><span class="o">[]</span>
+</code></pre></div>
+<p><strong>Total running time of the script:</strong> ( 0 minutes  1.453 seconds)</p>
+<div id="download_links"></div>
+
+<p><a class="md-button center" href="../plot_table_formats.py"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M256 32c0-17.7-14.3-32-32-32s-32 14.3-32 32v210.7l-41.4-41.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l96 96c12.5 12.5 32.8 12.5 45.3 0l96-96c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 242.7zM64 320c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64h320c35.3 0 64-28.7 64-64v-32c0-35.3-28.7-64-64-64h-46.9l-56.6 56.6c-31.2 31.2-81.9 31.2-113.1 0L110.9 320zm304 56a24 24 0 1 1 0 48 24 24 0 1 1 0-48"/></svg></span> Download Python source code: plot_table_formats.py</a></p>
+<p><a class="md-button center" href="../plot_table_formats.ipynb"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M256 32c0-17.7-14.3-32-32-32s-32 14.3-32 32v210.7l-41.4-41.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l96 96c12.5 12.5 32.8 12.5 45.3 0l96-96c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 242.7zM64 320c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64h320c35.3 0 64-28.7 64-64v-32c0-35.3-28.7-64-64-64h-46.9l-56.6 56.6c-31.2 31.2-81.9 31.2-113.1 0L110.9 320zm304 56a24 24 0 1 1 0 48 24 24 0 1 1 0-48"/></svg></span> Download Jupyter notebook: plot_table_formats.ipynb</a></p>
+<p><a class="mkd-glr-signature" href="https://smarie.github.io/mkdocs-gallery">Gallery generated by mkdocs-gallery</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; Simon Niederberger
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/saemeon/mplbridge" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["content.width.wide", "content.code.annotate", "content.code.copy", "content.tabs.link", "navigation.top", "navigation.tracking", "content.action.edit", "search.highlight", "search.suggest", "navigation.indexes"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
