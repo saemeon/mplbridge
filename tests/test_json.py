@@ -44,12 +44,12 @@ def line_figure(legend=False):
 
 
 def test_reader_gives_the_golden_fixture():
-    expected = json.loads((GOLDEN / "line-0.4.chartir.json").read_text())
+    expected = json.loads((GOLDEN / "line-0.5.chartir.json").read_text())
     assert ir.to_dict(read_figure(line_figure(legend=True))) == expected
 
 
 def test_golden_legend():
-    figure = ir.from_json((GOLDEN / "line-0.4.chartir.json").read_text())
+    figure = ir.from_json((GOLDEN / "line-0.5.chartir.json").read_text())
     (legend,) = figure.charts[0].legends
     assert legend.entries == (
         ir.LegendEntry("prices", "line", "#ff000080", "dashed", "circle"),
@@ -71,7 +71,7 @@ def test_version_02_reads_with_its_legend():
 
 
 def test_golden_fixture_reads_back():
-    text = (GOLDEN / "line-0.4.chartir.json").read_text()
+    text = (GOLDEN / "line-0.5.chartir.json").read_text()
     figure = ir.from_json(text)
     (chart,) = figure.charts
     (line,) = chart.marks
@@ -168,3 +168,69 @@ def test_parse_format(template, expected):
 def test_parse_format_refuses_other_texts(template):
     with pytest.raises(ValueError, match="format"):
         ir.parse_format(template)
+
+
+def test_version_04_reads_as_05_without_change():
+    old = ir.from_json((GOLDEN / "line-0.4.chartir.json").read_text())
+    new = ir.from_json((GOLDEN / "line-0.5.chartir.json").read_text())
+    assert old.version == "0.4"
+    assert old.charts[0].attrs == {}  # new in 0.5
+    assert old.charts[0].x.attrs == {}
+    assert dataclasses.replace(old, version="0.5") == new
+
+
+def test_golden_chart_and_axis_attrs():
+    chart = ir.from_json((GOLDEN / "attrs-0.5.chartir.json").read_text())
+    assert chart.attrs == {
+        "mylib.language": "de",
+        "mylib.source": {"name": "survey", "year": 2024},
+    }
+    assert chart.x.attrs == {
+        "mylib.date_format": "%b %Y",
+        "mylib.weekdays": (0, 1, 2, 3, 4),
+    }
+    assert chart.y.attrs == {"mylib.width": 0.12}
+    assert ir.from_json(ir.to_json(chart)) == chart
+
+
+def test_chart_and_axis_attrs_keep_lists_as_tuples_and_default_to_empty():
+    axis = ir.Axis("x", attrs={"mylib.weekdays": [0, [1, 2]]})
+    chart = ir.Chart(axes=(axis, ir.Axis("y", "left")), attrs={"mylib.tags": ["a"]})
+    assert axis.attrs == {"mylib.weekdays": (0, (1, 2))}
+    assert chart.attrs == {"mylib.tags": ("a",)}
+    assert ir.Axis("x").attrs == {}
+    assert ir.Chart(axes=()).attrs == {}
+    assert ir.to_dict(chart)["attrs"] == {"mylib.tags": ["a"]}
+    assert ir.to_dict(axis)["attrs"] == {"mylib.weekdays": [0, [1, 2]]}
+
+
+def test_chart_and_axis_attrs_survive_replace_and_leave_the_hash():
+    axis = ir.Axis("x", attrs={"mylib.width": 0.12})
+    chart = ir.Chart(axes=(axis, ir.Axis("y", "left")), attrs={"mylib.language": "de"})
+    moved = dataclasses.replace(chart, title="Prices").replace_axis(
+        dataclasses.replace(axis, label="year")
+    )
+    assert moved.attrs == {"mylib.language": "de"}
+    assert moved.x.attrs == {"mylib.width": 0.12}
+    # attrs are dicts, so they stay out of the hash, as Group.attrs
+    assert hash(chart) == hash(dataclasses.replace(chart, attrs={"mylib.x": 1}))
+    assert hash(axis) == hash(ir.Axis("x"))
+
+
+def test_reader_leaves_chart_and_axis_attrs_empty():
+    figure = read_figure(line_figure(legend=True))
+    (chart,) = figure.charts
+    assert chart.attrs == {}
+    assert all(axis.attrs == {} for axis in chart.axes)
+
+
+def test_filter_attrs_reach_the_json_form():
+    def note_language(ax, chart):
+        x = dataclasses.replace(chart.x, attrs={"mylib.date_format": "%b %Y"})
+        chart = dataclasses.replace(chart, attrs={"mylib.language": "de"})
+        return chart.replace_axis(x)
+
+    figure = read_figure(line_figure(), filters=[note_language])
+    back = ir.from_json(ir.to_json(figure))
+    assert back.charts[0].attrs == {"mylib.language": "de"}
+    assert back.charts[0].x.attrs == {"mylib.date_format": "%b %Y"}

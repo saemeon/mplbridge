@@ -60,7 +60,7 @@ __all__ = [
 ]
 
 #: Version of the chartir format.
-VERSION = "0.4"
+VERSION = "0.5"
 
 #: Unit kind of an axis: what its values are.
 UnitKind = Literal["number", "date", "category"]
@@ -138,6 +138,11 @@ class Axis:
     tick_step : float, optional
         Number axis with major ticks at multiples of a step (`MultipleLocator`):
         the step in data units. None for other tick positions.
+    attrs : mapping
+        Facts of a library that chartir has no field for, under keys
+        namespaced as "library.name", e.g. "mylib.date_format". str keys and
+        JSON values, as `Group.attrs`; lists become tuples. The reader leaves
+        them empty; a filter adds them. Clients ignore attrs they do not know.
     """
 
     id: str
@@ -157,6 +162,11 @@ class Axis:
     grid: bool = False
     labels: bool = True
     tick_step: float | None = None
+    attrs: Mapping[str, Any] = field(default_factory=dict, hash=False)
+
+    def __post_init__(self) -> None:
+        """Keep the attrs with their lists as tuples."""
+        object.__setattr__(self, "attrs", _frozen(dict(self.attrs)))
 
 
 class Format(NamedTuple):
@@ -1052,6 +1062,11 @@ class Chart:
         a nested grid (`subgridspec`).
     grid_shape : tuple of int, optional
         Number of rows and columns of that grid; None with `grid_position`.
+    attrs : mapping
+        Facts of a library that chartir has no field for, under keys
+        namespaced as "library.name", e.g. "mylib.date_format". str keys and
+        JSON values, as `Group.attrs`; lists become tuples. The reader leaves
+        them empty; a filter adds them. Clients ignore attrs they do not know.
     """
 
     axes: tuple[Axis, ...]
@@ -1061,6 +1076,11 @@ class Chart:
     unread: tuple[str, ...] = ()
     grid_position: tuple[int, int, int, int] | None = None
     grid_shape: tuple[int, int] | None = None
+    attrs: Mapping[str, Any] = field(default_factory=dict, hash=False)
+
+    def __post_init__(self) -> None:
+        """Keep the attrs with their lists as tuples."""
+        object.__setattr__(self, "attrs", _frozen(dict(self.attrs)))
 
     def axis(self, id: str) -> Axis | None:
         """Return the axis with this ID, or None if the chart has none.

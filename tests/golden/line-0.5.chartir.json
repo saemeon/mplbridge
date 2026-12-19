@@ -1,0 +1,133 @@
+{
+  "node": "Figure",
+  "charts": [
+    {
+      "node": "Chart",
+      "axes": [
+        {
+          "node": "Axis",
+          "id": "x",
+          "orient": "bottom",
+          "unit": "date",
+          "limits": [
+            {
+              "date": "2024-01-01T00:00:00"
+            },
+            {
+              "date": "2024-03-01T00:00:00"
+            }
+          ],
+          "categories": [],
+          "label": "",
+          "scale": "linear",
+          "format": null,
+          "format_factor": 1.0,
+          "format_auto": false,
+          "ticks": [],
+          "tick_labels": [],
+          "time_unit": null,
+          "autoscale": false,
+          "grid": false,
+          "labels": true,
+          "tick_step": null,
+          "attrs": {}
+        },
+        {
+          "node": "Axis",
+          "id": "y",
+          "orient": "left",
+          "unit": "number",
+          "limits": [
+            0.0,
+            5.0
+          ],
+          "categories": [],
+          "label": "index",
+          "scale": "linear",
+          "format": null,
+          "format_factor": 1.0,
+          "format_auto": false,
+          "ticks": [],
+          "tick_labels": [],
+          "time_unit": null,
+          "autoscale": false,
+          "grid": false,
+          "labels": true,
+          "tick_step": null,
+          "attrs": {}
+        }
+      ],
+      "marks": [
+        {
+          "node": "Line",
+          "x": [
+            {
+              "date": "2024-01-01T00:00:00"
+            },
+            {
+              "date": "2024-02-01T00:00:00"
+            },
+            {
+              "date": "2024-03-01T00:00:00"
+            }
+          ],
+          "y": [
+            1.0,
+            null,
+            4.0
+          ],
+          "label": "prices",
+          "color": "#ff000080",
+          "dash": "dashed",
+          "linewidth": 2.0,
+          "shape": "circle",
+          "size": 16.0,
+          "filled": true,
+          "markerfill": null,
+          "interpolate": "linear",
+          "zorder": 2.0,
+          "key": null,
+          "xaxis": "x",
+          "yaxis": "y"
+        }
+      ],
+      "title": "Prices",
+      "legends": [
+        {
+          "node": "Legend",
+          "entries": [
+            {
+              "node": "LegendEntry",
+              "label": "prices",
+              "symbol": "line",
+              "color": "#ff000080",
+              "dash": "dashed",
+              "shape": "circle",
+              "group": null
+            }
+          ],
+          "title": null,
+          "orient": "top-left",
+          "x": 0.022401434,
+          "y": 0.96993747,
+          "columns": 1,
+          "frame": true,
+          "scale": null
+        }
+      ],
+      "unread": [],
+      "grid_position": [0, 1, 0, 1],
+      "grid_shape": [1, 1],
+      "attrs": {}
+    }
+  ],
+  "size": [
+    4.0,
+    3.0
+  ],
+  "meta": {},
+  "legends": [],
+  "tables": [],
+  "unread": [],
+  "version": "0.5"
+}
