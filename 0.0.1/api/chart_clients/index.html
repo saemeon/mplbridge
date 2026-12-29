@@ -1,0 +1,4276 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Read matplotlib figures into chartir, a neutral, versioned format for charts and tables, and write them to other targets through clients.">
+      
+      
+        <meta name="author" content="Simon Niederberger">
+      
+      
+        <link rel="canonical" href="https://saemeon.github.io/mplbridge/latest/api/chart_clients/">
+      
+      
+        <link rel="prev" href="../table/">
+      
+      
+        <link rel="next" href="../table_clients/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Chart clients - mplbridge</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../sg_gallery-dataframe.css">
+    
+      <link rel="stylesheet" href="../../sg_gallery.css">
+    
+      <link rel="stylesheet" href="../../sg_gallery-rendered-html.css">
+    
+      <link rel="stylesheet" href="../../sg_gallery-binder.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#chart-clients" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="mplbridge" class="md-header__button md-logo" aria-label="mplbridge" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            mplbridge
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Chart clients
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/saemeon/mplbridge" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    saemeon/mplbridge
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="mplbridge" class="md-nav__button md-logo" aria-label="mplbridge" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    mplbridge
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/saemeon/mplbridge" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    saemeon/mplbridge
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ir/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ir
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../read/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    read
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../write/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    write
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../table/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    table
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chart clients
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chart clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#matplotlib" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        matplotlib
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="matplotlib">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MatplotlibTarget
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="MatplotlibTarget">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.arc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        arc
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.area" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        area
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.bar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.box" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        box
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.dodge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dodge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.errorbar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        errorbar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.heatmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        heatmap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.legend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        legend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        line
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.pie" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pie
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        point
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.rect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rect
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rule
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_title" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_title
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xformat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xformat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xgrid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xgrid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xlabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xlabel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xlim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xlim
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xticklabels_visible" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xticklabels_visible
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xticks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xticks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xtickstep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xtickstep
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xtimeunit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xtimeunit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xunit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xunit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yformat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yformat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ygrid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ygrid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ylabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ylabel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ylim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ylim
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yticklabels_visible" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yticklabels_visible
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yticks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yticks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ytickstep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ytickstep
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ytimeunit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ytimeunit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yunit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yunit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.stem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.with_errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        with_errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plotly" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plotly
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Plotly">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PlotlyChart
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PlotlyChart">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.area" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        area
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.bar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.box" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        box
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.dodge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dodge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.errorbar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        errorbar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.heatmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        heatmap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.legend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        legend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        line
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.pie" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pie
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        point
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.rect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rect
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rule
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_title" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_title
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xformat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xformat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xgrid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xgrid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xlabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xlabel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xlim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xlim
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xticklabels_visible" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xticklabels_visible
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xticks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xticks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xtickstep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xtickstep
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xtimeunit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xtimeunit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yformat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yformat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ygrid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ygrid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ylabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ylabel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ylim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ylim
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yticklabels_visible" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yticklabels_visible
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yticks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yticks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ytickstep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ytickstep
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.show" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        show
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stack
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.to_figure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_figure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.with_errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        with_errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../table_clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Table clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../generated/gallery/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../generated/gallery/plot_table_formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One table, every format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#matplotlib" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        matplotlib
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="matplotlib">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MatplotlibTarget
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="MatplotlibTarget">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.arc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        arc
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.area" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        area
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.bar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.box" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        box
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.dodge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dodge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.errorbar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        errorbar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.heatmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        heatmap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.legend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        legend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        line
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.pie" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pie
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        point
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.rect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rect
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rule
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_title" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_title
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xformat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xformat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xgrid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xgrid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xlabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xlabel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xlim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xlim
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xticklabels_visible" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xticklabels_visible
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xticks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xticks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xtickstep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xtickstep
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xtimeunit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xtimeunit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xunit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xunit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yformat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yformat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ygrid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ygrid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ylabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ylabel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ylim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ylim
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yticklabels_visible" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yticklabels_visible
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yticks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yticks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ytickstep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ytickstep
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ytimeunit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ytimeunit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yunit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yunit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.stem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.with_errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        with_errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plotly" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plotly
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Plotly">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PlotlyChart
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PlotlyChart">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.area" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        area
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.bar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.box" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        box
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.dodge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dodge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.errorbar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        errorbar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.heatmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        heatmap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.legend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        legend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        line
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.pie" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pie
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        point
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.rect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rect
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rule
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_title" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_title
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xformat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xformat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xgrid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xgrid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xlabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xlabel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xlim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xlim
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xticklabels_visible" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xticklabels_visible
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xticks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xticks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xtickstep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xtickstep
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xtimeunit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_xtimeunit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yformat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yformat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ygrid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ygrid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ylabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ylabel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ylim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ylim
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yticklabels_visible" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yticklabels_visible
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yticks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_yticks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ytickstep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_ytickstep
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.show" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        show
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stack
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.to_figure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_figure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mplbridge.clients.plotly_chart.PlotlyChart.with_errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        with_errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/saemeon/mplbridge/edit/master/docs/api/chart_clients.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0 8a5 5 0 0 1-5-5 5 5 0 0 1 5-5 5 5 0 0 1 5 5 5 5 0 0 1-5 5m0-12.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="chart-clients">Chart clients<a class="headerlink" href="#chart-clients" title="Permanent link">&para;</a></h1>
+<h2 id="matplotlib">matplotlib<a class="headerlink" href="#matplotlib" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+
+    <div class="doc doc-contents first">
+
+        <p>Replay chartir on a new matplotlib figure: the round-trip target.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="mplbridge.clients.matplotlib_target.MatplotlibTarget" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">MatplotlibTarget</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">MatplotlibTarget</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="            Target (mplbridge.client.Target)" href="../client/#mplbridge.client.Target">Target</a></code></p>
+
+
+
+        <p>Draw what <code>mplbridge.write</code> sends on a matplotlib Axes.</p>
+
+
+<table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">PARAMETER</span></th>
+          <th><span>DESCRIPTION</span></th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>ax</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>The Axes to draw on. If None, a new figure with one Axes.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code>matplotlib.axes.Axes</code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>figsize</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>Size of the new figure in inches, if <code>ax</code> is None.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code>tuple of float</code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.arc" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">arc</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.arc" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">arc</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw a <code>Wedge</code> patch; see <code>Target.arc</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.area" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">area</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.area" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">area</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Fill an area with <code>Axes.fill_between</code>; see <code>Target.area</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.bar" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">bar</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.bar" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">bar</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw bars with <code>Axes.bar</code> or <code>Axes.barh</code>; see <code>Target.bar</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.box" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">box</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.box" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">box</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw box plots with <code>Axes.bxp</code>; see <code>Target.box</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.dodge" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">dodge</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.dodge" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dodge</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw bars side by side, each part moved from the shared positions.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.errorbar" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">errorbar</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.errorbar" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">errorbar</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw error bars with <code>Axes.errorbar(fmt="none")</code>; see <code>Target.errorbar</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.heatmap" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">heatmap</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.heatmap" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">heatmap</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw cells with <code>Axes.pcolormesh</code>, with the colour scale if there is one.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.legend" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">legend</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.legend" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">legend</span><span class="p">(</span><span class="n">legend</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Show a legend or a colour bar; see <code>Target.legend</code>.</p>
+<p>An entry uses the drawn artist with its label, else a sample drawn from
+the entry. A legend with <code>x</code> and <code>y</code> stands with its top-left corner
+there; a second legend keeps the first.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.line" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">line</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.line" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">line</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw a line with <code>Axes.plot</code>; see <code>Target.line</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.pie" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">pie</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.pie" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">pie</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw slices with <code>Axes.pie</code>, which also hides the frame and the ticks.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.point" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">point</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.point" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">point</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw markers with <code>Axes.scatter</code>; see <code>Target.point</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.rect" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">rect</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.rect" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">rect</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw <code>axhspan</code>, <code>axvspan</code> or a <code>Rectangle</code>; see <code>Target.rect</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.rule" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">rule</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.rule" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">rule</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw <code>axhline</code> or <code>axvline</code>; see <code>Target.rule</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_title" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_title</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_title" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_title</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set the title; see <code>Target.set_title</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xformat" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xformat</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xformat" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xformat</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">auto</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Format x tick labels; see <code>Target.set_xformat</code>.</p>
+<p>On a date axis the template is a strftime format for a <code>DateFormatter</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xgrid" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xgrid</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xgrid" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xgrid</span><span class="p">(</span><span class="n">visible</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Show x grid lines with <code>Axis.grid</code>; see <code>Target.set_xgrid</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xlabel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xlabel</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xlabel" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xlabel</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set an x-axis label; see <code>Target.set_xlabel</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xlim" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xlim</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xlim" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xlim</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">,</span> <span class="n">auto</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set x limits; see <code>Target.set_xlim</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xscale" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xscale</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xscale" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xscale</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set an x scale; see <code>Target.set_xscale</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xticklabels_visible" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xticklabels_visible</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xticklabels_visible" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xticklabels_visible</span><span class="p">(</span><span class="n">visible</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Show or hide x tick labels with <code>tick_params</code>.</p>
+<p>A twin axis shows its labels on the far side (label2); see
+<code>Target.set_xticklabels_visible</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xticks" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xticks</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xticks" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xticks</span><span class="p">(</span><span class="n">ticks</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set named x ticks; see <code>Target.set_xticks</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xtickstep" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xtickstep</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xtickstep" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xtickstep</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set a <code>MultipleLocator</code>; see <code>Target.set_xtickstep</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xtimeunit" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xtimeunit</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xtimeunit" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xtimeunit</span><span class="p">(</span><span class="n">unit</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Do nothing: the marks are already drawn at the starts of their periods.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xunit" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xunit</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_xunit" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xunit</span><span class="p">(</span>
+    <span class="n">unit</span><span class="p">,</span> <span class="n">categories</span><span class="o">=</span><span class="p">(),</span> <span class="o">*</span><span class="p">,</span> <span class="n">orient</span><span class="o">=</span><span class="s2">"bottom"</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s2">"x"</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Give a category axis its names in order, before any mark; see <code>Target</code>.</p>
+<p>matplotlib places names in the order it first sees them; set ahead,
+each name keeps its position, and the ticks and labels follow.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yformat" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_yformat</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yformat" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_yformat</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">auto</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Format y tick labels; see <code>Target.set_yformat</code>.</p>
+<p>On a date axis the template is a strftime format for a <code>DateFormatter</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ygrid" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_ygrid</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ygrid" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_ygrid</span><span class="p">(</span><span class="n">visible</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Show y grid lines with <code>Axis.grid</code>; see <code>Target.set_ygrid</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ylabel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_ylabel</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ylabel" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_ylabel</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set a y-axis label; see <code>Target.set_ylabel</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ylim" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_ylim</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ylim" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_ylim</span><span class="p">(</span><span class="n">bottom</span><span class="p">,</span> <span class="n">top</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">,</span> <span class="n">auto</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set y limits; see <code>Target.set_ylim</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yscale" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_yscale</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yscale" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_yscale</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set a y scale; see <code>Target.set_yscale</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yticklabels_visible" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_yticklabels_visible</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yticklabels_visible" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_yticklabels_visible</span><span class="p">(</span><span class="n">visible</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Show or hide y tick labels with <code>tick_params</code>.</p>
+<p>A twin axis shows its labels on the far side (label2); see
+<code>Target.set_yticklabels_visible</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yticks" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_yticks</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yticks" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_yticks</span><span class="p">(</span><span class="n">ticks</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set named y ticks; see <code>Target.set_yticks</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ytickstep" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_ytickstep</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ytickstep" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_ytickstep</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set a <code>MultipleLocator</code>; see <code>Target.set_ytickstep</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ytimeunit" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_ytimeunit</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_ytimeunit" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_ytimeunit</span><span class="p">(</span><span class="n">unit</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Do nothing: the marks are already drawn at the starts of their periods.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yunit" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_yunit</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.set_yunit" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_yunit</span><span class="p">(</span><span class="n">unit</span><span class="p">,</span> <span class="n">categories</span><span class="o">=</span><span class="p">(),</span> <span class="o">*</span><span class="p">,</span> <span class="n">orient</span><span class="o">=</span><span class="s1">'left'</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Give a category axis its names in order; see <code>set_xunit</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.stem" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">stem</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.stem" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">stem</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw a stem plot with <code>Axes.stem</code>, then restore each part's style.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.text" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">text</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.text" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">text</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw <code>Axes.text</code>, or <code>Axes.annotate</code> for a text with an arrow.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.matplotlib_target.MatplotlibTarget.with_errors" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">with_errors</span>
+
+
+<a href="#mplbridge.clients.matplotlib_target.MatplotlibTarget.with_errors" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">with_errors</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw a line and its error bars in one <code>Axes.errorbar</code> call.</p>
+<p>Other marks with errors raise <code>Unsupported</code>, so <code>write</code> draws the parts.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="plotly">Plotly<a class="headerlink" href="#plotly" title="Permanent link">&para;</a></h2>
+<p>Needs <code>mplbridge[plotly]</code>.</p>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+
+    <div class="doc doc-contents first">
+
+        <p>A thin Plotly client: chartir to a Plotly figure dict.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="mplbridge.clients.plotly_chart.PlotlyChart" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">PlotlyChart</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">PlotlyChart</span><span class="p">()</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="            ChartClient (mplbridge.client.ChartClient)" href="../client/#mplbridge.client.ChartClient">ChartClient</a></code></p>
+
+
+
+        <p>Build a Plotly figure dict: <code>to_config()</code> is what <code>go.Figure.to_dict()</code> gives.</p>
+<p>The data is inside the config (in the traces), so <code>to_data()</code> is None. The
+axis IDs of chartir ("x", "y2", ...) are Plotly's own.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.area" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">area</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.area" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">area</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add a filled scatter trace; a bottom edge not at 0 gets its own trace.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.bar" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">bar</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.bar" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">bar</span><span class="p">(</span><span class="n">mark</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add a bar trace; see <code>Target.bar</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.box" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">box</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.box" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">box</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add a box trace from the numbers, and the outliers as markers.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.dodge" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">dodge</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.dodge" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dodge</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add bar traces that Plotly sets side by side (<code>barmode="group"</code>).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.errorbar" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">errorbar</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.errorbar" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">errorbar</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add error bars as a trace with hidden markers at the centres.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.heatmap" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">heatmap</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.heatmap" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">heatmap</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add a heatmap trace; classes become a colour scale with steps.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.legend" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">legend</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.legend" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">legend</span><span class="p">(</span><span class="n">legend</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Show the legend: its entries ranked in order, in groups; see <code>Target.legend</code>.</p>
+<p>An entry no trace carries becomes an empty trace that shows in the legend
+only. A colour bar is the colour bar of the last trace with a colour scale.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.line" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">line</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.line" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">line</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add a scatter trace with lines; see <code>Target.line</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.pie" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">pie</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.pie" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">pie</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add a pie trace over the whole plot area, and hide the axes.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.point" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">point</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.point" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">point</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add a scatter trace with markers; sizes become diameters in pixels.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.rect" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">rect</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.rect" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">rect</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add a rectangle shape to the layout; shapes have no fill pattern.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.rule" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">rule</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.rule" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">rule</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add a line shape to the layout.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_title" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_title</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_title" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_title</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>layout.title.text</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_xformat" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xformat</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xformat" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xformat</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">auto</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>tickformat</code> (d3 follows Python's format spec), prefix and suffix.</p>
+<p>d3 cannot scale values, so a factor other than 1 is refused; automatic
+decimals keep the current choice. A template without an "{x:...}" field
+is a date format: d3's time format reads the common strftime codes the
+same way.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_xgrid" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xgrid</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xgrid" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xgrid</span><span class="p">(</span><span class="n">visible</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>showgrid</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_xlabel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xlabel</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xlabel" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xlabel</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>layout.xaxis.title.text</code>, or the axis of another ID.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_xlim" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xlim</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xlim" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xlim</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">,</span> <span class="n">auto</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>layout.xaxis.range</code>; on a category axis, in positions.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_xscale" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xscale</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xscale" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xscale</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>layout.xaxis.type</code>: Plotly knows "log" only.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_xticklabels_visible" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xticklabels_visible</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xticklabels_visible" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xticklabels_visible</span><span class="p">(</span><span class="n">visible</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>showticklabels</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_xticks" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xticks</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xticks" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xticks</span><span class="p">(</span><span class="n">ticks</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>tickvals</code> and <code>ticktext</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_xtickstep" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xtickstep</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xtickstep" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xtickstep</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>dtick</code>, with <code>tick0</code> at 0; a log axis is refused.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_xtimeunit" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_xtimeunit</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_xtimeunit" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_xtimeunit</span><span class="p">(</span><span class="n">unit</span><span class="p">,</span> <span class="n">xaxis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>xperiod</code> on the traces of the marks, aligned at the period start.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_yformat" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_yformat</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yformat" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_yformat</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">auto</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>tickformat</code>; see <code>set_xformat</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_ygrid" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_ygrid</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ygrid" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_ygrid</span><span class="p">(</span><span class="n">visible</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>showgrid</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_ylabel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_ylabel</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ylabel" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_ylabel</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>layout.yaxis.title.text</code>, or the axis of another ID.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_ylim" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_ylim</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ylim" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_ylim</span><span class="p">(</span><span class="n">bottom</span><span class="p">,</span> <span class="n">top</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">,</span> <span class="n">auto</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>layout.yaxis.range</code>, or the range of another y axis.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_yscale" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_yscale</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yscale" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_yscale</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>layout.yaxis.type</code>: Plotly knows "log" only.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_yticklabels_visible" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_yticklabels_visible</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yticklabels_visible" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_yticklabels_visible</span><span class="p">(</span><span class="n">visible</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>showticklabels</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_yticks" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_yticks</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_yticks" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_yticks</span><span class="p">(</span><span class="n">ticks</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>tickvals</code> and <code>ticktext</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.set_ytickstep" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_ytickstep</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.set_ytickstep" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_ytickstep</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">yaxis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set <code>dtick</code>, with <code>tick0</code> at 0; a log axis is refused.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.show" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">show</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.show" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">show</span><span class="p">()</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Show the figure with Plotly.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.stack" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">stack</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.stack" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">stack</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add bars that Plotly stacks (<code>barmode="relative"</code>), or stacked areas.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.text" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">text</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.text" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">text</span><span class="p">(</span><span class="n">mark</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add an annotation to the layout; an arrow points to (arrow_x, arrow_y).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.to_figure" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">to_figure</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.to_figure" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">to_figure</span><span class="p">()</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return a <code>plotly.graph_objects.Figure</code>, validated by Plotly.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="mplbridge.clients.plotly_chart.PlotlyChart.with_errors" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">with_errors</span>
+
+
+<a href="#mplbridge.clients.plotly_chart.PlotlyChart.with_errors" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">with_errors</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Add the mark, then put the error bars on its trace.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; Simon Niederberger
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/saemeon/mplbridge" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.width.wide", "content.code.annotate", "content.code.copy", "content.tabs.link", "navigation.top", "navigation.tracking", "content.action.edit", "search.highlight", "search.suggest", "navigation.indexes"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
