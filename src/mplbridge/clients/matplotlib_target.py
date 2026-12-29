@@ -114,14 +114,13 @@ class MatplotlibTarget(Target):
                 "color": list(mark.colors) if mark.colors else mark.color,
                 "edgecolor": mark.edgecolor,
                 "hatch": mark.pattern,
-                "hatchcolor": mark.patterncolor,
                 "linewidth": mark.linewidth,
                 "label": mark.label,
                 "zorder": mark.zorder,
             }
         )
         if mark.orient == "horizontal":
-            ax.barh(
+            bars = ax.barh(
                 list(mark.x),
                 list(mark.height),
                 height=mark.width,
@@ -129,13 +128,15 @@ class MatplotlibTarget(Target):
                 **kwargs,
             )
         else:
-            ax.bar(
+            bars = ax.bar(
                 list(mark.x),
                 list(mark.height),
                 width=mark.width,
                 bottom=list(mark.bottom),
                 **kwargs,
             )
+        for bar in bars:
+            _set_hatchcolor(bar, mark.patterncolor)
         return self
 
     def area(self, mark: ir.Area) -> Self:
@@ -148,7 +149,6 @@ class MatplotlibTarget(Target):
                 "facecolor": mark.color,
                 "edgecolor": mark.edgecolor or "none",
                 "hatch": mark.pattern,
-                "hatchcolor": mark.patterncolor,
                 "linewidth": mark.linewidth,
                 "label": mark.label,
                 "zorder": mark.zorder,
@@ -156,7 +156,8 @@ class MatplotlibTarget(Target):
             }
         )
         fill = ax.fill_betweenx if mark.orient == "horizontal" else ax.fill_between
-        fill(list(mark.x), bottom, top, **kwargs)
+        filled = fill(list(mark.x), bottom, top, **kwargs)
+        _set_hatchcolor(filled, mark.patterncolor)
         return self
 
     def point(self, mark: ir.Point) -> Self:
@@ -275,7 +276,6 @@ class MatplotlibTarget(Target):
                 "facecolor": mark.color or "none",
                 "edgecolor": mark.edgecolor or "none",
                 "hatch": mark.pattern,
-                "hatchcolor": mark.patterncolor,
                 "linewidth": mark.linewidth,
                 "label": mark.label,
                 "zorder": mark.zorder,
@@ -283,18 +283,20 @@ class MatplotlibTarget(Target):
         )
         x, x2, y, y2 = mark.x, mark.x2, mark.y, mark.y2
         if mark.xref == "axes" and mark.yref == "data":
-            ax.axhspan(y, y2, xmin=x, xmax=x2, **kwargs)
+            patch = ax.axhspan(y, y2, xmin=x, xmax=x2, **kwargs)
         elif mark.xref == "data" and mark.yref == "axes":
-            ax.axvspan(x, x2, ymin=y, ymax=y2, **kwargs)
+            patch = ax.axvspan(x, x2, ymin=y, ymax=y2, **kwargs)
         elif mark.xref == mark.yref == "data":
             from matplotlib.patches import Rectangle
 
             left, right = ax.convert_xunits(x), ax.convert_xunits(x2)
             bottom, top = ax.convert_yunits(y), ax.convert_yunits(y2)
             corner = (left, bottom)
-            ax.add_patch(Rectangle(corner, right - left, top - bottom, **kwargs))
+            patch = Rectangle(corner, right - left, top - bottom, **kwargs)
+            ax.add_patch(patch)
         else:
             raise Unsupported("MatplotlibTarget cannot draw a rectangle in axes units")
+        _set_hatchcolor(patch, mark.patterncolor)
         return self
 
     def text(self, mark: ir.Text) -> Self:
@@ -883,6 +885,18 @@ def _shift(artist: Any, offset: tuple[float, float]) -> None:
     )
     artist.set_transform(shifted)
     artist.set_clip_on(False)
+
+
+def _set_hatchcolor(artist: Any, color: str | None) -> None:
+    """Set the colour of an artist's hatch lines, if one is given."""
+    if color is None:
+        return
+    if hasattr(artist, "set_hatchcolor"):  # matplotlib >= 3.11
+        artist.set_hatchcolor(color)
+    else:  # no setter: older versions tie the hatch to the edge colour
+        from matplotlib.colors import to_rgba
+
+        artist._hatch_color = to_rgba(color)
 
 
 def _without_none(style: dict[str, Any]) -> dict[str, Any]:

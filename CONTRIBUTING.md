@@ -38,11 +38,11 @@ docs of that version.
 1. In `CHANGELOG.md`, move the entries under "Unreleased" to a new section
    `## [X.Y.Z] - YYYY-MM-DD`, and commit on main.
 2. Check the build: `uv build`, then `uvx twine check dist/*`.
-3. Tag main and push the tag, e.g. for 0.1.0a1:
+3. Tag main and push the tag, e.g. for 0.0.1:
 
 ```bash
-git tag v0.1.0a1
-git push origin v0.1.0a1
+git tag v0.0.1
+git push origin v0.0.1
 ```
 
 Trusted publishing needs, once, a publisher on PyPI for the project mplbridge

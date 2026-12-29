@@ -6,7 +6,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.1.0a1] - YYYY-MM-DD
+## [0.0.1] - 2026-12-29
 
 ### Added
 - Initial release. mplbridge reads matplotlib figures into chartir 0.5, a neutral, versioned format for charts and tables, and writes chartir to clients. Each client reports what it cannot show as problems.

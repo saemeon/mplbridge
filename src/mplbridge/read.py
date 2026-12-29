@@ -883,8 +883,10 @@ def _pattern(artist: Any) -> _Pattern:
     hatch = artist.get_hatch()
     if not hatch:
         return {"pattern": None, "patterncolor": None}
-    get = getattr(artist, "get_hatchcolor", None)  # matplotlib >= 3.10
-    color = get() if get is not None else None
+    if hasattr(artist, "get_hatchcolor"):  # matplotlib >= 3.11
+        color = artist.get_hatchcolor()
+    else:
+        color = getattr(artist, "_hatch_color", None)
     if color is not None and np.ndim(color) == 2:  # a collection gives one per path
         color = color[0] if len(color) else None
     return {

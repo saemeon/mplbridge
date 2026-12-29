@@ -2,9 +2,13 @@
 
 from conftest import small_figure
 from matplotlib.figure import Figure
+from matplotlib.patches import Patch
 from matplotlib.ticker import FormatStrFormatter, PercentFormatter
 
 from mplbridge.read import read_axes
+
+#: Before 3.11, matplotlib draws the hatch of a see-through area opaque.
+AREA_HATCH_FADES = hasattr(Patch, "get_hatchcolor")
 
 
 def markers(face):
@@ -52,7 +56,8 @@ def test_patterns_and_bar_colours():
     assert (bar.pattern, bar.patterncolor) == ("//", "#000000ff")
     assert bar.colors == ("#ff0000ff", "#008000ff", "#ff0000ff")
     # the area's alpha fades its pattern too
-    assert (area.pattern, area.patterncolor) == ("x", "#0000004d")
+    color = "#0000004d" if AREA_HATCH_FADES else "#000000ff"
+    assert (area.pattern, area.patterncolor) == ("x", color)
     assert rect.pattern == "\\"
 
 
@@ -77,7 +82,8 @@ def test_patterns_plotly():
     bar, area = data[0], data[-1]
     assert bar["marker"]["pattern"] == {"shape": "/", "fgcolor": "rgba(0, 0, 0, 1)"}
     assert bar["marker"]["color"][1] == "rgba(0, 128, 0, 1)"
-    assert area["fillpattern"] == {"shape": "x", "fgcolor": "rgba(0, 0, 0, 0.3)"}
+    color = "rgba(0, 0, 0, 0.3)" if AREA_HATCH_FADES else "rgba(0, 0, 0, 1)"
+    assert area["fillpattern"] == {"shape": "x", "fgcolor": color}
     assert problems == ["PlotlyChart cannot fill a rectangle with a pattern"]
 
 

@@ -4,7 +4,7 @@ Read matplotlib figures into chartir, a neutral, versioned format for charts and
 ## In progress
 
 ## Todo
-- [ ] [Release 0.1.0a1](#release-010a1)
+- [ ] [Release 0.0.1](#release-001)
 - [ ] [Reader covers the crawl](#reader-covers-the-crawl)
 - [ ] [dygraphs as the first user](#dygraphs-as-the-first-user)
 - [ ] [Reader gaps from the shim run](#reader-gaps-from-the-shim-run)
@@ -132,12 +132,12 @@ done when: a matplotlib time-series figure becomes a dygraphs chart through mplb
 
 ### Release
 
-#### Release 0.1.0a1
-done when: mplbridge 0.1.0a1 is on PyPI (owner)
+#### Release 0.0.1
+done when: mplbridge 0.0.1 is on PyPI (owner)
 The dygraphs package and an in-house library need it from PyPI. Release steps: `CONTRIBUTING.md`, "Releasing".
-- [x] docs build with `mkdocs build --strict`; CHANGELOG has one 0.1.0a1 entry; classifiers and keywords; publish workflow runs on a pushed `v*` tag
-- [x] release check: `uv build`, `twine check` passed, sdist without repo notes, the wheel imports with and without extras (built as 0.1.0a1 with `SETUPTOOLS_SCM_PRETEND_VERSION`)
-- [ ] set the date of 0.1.0a1 in `CHANGELOG.md` on the release day
+- [x] docs build with `mkdocs build --strict`; CHANGELOG has one 0.0.1 entry; classifiers and keywords; publish workflow runs on a pushed `v*` tag
+- [x] release check: `uv build`, `twine check` passed, sdist without repo notes, the wheel imports with and without extras (built as 0.1.0a1, the version planned then, with `SETUPTOOLS_SCM_PRETEND_VERSION`)
+- [x] set the date of 0.0.1 in `CHANGELOG.md` on the release day
 - Q: Create the GitHub repo `saemeon/mplbridge` (public) and push main?
   - why: the publish and docs workflows run on GitHub; trusted publishing names this repo
   - options: done | later | drop
@@ -150,8 +150,8 @@ The dygraphs package and an in-house library need it from PyPI. Release steps: `
   - why: `publish.yml` runs in that environment; GitHub creates it on the first run if it is missing, but then without protection rules
   - options: done | later | drop
   - proposed: done
-- Q: Tag main `v0.1.0a1` and push the tag (`git tag v0.1.0a1`, `git push origin v0.1.0a1`)?
+- Q: Tag main `v0.0.1` and push the tag (`git tag v0.0.1`, `git push origin v0.0.1`)?
   - why: the pushed tag sets the version and starts the publish workflow
   - options: done | later | drop
   - proposed: done after the steps above
-- Note: dygraphs pins `mplbridge>=0.1` in its `matplotlib` extra, which pip does not match with 0.1.0a1; it needs `mplbridge>=0.1.0a1`.
+- Note: dygraphs' `matplotlib` extra must admit 0.0.1 (`mplbridge>=0.0.1`).
